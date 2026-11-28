@@ -1,7 +1,6 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -22,7 +21,6 @@ ThemeData _theme(Brightness b) {
     colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF0E6B4E), brightness: b),
   );
   return base.copyWith(
-    textTheme: GoogleFonts.tajawalTextTheme(base.textTheme),
     appBarTheme: const AppBarTheme(centerTitle: false),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
