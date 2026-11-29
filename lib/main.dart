@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'config.dart';
 import 'data.dart';
+import 'notifier.dart';
 import 'screens/home_shell.dart';
 
 Future<void> main() async {
@@ -74,6 +75,11 @@ class _RootState extends State<Root> {
 
   Future<void> _boot() async {
     final p = await SharedPreferences.getInstance();
+    await Notifier.apply(p);
+    if (!(p.getBool('n_asked') ?? false)) {
+      await Notifier.askPermission();
+      await p.setBool('n_asked', true);
+    }
     var ok = true;
     try {
       final auth = Supabase.instance.client.auth;
