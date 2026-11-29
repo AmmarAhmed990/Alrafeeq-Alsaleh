@@ -1,0 +1,195 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>الرفيق الصالح</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Tajawal:wght@400;500;700&display=swap">
+<style>
+:root{--bg:#e8efe9;--surface:#fff;--fg:#14281f;--muted:#5d7066;--primary:#0e6b4e;--onprimary:#fff;--pc:#cfe8dc;--line:#d5e0d9;--page:#f6faf7;--paper:#f1e4cc;--ink:#3e2c1c;--accent:#7a5a32;--band:#e4d2b0;--warn:#b3261e}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1511;--surface:#16211b;--fg:#e4efe8;--muted:#98aaa0;--primary:#5fd0a3;--onprimary:#00382a;--pc:#1d4a3a;--line:#2a3a32;--page:#101a15}}
+:root[data-theme="dark"]{--bg:#0d1511;--surface:#16211b;--fg:#e4efe8;--muted:#98aaa0;--primary:#5fd0a3;--onprimary:#00382a;--pc:#1d4a3a;--line:#2a3a32;--page:#101a15;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:Tajawal,system-ui,sans-serif;font-size:15px;margin:0;padding-block:20px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;align-items:center;gap:14px}
+.note{max-width:420px;text-align:center;color:var(--muted);font-size:13px;margin:0}
+.phone{width:100%;max-width:390px;height:min(780px,calc(100vh - 90px));min-height:560px;background:var(--page);border-radius:34px;border:8px solid #101614;box-shadow:0 20px 50px #0004;display:flex;flex-direction:column;overflow:hidden;position:relative}
+.screen{flex:1;overflow-y:auto;display:none}
+.screen.on{display:block}
+.bar{padding:16px 18px 10px;font-size:20px;font-weight:700}
+.wrap{padding:0 14px 18px;display:flex;flex-direction:column;gap:12px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px}
+.card h3{margin:0 0 8px;font-size:16px}
+.muted{color:var(--muted);font-size:13px}
+.btn{border:0;border-radius:14px;padding:12px 14px;font:inherit;font-weight:700;cursor:pointer;background:var(--primary);color:var(--onprimary);width:100%}
+.btn.o{background:transparent;color:var(--primary);border:1px solid var(--primary)}
+.btn.s{width:auto;padding:6px 12px;font-size:13px}
+.prog{height:12px;background:var(--pc);border-radius:8px;overflow:hidden}
+.prog i{display:block;height:100%;background:var(--primary);border-radius:8px}
+.prog.t{height:8px}
+.row{display:flex;align-items:center;gap:10px}
+.sp{flex:1}
+input[type=text],select{width:100%;font:inherit;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--fg)}
+.nav{display:flex;background:var(--surface);border-top:1px solid var(--line);padding:6px 4px 8px}
+.nav button{flex:1;border:0;background:none;color:var(--muted);font:inherit;font-size:11.5px;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;padding:4px 0}
+.nav button svg{width:24px;height:24px;padding:3px 14px;box-sizing:content-box;border-radius:16px;stroke:currentColor;fill:none;stroke-width:1.8}
+.nav button.on{color:var(--fg);font-weight:700}
+.nav button.on svg{background:var(--pc);stroke:var(--primary)}
+.task{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.task:last-child{border:0}
+.task input{width:20px;height:20px;accent-color:var(--primary)}
+.task.d span{text-decoration:line-through;color:var(--muted)}
+.task button{border:0;background:none;color:var(--muted);cursor:pointer;font-size:18px}
+.seg{display:flex;border:1px solid var(--line);border-radius:20px;overflow:hidden}
+.seg button{flex:1;border:0;background:none;padding:9px;font:inherit;color:var(--fg);cursor:pointer}
+.seg button.on{background:var(--pc);font-weight:700}
+.av{width:38px;height:38px;border-radius:50%;background:var(--pc);display:grid;place-items:center;font-weight:700}
+.av.ok{background:var(--primary);color:var(--onprimary)}
+.mem{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);align-items:flex-start}
+.mem:last-child{border:0}
+.dots{display:flex;gap:3px}
+.dots i{width:9px;height:9px;border-radius:50%;background:var(--pc)}
+.dots i.y{background:var(--primary)}
+.sw{display:flex;align-items:center;justify-content:space-between;padding:6px 0}
+.sw input{width:42px;height:22px;accent-color:var(--primary)}
+.sur{display:flex;gap:12px;align-items:center;padding:11px 14px;border-bottom:1px solid var(--line);cursor:pointer}
+.sur b{width:34px;height:34px;border-radius:50%;background:var(--pc);display:grid;place-items:center;font-size:13px}
+.motto{background:var(--pc);border-radius:16px;padding:16px;text-align:center;font-family:'Amiri Quran',serif;font-size:19px;line-height:1.8}
+.reader{position:absolute;inset:0;background:var(--paper);color:var(--ink);display:none;flex-direction:column;z-index:5}
+.reader.on{display:flex}
+.reader header{display:flex;align-items:center;gap:8px;padding:14px 14px 8px;font-weight:700}
+.reader header button{border:0;background:none;color:var(--ink);font-size:20px;cursor:pointer}
+.rbody{flex:1;overflow-y:auto;padding:8px 20px 20px;font-family:'Amiri Quran',serif;line-height:2.1;text-align:justify}
+.sname{background:var(--band);border:1px solid #7a5a3280;border-radius:12px;text-align:center;padding:8px;font-weight:700;margin:10px 0 4px}
+.basm{text-align:center;margin:6px 0}
+.mk{color:var(--accent);font-size:.7em}
+.rfoot{display:flex;gap:10px;align-items:center;padding:12px;border-top:1px solid #7a573230}
+.rfoot button{flex:1;border-radius:14px;padding:11px;font:inherit;font-weight:700;border:1px solid var(--accent);background:none;color:var(--ink);cursor:pointer}
+.rfoot .f{background:var(--accent);color:#fff}
+.tg{position:fixed;top:10px;left:10px;border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:20px;padding:6px 12px;font:inherit;font-size:12px;cursor:pointer}
+</style>
+</head><body dir="rtl">
+<button class="tg" onclick="const r=document.documentElement;r.dataset.theme=r.dataset.theme==='dark'?'light':'dark'">الوضع الداكن</button>
+<p class="note">معاينة تفاعلية لشكل التطبيق. البيانات تجريبية. جرّب التبويبات، أضف مهمة، واضغط على سورة لتفتح صفحة القراءة.</p>
+
+<div class="phone" id="phone">
+  <!-- الرئيسية -->
+  <section class="screen on" id="s0">
+    <div class="bar">الرئيسية</div>
+    <div class="wrap">
+      <div><div style="font-size:20px;font-weight:700">السلام عليكم يا أحمد</div><div class="muted" id="today"></div></div>
+      <div class="card">
+        <div class="row"><h3 class="sp">تقدمك في وردك</h3><span id="chk" style="color:var(--primary);font-size:20px"></span></div>
+        <div style="color:var(--primary);font-weight:700;margin-bottom:10px">ورد اليوم: صفحة ٣٣ إلى ٣٦</div>
+        <div class="prog"><i id="pbar" style="width:5%"></i></div>
+        <div style="margin:8px 0" id="ptxt"></div>
+        <div class="row muted"><span>🔥 ٨ أيام متتالية</span><span class="sp"></span><span>أيام الإنجاز: <span id="dd">٨</span></span></div>
+        <button class="btn" style="margin-top:12px" id="wbtn" onclick="openReader()">اقرأ وردك</button>
+      </div>
+      <div class="card">
+        <div class="row"><h3 class="sp">المهام</h3><span class="muted" id="tcount"></span></div>
+        <div class="row"><input type="text" id="tin" placeholder="أضف مهمة" maxlength="80"><button class="btn s" onclick="addTask()" style="font-size:20px">+</button></div>
+        <div id="tasks" style="margin-top:8px"></div>
+      </div>
+      <div class="motto">قليل مستمر خير من كثير منقطع</div>
+    </div>
+  </section>
+
+  <!-- المجموعة -->
+  <section class="screen" id="s1">
+    <div class="bar">ختمة الشباب</div>
+    <div class="wrap">
+      <div class="seg"><button class="on" onclick="seg(this,0)">اليوم</button><button onclick="seg(this,1)">القروب (٢)</button></div>
+      <div id="g0" class="wrap" style="padding:0">
+        <div class="card">
+          <div class="muted">ورد اليوم · اليوم ١٢ من ١٥١</div>
+          <div style="font-size:22px;font-weight:700;color:var(--primary);margin:6px 0">صفحة ٤٥ إلى ٤٨</div>
+          <button class="btn" onclick="openReader()">اقرأ وردك</button>
+          <button class="btn o" style="margin-top:8px" onclick="this.textContent='✓ أنهيت وردك اليوم'">أنهيت وردي</button>
+        </div>
+        <div class="card" style="background:var(--pc)">🔔 <b>سعد</b> ذكّرك: يلا نقرأ وردنا!</div>
+      </div>
+      <div id="g1" class="card" style="display:none">
+        <h3>الأعضاء</h3>
+        <div class="mem"><div class="av ok">أ</div><div class="sp"><b>أحمد</b> <span class="muted">(أنت) المضيف</span><div class="dots" style="margin:5px 0"><i class="y"></i><i class="y"></i><i class="y"></i><i class="y"></i><i class="y"></i><i class="y"></i><i class="y"></i></div><div class="row"><div class="prog t sp"><i style="width:92%"></i></div><span class="muted">٩٢٪</span></div></div><span style="color:var(--primary);font-weight:700">✓ أنهى</span></div>
+        <div class="mem"><div class="av">س</div><div class="sp"><b>سعد</b><div class="dots" style="margin:5px 0"><i class="y"></i><i class="y"></i><i></i><i class="y"></i><i class="y"></i><i></i><i class="y"></i></div><div class="row"><div class="prog t sp"><i style="width:75%"></i></div><span class="muted">٧٥٪</span></div></div><button class="btn o s" onclick="this.textContent='تم التذكير';this.disabled=true">ذكّره</button></div>
+        <div class="mem"><div class="av ok">ف</div><div class="sp"><b>فهد</b><div class="dots" style="margin:5px 0"><i class="y"></i><i class="y"></i><i class="y"></i><i class="y"></i><i></i><i class="y"></i><i class="y"></i></div><div class="row"><div class="prog t sp"><i style="width:83%"></i></div><span class="muted">٨٣٪</span></div></div><span style="color:var(--primary);font-weight:700">✓ أنهى</span></div>
+        <div class="card" style="margin-top:10px;background:var(--pc)"><b>طلبات الانضمام (٢)</b><div class="row" style="margin-top:8px"><span class="sp">خالد</span><button class="btn s">قبول</button><button class="btn o s">رفض</button></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- السور -->
+  <section class="screen" id="s2">
+    <div class="bar">سور القرآن</div>
+    <div class="wrap" style="padding-bottom:0"><input type="text" placeholder="🔍 ابحث عن سورة" oninput="filt(this.value)">
+      <button class="btn" style="background:var(--pc);color:var(--fg)" onclick="openReader()">🔖 أكمل من حيث وقفت (صفحة ٣٣)</button></div>
+    <div id="surs"></div>
+  </section>
+
+  <!-- حسابي -->
+  <section class="screen" id="s3">
+    <div class="bar">حسابي</div>
+    <div class="wrap">
+      <div class="card"><h3>اسمك</h3><input type="text" value="أحمد"></div>
+      <div class="card"><h3>وردي الشخصي</h3>
+        <div style="color:var(--primary);font-weight:700">ورد اليوم: صفحة ٣٣ إلى ٣٦</div><div class="muted">اليوم ٩ من ١٥١</div>
+        <div class="row" style="margin-top:10px"><span>الصفحات في اليوم:</span><select id="ppd" onchange="setPpd(this.value)"><option>١</option><option>٢</option><option>٣</option><option selected>٤</option><option>٥</option><option>١٠</option></select></div>
+      </div>
+      <div class="card"><h3>التذكيرات</h3>
+        <label class="sw"><span>تذكير بالورد اليومي</span><input type="checkbox" checked></label>
+        <div class="muted" style="margin-bottom:6px">الوقت: <b>٨:٠٠ م</b></div>
+        <label class="sw"><span>تذكير بسورة الملك</span><input type="checkbox" checked></label>
+        <div class="muted" style="margin-bottom:6px">الوقت: <b>٩:٣٠ م</b></div>
+        <label class="sw"><span>أذكار الصباح (٧ صباحاً)</span><input type="checkbox" checked></label>
+        <label class="sw"><span>أذكار المساء (٧ مساءً)</span><input type="checkbox" checked></label>
+      </div>
+      <div class="card"><h3>حجم خط القرآن</h3><input type="range" min="18" max="40" value="26" style="width:100%;accent-color:var(--primary)" oninput="document.getElementById('fp').style.fontSize=this.value+'px'"><div id="fp" style="text-align:center;font-family:'Amiri Quran';font-size:26px">بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ</div></div>
+    </div>
+  </section>
+
+  <nav class="nav" id="nav"></nav>
+
+  <!-- القارئ -->
+  <div class="reader" id="reader">
+    <header><button onclick="closeReader()">→</button><span class="sp">صفحة ٥٩٦</span><button>A−</button><button>A+</button></header>
+    <div class="rbody" style="font-size:26px">
+      <div class="sname">سورة الإخلاص</div>
+      <div class="basm">بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ</div>
+      قُلْ هُوَ ٱللَّهُ أَحَدٌ <span class="mk">﴿١﴾</span> ٱللَّهُ ٱلصَّمَدُ <span class="mk">﴿٢﴾</span> لَمْ يَلِدْ وَلَمْ يُولَدْ <span class="mk">﴿٣﴾</span> وَلَمْ يَكُن لَّهُۥ كُفُوًا أَحَدٌۢ <span class="mk">﴿٤﴾</span>
+      <div class="sname">سورة الفلق</div>
+      <div class="basm">بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ</div>
+      قُلْ أَعُوذُ بِرَبِّ ٱلْفَلَقِ <span class="mk">﴿١﴾</span> مِن شَرِّ مَا خَلَقَ <span class="mk">﴿٢﴾</span> وَمِن شَرِّ غَاسِقٍ إِذَا وَقَبَ <span class="mk">﴿٣﴾</span>
+    </div>
+    <div class="rfoot"><button>السابق</button><span style="color:var(--ink)">١ من ٤</span><button class="f" onclick="finish()">التالي</button></div>
+  </div>
+</div>
+
+<script>
+const ar=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
+document.getElementById('today').textContent=new Date().toLocaleDateString('ar-SA',{weekday:'long',day:'numeric',month:'long'});
+// nav: يظهر من اليسار: حسابي، السور، المجموعة، الرئيسية (الأول في الكود = الأيمن)
+const ic={home:'<path d="M3 11l9-8 9 8v10H3z"/>',grp:'<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-4 3-6 6-6s6 2 6 6M15 14c3 0 6 1 6 5"/>',book:'<path d="M4 5c4-1 6 0 8 2 2-2 4-3 8-2v13c-4-1-6 0-8 2-2-2-4-3-8-2z"/>',usr:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>'};
+const tabs=[['الرئيسية','home'],['المجموعة','grp'],['سور القرآن','book'],['حسابي','usr']];
+const nav=document.getElementById('nav');
+tabs.forEach((t,i)=>{const b=document.createElement('button');b.innerHTML=`<svg viewBox="0 0 24 24">${ic[t[1]]}</svg>${t[0]}`;b.onclick=()=>go(i);nav.appendChild(b)});
+function go(i){document.querySelectorAll('.screen').forEach((s,k)=>s.classList.toggle('on',k===i));[...nav.children].forEach((b,k)=>b.classList.toggle('on',k===i))}
+go(0);
+function seg(b,i){[...b.parentNode.children].forEach(x=>x.classList.remove('on'));b.classList.add('on');g0.style.display=i?'none':'';g1.style.display=i?'':'none'}
+// سور
+const names="الفاتحة،البقرة،آل عمران،النساء،المائدة،الأنعام،الأعراف،الأنفال،التوبة،يونس،هود،يوسف،الرعد،إبراهيم،الحجر،النحل،الإسراء،الكهف،مريم،طه".split('،');
+const pg=[1,2,50,77,106,128,151,177,187,208,221,235,249,255,262,267,282,293,305,312];
+function filt(q){surs.innerHTML=names.map((n,i)=>({n,i})).filter(o=>!q||o.n.includes(q.trim())).map(o=>`<div class="sur" onclick="openReader()"><b>${ar(o.i+1)}</b><div><div>سورة ${o.n}</div><div class="muted">صفحة ${ar(pg[o.i])}</div></div></div>`).join('')+'<div class="muted" style="padding:12px;text-align:center">(المعاينة تعرض أول ٢٠ سورة، والتطبيق فيه ١١٤)</div>'}
+filt('');
+// ورد
+let ppd=4,done=false;
+function renderW(){const days=8+(done?1:0),pages=Math.min(604,days*ppd),f=pages/604;pbar.style.width=(f*100)+'%';ptxt.textContent=`قرأت ${ar(pages)} من ٦٠٤ صفحة (${ar(Math.round(f*100))}٪)`;dd.textContent=ar(days);chk.textContent=done?'✓':'';wbtn.textContent=done?'✓ أنهيت وردك اليوم':'اقرأ وردك'}
+function setPpd(v){ppd=Number(v.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)));renderW()}
+renderW();
+function openReader(){reader.classList.add('on')}
+function closeReader(){reader.classList.remove('on')}
+function finish(){done=true;renderW();closeReader();go(0)}
+// مهام
+let tasks=[{t:'مراجعة سورة البقرة',d:false},{t:'الاتصال بالوالدة',d:true}];
+function rt(){tasks.length||0;tcount.textContent=tasks.length?`${ar(tasks.filter(x=>x.d).length)} من ${ar(tasks.length)}`:'';
+ document.getElementById('tasks').innerHTML=tasks.length?tasks.map((x,i)=>`<div class="task ${x.d?'d':''}"><input type="checkbox" ${x.d?'checked':''} onchange="tasks[${i}].d=this.checked;rt()"><span class="sp">${x.t.replace(/</g,'&lt;')}</span><button onclick="tasks.splice(${i},1);rt()">🗑</button></div>`).join(''):'<div class="muted">لا توجد مهام. أضف أول مهمة.</div>'}
+function addTask(){const v=tin.value.trim();if(!v)return;tasks.unshift({t:v,d:false});tin.value='';rt()}
+tin.addEventListener('keydown',e=>{if(e.key==='Enter')addTask()});
+rt();
+</script>
+</html>
