@@ -518,7 +518,21 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final pending = _pendingCount();
-    final parts = <Widget>[];
+    final parts = <Widget>[
+      SegmentedButton<int>(
+        showSelectedIcon: false,
+        segments: [
+          const ButtonSegment(value: 0, label: Text('اليوم'), icon: Icon(Icons.today)),
+          ButtonSegment(
+            value: 1,
+            label: Text(pending > 0 ? 'القروب (${arNum(pending)})' : 'القروب'),
+            icon: const Icon(Icons.groups),
+          ),
+        ],
+        selected: {tab},
+        onSelectionChanged: (v) => setState(() => tab = v.first),
+      ),
+    ];
 
     if (tab == 0) {
       if (err != null) parts.add(BannerBox(err!));
@@ -547,26 +561,6 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
         title: Text((info?['name'] as String?) ?? 'الرفيق الصالح'),
       ),
       body: PageColumn(children: parts),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: tab,
-        onDestinationSelected: (i) => setState(() => tab = i),
-        destinations: [
-          const NavigationDestination(
-            icon: Icon(Icons.today_outlined),
-            selectedIcon: Icon(Icons.today),
-            label: 'اليوم',
-          ),
-          NavigationDestination(
-            icon: Badge(
-              isLabelVisible: pending > 0,
-              label: Text(arNum(pending)),
-              child: const Icon(Icons.groups_outlined),
-            ),
-            selectedIcon: const Icon(Icons.groups),
-            label: 'المجموعة',
-          ),
-        ],
-      ),
     );
   }
 

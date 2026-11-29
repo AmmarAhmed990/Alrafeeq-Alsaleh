@@ -31,14 +31,26 @@ jobs:
           cd app
           flutter pub add supabase_flutter shared_preferences url_launcher http google_fonts
           flutter pub add flutter_localizations --sdk=flutter
+          flutter pub add dev:flutter_launcher_icons
           rm -rf lib
           cp -r ../lib lib
           mkdir -p assets/quran
           cp ../assets/quran/pages.json assets/quran/pages.json
+          mkdir -p assets/icon
+          cp ../assets/icon/*.png assets/icon/
+          cat > flutter_launcher_icons.yaml <<'YAML'
+flutter_launcher_icons:
+  android: true
+  ios: false
+  image_path: assets/icon/icon.png
+  adaptive_icon_background: "#0E6B4E"
+  adaptive_icon_foreground: assets/icon/icon_fg.png
+YAML
           sed -i 's|uses-material-design: true|uses-material-design: true\n\n  assets:\n    - assets/quran/|' pubspec.yaml
           M=android/app/src/main/AndroidManifest.xml
           sed -i 's|<application|<uses-permission android:name="android.permission.INTERNET"/>\n    <application|' "$M"
           sed -i 's|android:label="[^"]*"|android:label="الرفيق الصالح"|' "$M"
+          dart run flutter_launcher_icons
           flutter build apk --release
 
       - uses: actions/upload-artifact@v4

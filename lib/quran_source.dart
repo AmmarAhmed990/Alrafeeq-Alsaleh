@@ -8,7 +8,8 @@ class QuranAyah {
   final String text;
   final int n; // رقم الآية في السورة
   final String surah; // اسم السورة
-  const QuranAyah(this.text, this.n, this.surah);
+  final int sn; // رقم السورة (٠ إذا غير معروف)
+  const QuranAyah(this.text, this.n, this.surah, [this.sn = 0]);
 }
 
 /// مصدر نص المصحف.
@@ -49,7 +50,8 @@ class QuranRepo {
       if (l is List && l.isNotEmpty) {
         return [
           for (final a in l)
-            QuranAyah('${a['text']}', (a['n'] as num).toInt(), '${a['surah']}')
+            QuranAyah('${a['text']}', (a['n'] as num).toInt(), '${a['surah']}',
+            a['sn'] is num ? (a['sn'] as num).toInt() : 0)
         ];
       }
     }
@@ -60,12 +62,13 @@ class QuranRepo {
     final list = jsonDecode(body) as List;
     return [
       for (final a in list)
-        QuranAyah('${a['text']}', (a['n'] as num).toInt(), '${a['surah']}')
+        QuranAyah('${a['text']}', (a['n'] as num).toInt(), '${a['surah']}',
+            a['sn'] is num ? (a['sn'] as num).toInt() : 0)
     ];
   }
 
   Future<List<QuranAyah>> _online(int n) async {
-    final key = 'quran:v1:$n';
+    final key = 'quran:v2:$n';
     final cached = prefs.getString(key);
     if (cached != null) return _decode(cached);
 
@@ -77,7 +80,7 @@ class QuranRepo {
     final ayahs = j['data']['ayahs'] as List;
     final simple = [
       for (final a in ayahs)
-        {'text': a['text'], 'n': a['numberInSurah'], 'surah': a['surah']['name']}
+        {'text': a['text'], 'n': a['numberInSurah'], 'surah': a['surah']['name'], 'sn': a['surah']['number']}
     ];
     await prefs.setString(key, jsonEncode(simple));
     return _decode(jsonEncode(simple));

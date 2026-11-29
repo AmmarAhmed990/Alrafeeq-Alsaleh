@@ -6,8 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'config.dart';
 import 'data.dart';
-import 'screens/group_screen.dart';
-import 'screens/landing_screen.dart';
+import 'screens/home_shell.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -63,9 +62,9 @@ class Root extends StatefulWidget {
 
 class _RootState extends State<Root> {
   SharedPreferences? prefs;
-  String? code;
-  String? error;
+  String? start;
   bool ready = false;
+  bool signedIn = true;
 
   @override
   void initState() {
@@ -74,37 +73,25 @@ class _RootState extends State<Root> {
   }
 
   Future<void> _boot() async {
+    final p = await SharedPreferences.getInstance();
+    var ok = true;
     try {
-      final p = await SharedPreferences.getInstance();
       final auth = Supabase.instance.client.auth;
       if (auth.currentSession == null) {
         await auth.signInAnonymously();
       }
-      String? start;
-      if (kIsWeb) start = parseCode(Uri.base.queryParameters['g'] ?? '');
-      if (!mounted) return;
-      setState(() {
-        prefs = p;
-        code = start ?? p.getString('last');
-        ready = true;
-      });
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        error = 'ما قدرنا ندخلك. فعّل Anonymous Sign-Ins في Supabase وتأكد من الاتصال بالإنترنت.';
-        ready = true;
-      });
+    } catch (_) {
+      ok = false; // القراءة تشتغل بدون دخول. المجموعات تحتاجه.
     }
-  }
-
-  void _open(String c) {
-    prefs?.setString('last', c);
-    setState(() => code = c);
-  }
-
-  void _leave() {
-    prefs?.remove('last');
-    setState(() => code = null);
+    String? s;
+    if (kIsWeb) s = parseCode(Uri.base.queryParameters['g'] ?? '');
+    if (!mounted) return;
+    setState(() {
+      prefs = p;
+      start = s ?? p.getString('last');
+      signedIn = ok;
+      ready = true;
+    });
   }
 
   @override
@@ -112,19 +99,7 @@ class _RootState extends State<Root> {
     if (!ready) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
-    if (error != null) {
-      return Scaffold(
-        body: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Text(error!, textAlign: TextAlign.center),
-          ),
-        ),
-      );
-    }
-    if (code == null) {
-      return LandingScreen(prefs: prefs!, onOpen: _open);
-    }
-    return GroupScreen(key: ValueKey(code), code: code!, prefs: prefs!, onLeave: _leave);
+    // لو فشل الدخول نفتح على السور بدون مجموعة.
+    return HomeShell(prefs: prefs!, initialCode: signedIn ? start : null);
   }
 }
