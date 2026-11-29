@@ -60,9 +60,33 @@ class Panel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card.outlined(
-      margin: EdgeInsets.zero,
-      child: Padding(padding: const EdgeInsets.all(20), child: child),
+    final cs = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: cs.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: cs.outlineVariant),
+      ),
+      child: child,
+    );
+  }
+}
+
+/// شعار التطبيق المربع بزوايا دائرية.
+class Brand extends StatelessWidget {
+  final double size;
+  const Brand({super.key, this.size = 56});
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: 'شعار الرفيق الصالح',
+      image: true,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(size * 0.26),
+        child: Image.asset('assets/icon/brand.png', width: size, height: size, fit: BoxFit.cover),
+      ),
     );
   }
 }

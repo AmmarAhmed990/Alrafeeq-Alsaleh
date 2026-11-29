@@ -21,7 +21,18 @@ ThemeData _theme(Brightness b) {
     colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF0E6B4E), brightness: b),
   );
   return base.copyWith(
-    appBarTheme: const AppBarTheme(centerTitle: false),
+    appBarTheme: const AppBarTheme(centerTitle: false, scrolledUnderElevation: 0),
+    navigationBarTheme: NavigationBarThemeData(
+      height: 68,
+      labelTextStyle: WidgetStateProperty.resolveWith((st) => TextStyle(
+            fontSize: 12,
+            fontWeight: st.contains(WidgetState.selected) ? FontWeight.bold : FontWeight.w500,
+          )),
+    ),
+    snackBarTheme: SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+    ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
@@ -49,6 +60,18 @@ class App extends StatelessWidget {
       theme: _theme(Brightness.light),
       darkTheme: _theme(Brightness.dark),
       themeMode: ThemeMode.system,
+      builder: (context, child) {
+        final cs = Theme.of(context).colorScheme;
+        return ColoredBox(
+          color: cs.surfaceContainerHighest,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 600),
+              child: ClipRect(child: ColoredBox(color: cs.surface, child: child)),
+            ),
+          ),
+        );
+      },
       home: const Root(),
     );
   }

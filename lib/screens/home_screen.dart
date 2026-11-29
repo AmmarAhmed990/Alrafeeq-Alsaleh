@@ -99,33 +99,62 @@ class _HomeScreenState extends State<HomeScreen> {
     final pagesRead = (daysDone * ppd).clamp(0, 604);
     final frac = pagesRead / 604;
     final active = pl != null && pl.state == PlanState.active;
+    final pct = (frac * 100).round();
     return Panel(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text('تقدمك في وردك', style: tt.titleMedium),
+        const SizedBox(height: 16),
         Row(children: [
-          Expanded(child: Text('تقدمك في وردك', style: tt.titleMedium)),
-          if (done) Icon(Icons.check_circle, color: cs.primary),
+          Semantics(
+            label: 'أنجزت ${arNum(pct)} بالمئة من الختمة',
+            child: SizedBox(
+              width: 104,
+              height: 104,
+              child: Stack(alignment: Alignment.center, children: [
+                SizedBox(
+                  width: 104,
+                  height: 104,
+                  child: CircularProgressIndicator(
+                    value: frac,
+                    strokeWidth: 10,
+                    strokeCap: StrokeCap.round,
+                    backgroundColor: cs.primaryContainer,
+                  ),
+                ),
+                Text('${arNum(pct)}٪',
+                    style: tt.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
+              ]),
+            ),
+          ),
+          const SizedBox(width: 20),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('ورد اليوم', style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
+              const SizedBox(height: 4),
+              Text(
+                active ? 'صفحة ${arNum(pl.from)} إلى ${arNum(pl.to)}' : 'لا يوجد ورد اليوم',
+                style: tt.titleMedium?.copyWith(color: cs.primary, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 8),
+              Row(children: [
+                Icon(done ? Icons.check_circle : Icons.radio_button_unchecked,
+                    size: 20, color: done ? cs.primary : cs.outline),
+                const SizedBox(width: 6),
+                Text(done ? 'أنهيت وردك اليوم' : 'لم تنهِ ورد اليوم بعد'),
+              ]),
+            ]),
+          ),
         ]),
-        const SizedBox(height: 10),
-        if (active)
-          Text('ورد اليوم: صفحة ${arNum(pl.from)} إلى ${arNum(pl.to)}',
-              style: TextStyle(color: cs.primary, fontWeight: FontWeight.bold, fontSize: 16)),
-        const SizedBox(height: 10),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(8),
-          child: LinearProgressIndicator(value: frac, minHeight: 12),
-        ),
-        const SizedBox(height: 8),
-        Text('قرأت ${arNum(pagesRead)} من ٦٠٤ صفحة (${arNum((frac * 100).round())}٪)'),
-        const SizedBox(height: 4),
+        const SizedBox(height: 16),
         Row(children: [
-          const Icon(Icons.local_fire_department, size: 20),
-          const SizedBox(width: 4),
-          Text('${arNum(_streak())} ${_streak() == 1 ? 'يوم' : 'أيام'} متتالية'),
-          const Spacer(),
-          Text('أيام الإنجاز: ${arNum(daysDone)}'),
+          _stat(Icons.local_fire_department_outlined, arNum(_streak()), 'أيام متتالية'),
+          const SizedBox(width: 8),
+          _stat(Icons.event_available_outlined, arNum(daysDone), 'أيام الإنجاز'),
+          const SizedBox(width: 8),
+          _stat(Icons.auto_stories_outlined, arNum(pagesRead), 'صفحة مقروءة'),
         ]),
         if (active) ...[
-          const SizedBox(height: 12),
+          const SizedBox(height: 16),
           FilledButton.icon(
             onPressed: () async {
               await Navigator.of(context).push(MaterialPageRoute(
@@ -140,10 +169,30 @@ class _HomeScreenState extends State<HomeScreen> {
               if (mounted) setState(() {});
             },
             icon: Icon(done ? Icons.check : Icons.menu_book),
-            label: Text(done ? 'أنهيت وردك اليوم' : 'اقرأ وردك'),
+            label: Text(done ? 'راجع وردك' : 'اقرأ وردك'),
+            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
           ),
         ],
       ]),
+    );
+  }
+
+  Widget _stat(IconData icon, String value, String label) {
+    final cs = Theme.of(context).colorScheme;
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
+        decoration: BoxDecoration(
+          color: cs.primaryContainer.withOpacity(0.55),
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: Column(children: [
+          Icon(icon, size: 22, color: cs.primary),
+          const SizedBox(height: 4),
+          Text(value, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+          Text(label, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12)),
+        ]),
+      ),
     );
   }
 
@@ -226,12 +275,34 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     final tt = Theme.of(context).textTheme;
     final name = p.getString('name') ?? '';
+    final cs = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('الرئيسية')),
       body: PageColumn(children: [
-        Text(name.isEmpty ? 'السلام عليكم' : 'السلام عليكم يا $name',
-            style: tt.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
-        Text(longDate(today)),
+        Container(
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(24),
+            gradient: LinearGradient(
+              begin: Alignment.topRight,
+              end: Alignment.bottomLeft,
+              colors: [cs.primary, Color.alphaBlend(Colors.black.withOpacity(0.25), cs.primary)],
+            ),
+          ),
+          child: Row(children: [
+            const Brand(size: 56),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(name.isEmpty ? 'السلام عليكم' : 'السلام عليكم يا $name',
+                    style: tt.titleLarge?.copyWith(
+                        color: cs.onPrimary, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 2),
+                Text(longDate(today),
+                    style: tt.bodyMedium?.copyWith(color: cs.onPrimary.withOpacity(0.85))),
+              ]),
+            ),
+          ]),
+        ),
         _wirdCard(),
         _tasksCard(),
         const MottoCard(),

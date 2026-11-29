@@ -114,15 +114,7 @@ class _LandingScreenState extends State<LandingScreen> {
       body: PageColumn(children: [
         const SizedBox(height: 8),
         Column(children: [
-          Container(
-            width: 68,
-            height: 68,
-            decoration: BoxDecoration(
-              color: cs.primary,
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Icon(Icons.menu_book, color: cs.onPrimary, size: 36),
-          ),
+          const Brand(size: 72),
           const SizedBox(height: 12),
           Text('الرفيق الصالح',
               style: tt.headlineMedium?.copyWith(fontWeight: FontWeight.bold)),
