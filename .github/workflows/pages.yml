@@ -1,10 +1,9 @@
-name: Deploy preview page
+name: Deploy web app
 
 on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['docs/**', '.github/workflows/pages.yml']
 
 permissions:
   contents: read
@@ -23,11 +22,35 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/configure-pages@v5
+
+      - uses: subosito/flutter-action@v2
         with:
-          enablement: true
+          channel: stable
+
+      - name: Build the Flutter web app
+        shell: bash
+        run: |
+          set -euo pipefail
+          flutter create --org com.alrafeeq --project-name alrafeeq_alsaleh --platforms web webapp
+          cd webapp
+          flutter pub add supabase_flutter shared_preferences url_launcher http google_fonts timezone "flutter_local_notifications:^19.0.0"
+          flutter pub add flutter_localizations --sdk=flutter
+          flutter pub add dev:flutter_launcher_icons
+          rm -rf lib
+          cp -r ../lib lib
+          mkdir -p assets/quran assets/icon
+          cp ../assets/quran/pages.json assets/quran/pages.json
+          cp ../assets/icon/*.png assets/icon/
+          printf '%s\n' 'flutter_launcher_icons:' '  android: false' '  ios: false' '  image_path: "assets/icon/icon.png"' '  web:' '    generate: true' '    image_path: "assets/icon/icon.png"' '    background_color: "#0E6B4E"' '    theme_color: "#0E6B4E"' > flutter_launcher_icons.yaml
+          sed -i 's|uses-material-design: true|uses-material-design: true\n\n  assets:\n    - assets/quran/|' pubspec.yaml
+          sed -i 's|<title>[^<]*</title>|<title>الرفيق الصالح</title>|' web/index.html
+          sed -i 's|<html[^>]*>|<html lang="ar" dir="rtl">|' web/index.html
+          dart run flutter_launcher_icons
+          flutter build web --release --base-href /Alrafeeq-Alsaleh/
+
+      - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: docs
+          path: webapp/build/web
       - id: deployment
         uses: actions/deploy-pages@v4
