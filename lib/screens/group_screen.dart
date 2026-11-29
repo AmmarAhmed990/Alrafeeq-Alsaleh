@@ -925,6 +925,20 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
                   const SizedBox(width: 10),
                   Text('${arNum(cd)} ${cd == 1 ? 'يوم' : 'أيام'}', style: sub),
                 ]),
+                const SizedBox(height: 6),
+                Row(children: [
+                  Expanded(
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(6),
+                      child: LinearProgressIndicator(
+                        value: (cd / p.days).clamp(0.0, 1.0),
+                        minHeight: 8,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Text('${arNum((cd * 100 / p.days).round())}٪', style: sub),
+                ]),
               ],
             ]),
           ),
