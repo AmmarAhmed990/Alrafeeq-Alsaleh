@@ -207,7 +207,6 @@ class _AccountScreenState extends State<AccountScreen> {
               },
               decoration: const InputDecoration(
                 hintText: 'يظهر لأصحابك في القروب',
-                border: OutlineInputBorder(),
                 counterText: '',
               ),
             ),

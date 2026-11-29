@@ -91,13 +91,30 @@ class _HomeShellState extends State<HomeShell> {
     }
     return Scaffold(
       body: body,
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: tab,
-        onDestinationSelected: _select,
-        destinations: [
-          for (final d in _dests)
-            NavigationDestination(icon: Icon(d.icon), selectedIcon: Icon(d.selectedIcon), label: d.label),
-        ],
+      bottomNavigationBar: Container(
+        decoration: BoxDecoration(
+          color: cardColor(context),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.06),
+              blurRadius: 20,
+              offset: const Offset(0, -4),
+            ),
+          ],
+        ),
+        child: NavigationBar(
+          elevation: 0,
+          selectedIndex: tab,
+          onDestinationSelected: _select,
+          destinations: [
+            for (final d in _dests)
+              NavigationDestination(
+                icon: Icon(d.icon),
+                selectedIcon: Icon(d.selectedIcon),
+                label: d.label,
+              ),
+          ],
+        ),
       ),
     );
   }

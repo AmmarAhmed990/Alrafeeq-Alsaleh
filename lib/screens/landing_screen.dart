@@ -134,7 +134,6 @@ class _LandingScreenState extends State<LandingScreen> {
                 decoration: const InputDecoration(
                   labelText: 'اسم القروب',
                   hintText: 'مثلاً: ختمة الشباب',
-                  border: OutlineInputBorder(),
                   counterText: '',
                 ),
               ),
@@ -145,7 +144,6 @@ class _LandingScreenState extends State<LandingScreen> {
                 onChanged: (_) => setState(() {}),
                 decoration: const InputDecoration(
                   labelText: 'الصفحات في اليوم',
-                  border: OutlineInputBorder(),
                 ),
               ),
               if (days.isNotEmpty)
@@ -166,7 +164,6 @@ class _LandingScreenState extends State<LandingScreen> {
                 maxLength: 24,
                 decoration: const InputDecoration(
                   labelText: 'اسمك في القروب',
-                  border: OutlineInputBorder(),
                   counterText: '',
                 ),
               ),
@@ -191,7 +188,6 @@ class _LandingScreenState extends State<LandingScreen> {
                 autocorrect: false,
                 decoration: const InputDecoration(
                   labelText: 'الصق الرابط أو الرمز',
-                  border: OutlineInputBorder(),
                 ),
               ),
               const SizedBox(height: 12),

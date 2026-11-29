@@ -763,7 +763,6 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
           maxLength: 24,
           decoration: const InputDecoration(
             labelText: 'الاسم اللي يظهر لأصحابك',
-            border: OutlineInputBorder(),
             counterText: '',
           ),
         ),
@@ -992,7 +991,6 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
             maxLength: 40,
             decoration: const InputDecoration(
               labelText: 'اسم القروب',
-              border: OutlineInputBorder(),
               counterText: '',
             ),
           ),
@@ -1003,7 +1001,6 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
             onChanged: (_) => setState(() {}),
             decoration: const InputDecoration(
               labelText: 'الصفحات في اليوم',
-              border: OutlineInputBorder(),
             ),
           ),
           if (days.isNotEmpty)

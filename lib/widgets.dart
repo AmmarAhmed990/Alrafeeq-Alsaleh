@@ -23,7 +23,7 @@ class PageColumn extends StatelessWidget {
   Widget build(BuildContext context) {
     final wide = isWide(context);
     final pad = wide ? 32.0 : 16.0;
-    final gap = wide ? 24.0 : 16.0;
+    final gap = wide ? 24.0 : 20.0;
 
     Widget body;
     if (wide && twoColumn) {
@@ -125,7 +125,7 @@ class _PanelState extends State<Panel> {
         padding: const EdgeInsets.all(24),
         decoration: BoxDecoration(
           color: cardColor(context),
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(isWide(context) ? 16 : 20),
           boxShadow: softShadow(hover: hover),
         ),
         child: widget.child,
@@ -144,7 +144,7 @@ class SoftCard extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: cardColor(context),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(isWide(context) ? 16 : 20),
         boxShadow: softShadow(),
       ),
       clipBehavior: Clip.antiAlias,
@@ -178,6 +178,31 @@ class MottoCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    if (!isWide(context)) {
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+        decoration: BoxDecoration(
+          color: cs.secondaryContainer,
+          borderRadius: BorderRadius.circular(18),
+        ),
+        child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          Icon(Icons.format_quote, color: cs.secondary, size: 22),
+          const SizedBox(width: 8),
+          Flexible(
+            child: Text(
+              motto,
+              textAlign: TextAlign.center,
+              style: GoogleFonts.amiri(
+                fontSize: 18,
+                height: 1.6,
+                fontWeight: FontWeight.bold,
+                color: cs.onSecondaryContainer,
+              ),
+            ),
+          ),
+        ]),
+      );
+    }
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
       decoration: BoxDecoration(

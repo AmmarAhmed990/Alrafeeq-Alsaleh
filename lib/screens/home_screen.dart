@@ -49,12 +49,84 @@ class _HomeScreenState extends State<HomeScreen> {
     if (mounted) setState(() {});
   }
 
-  void _addTask() {
-    final t = clip(taskC.text.trim(), 80);
-    if (t.isEmpty) return;
+  void _snack(String msg, {SnackBarAction? action}) {
+    final m = ScaffoldMessenger.of(context);
+    m.hideCurrentSnackBar();
+    m.showSnackBar(SnackBar(
+      content: Text(msg),
+      action: action,
+      duration: const Duration(seconds: 3),
+    ));
+  }
+
+  /// يضيف المهمة. يرجع true إذا أُضيفت.
+  bool _addTask([String? text]) {
+    final t = clip((text ?? taskC.text).trim(), 80);
+    if (t.isEmpty) return false;
     _tasks.insert(0, {'id': DateTime.now().microsecondsSinceEpoch, 't': t, 'd': false});
     taskC.clear();
     _saveTasks();
+    _snack('تمت إضافة المهمة');
+    return true;
+  }
+
+  void _removeTask(Map<String, dynamic> t) {
+    final i = _tasks.indexOf(t);
+    if (i < 0) return;
+    _tasks.removeAt(i);
+    _saveTasks();
+    _snack('تم حذف المهمة',
+        action: SnackBarAction(
+          label: 'تراجع',
+          onPressed: () {
+            _tasks.insert(i.clamp(0, _tasks.length), t);
+            _saveTasks();
+          },
+        ));
+  }
+
+  Future<void> _openAddSheet() async {
+    final c = TextEditingController();
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      backgroundColor: cardColor(context),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.fromLTRB(
+            16, 4, 16, 16 + MediaQuery.viewInsetsOf(ctx).bottom),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('مهمة جديدة', style: Theme.of(ctx).textTheme.titleMedium),
+            const SizedBox(height: 16),
+            TextField(
+              controller: c,
+              autofocus: true,
+              maxLength: 80,
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) {
+                if (_addTask(c.text)) Navigator.of(ctx).pop();
+              },
+              decoration: const InputDecoration(hintText: 'ماذا تريد أن تنجز؟', counterText: ''),
+            ),
+            const SizedBox(height: 16),
+            FilledButton(
+              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+              onPressed: () {
+                if (_addTask(c.text)) Navigator.of(ctx).pop();
+              },
+              child: const Text('إضافة'),
+            ),
+          ],
+        ),
+      ),
+    );
+    c.dispose();
   }
 
   // ---- الورد الشخصي ----
@@ -101,6 +173,68 @@ class _HomeScreenState extends State<HomeScreen> {
     final frac = pagesRead / 604;
     final active = pl != null && pl.state == PlanState.active;
     final pct = (frac * 100).round();
+    if (!isWide(context)) {
+      return Panel(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
+            Expanded(child: Text('وردك اليوم', style: tt.titleMedium)),
+            Icon(done ? Icons.check_circle : Icons.radio_button_unchecked,
+                size: 22, color: done ? cs.primary : cs.outline),
+          ]),
+          const SizedBox(height: 6),
+          Text(
+            active ? 'صفحة ${arNum(pl.from)} إلى ${arNum(pl.to)}' : 'لا يوجد ورد اليوم',
+            style: tt.titleLarge?.copyWith(color: cs.primary, fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 14),
+          Semantics(
+            label: 'أنجزت ${arNum(pct)} بالمئة من الختمة',
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: TweenAnimationBuilder<double>(
+                tween: Tween(begin: 0, end: frac),
+                duration: const Duration(milliseconds: 600),
+                curve: Curves.easeOutCubic,
+                builder: (_, v, __) => LinearProgressIndicator(
+                  value: v,
+                  minHeight: 10,
+                  backgroundColor: cs.primaryContainer,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Row(children: [
+            Text('${arNum(pagesRead)} من ٦٠٤ صفحة · ${arNum(pct)}٪',
+                style: TextStyle(color: cs.onSurfaceVariant, fontSize: 13)),
+            const Spacer(),
+            Icon(Icons.local_fire_department_outlined, size: 18, color: cs.secondary),
+            const SizedBox(width: 4),
+            Text(arNum(_streak()), style: const TextStyle(fontWeight: FontWeight.bold)),
+          ]),
+          if (active) ...[
+            const SizedBox(height: 16),
+            FilledButton.icon(
+              onPressed: () async {
+                await Navigator.of(context).push(MaterialPageRoute(
+                  builder: (_) => ReaderScreen(
+                    from: pl.from,
+                    to: pl.to,
+                    alreadyDone: done,
+                    onMarkDone: _markDone,
+                    prefs: p,
+                  ),
+                ));
+                if (mounted) setState(() {});
+              },
+              icon: Icon(done ? Icons.check : Icons.menu_book),
+              label: Text(done ? 'راجع وردك' : 'اقرأ وردك'),
+              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+            ),
+          ],
+        ]),
+      );
+    }
     return Panel(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text('تقدمك في وردك', style: tt.titleMedium),
@@ -200,74 +334,82 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _tasksCard() {
     final tt = Theme.of(context).textTheme;
     final cs = Theme.of(context).colorScheme;
+    final wide = isWide(context);
     final doneN = _tasks.where((t) => t['d'] == true).length;
     return Panel(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
           Expanded(child: Text('المهام', style: tt.titleMedium)),
-          if (_tasks.isNotEmpty) Text('${arNum(doneN)} من ${arNum(_tasks.length)}'),
+          if (_tasks.isNotEmpty)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(end: 8),
+              child: Text('${arNum(doneN)} من ${arNum(_tasks.length)}',
+                  style: TextStyle(color: cs.onSurfaceVariant)),
+            ),
+          if (!wide)
+            IconButton.filled(
+              tooltip: 'إضافة مهمة',
+              onPressed: _openAddSheet,
+              icon: const Icon(Icons.add),
+            ),
         ]),
-        const SizedBox(height: 10),
-        Row(children: [
-          Expanded(
-            child: TextField(
-              controller: taskC,
-              maxLength: 80,
-              onSubmitted: (_) => _addTask(),
-              decoration: const InputDecoration(
-                hintText: 'أضف مهمة',
-                border: OutlineInputBorder(),
-                counterText: '',
-                isDense: true,
+        if (wide) ...[
+          const SizedBox(height: 12),
+          Row(children: [
+            Expanded(
+              child: TextField(
+                controller: taskC,
+                maxLength: 80,
+                onSubmitted: (_) => _addTask(),
+                decoration: const InputDecoration(hintText: 'أضف مهمة', counterText: ''),
               ),
             ),
-          ),
-          const SizedBox(width: 8),
-          IconButton.filled(onPressed: _addTask, icon: const Icon(Icons.add)),
-        ]),
-        if (_tasks.isEmpty)
-          Padding(
-            padding: const EdgeInsets.only(top: 12),
-            child: Text('لا توجد مهام. أضف أول مهمة.',
-                style: TextStyle(color: cs.onSurfaceVariant)),
-          ),
-        for (final t in _tasks)
-          CheckboxListTile(
-            key: ValueKey(t['id']),
-            contentPadding: EdgeInsets.zero,
-            controlAffinity: ListTileControlAffinity.leading,
-            value: t['d'] == true,
-            onChanged: (v) {
-              t['d'] = v == true;
-              _saveTasks();
-            },
-            title: Text(
-              '${t['t']}',
-              style: TextStyle(
-                decoration: t['d'] == true ? TextDecoration.lineThrough : null,
-                color: t['d'] == true ? cs.onSurfaceVariant : null,
+            const SizedBox(width: 8),
+            IconButton.filled(
+              tooltip: 'إضافة',
+              onPressed: () => _addTask(),
+              icon: const Icon(Icons.add),
+            ),
+          ]),
+        ],
+        AnimatedSize(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOut,
+          alignment: Alignment.topCenter,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            if (_tasks.isEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 16),
+                child: Text(
+                  wide ? 'لا توجد مهام. أضف أول مهمة.' : 'لا توجد مهام. اضغط + لإضافة أول مهمة.',
+                  style: TextStyle(color: cs.onSurfaceVariant),
+                ),
               ),
-            ),
-            secondary: IconButton(
-              tooltip: 'حذف',
-              icon: const Icon(Icons.delete_outline),
-              onPressed: () {
-                _tasks.remove(t);
-                _saveTasks();
-              },
-            ),
-          ),
-        if (doneN > 0)
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: TextButton(
-              onPressed: () {
-                _tasks.removeWhere((t) => t['d'] == true);
-                _saveTasks();
-              },
-              child: const Text('حذف المنجزة'),
-            ),
-          ),
+            const SizedBox(height: 4),
+            for (final t in _tasks)
+              _TaskRow(
+                key: ValueKey(t['id']),
+                text: '${t['t']}',
+                done: t['d'] == true,
+                onToggle: (v) {
+                  t['d'] = v;
+                  _saveTasks();
+                },
+                onDelete: () => _removeTask(t),
+              ),
+            if (doneN > 0)
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TextButton(
+                  onPressed: () {
+                    _tasks.removeWhere((t) => t['d'] == true);
+                    _saveTasks();
+                  },
+                  child: const Text('حذف المنجزة'),
+                ),
+              ),
+          ]),
+        ),
       ]),
     );
   }
@@ -286,7 +428,7 @@ class _HomeScreenState extends State<HomeScreen> {
         Container(
           padding: const EdgeInsets.all(24),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(isWide(context) ? 16 : 20),
             boxShadow: softShadow(),
             gradient: LinearGradient(
               begin: Alignment.topRight,
@@ -313,6 +455,64 @@ class _HomeScreenState extends State<HomeScreen> {
         _tasksCard(),
         const MottoCard(),
       ]),
+    );
+  }
+}
+
+/// صف مهمة: لمس بزوايا دائرية، وتلاشي سلس عند التأشير أو الحذف.
+class _TaskRow extends StatelessWidget {
+  final String text;
+  final bool done;
+  final ValueChanged<bool> onToggle;
+  final VoidCallback onDelete;
+  const _TaskRow({
+    super.key,
+    required this.text,
+    required this.done,
+    required this.onToggle,
+    required this.onDelete,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: Material(
+        color: done ? cs.primaryContainer.withOpacity(0.45) : Colors.transparent,
+        borderRadius: BorderRadius.circular(14),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: () => onToggle(!done),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            child: Row(children: [
+              Checkbox(
+                value: done,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+                onChanged: (v) => onToggle(v == true),
+              ),
+              Expanded(
+                child: AnimatedDefaultTextStyle(
+                  duration: const Duration(milliseconds: 200),
+                  style: TextStyle(
+                    fontFamily: 'Tajawal',
+                    fontSize: 16,
+                    color: done ? cs.onSurfaceVariant : cs.onSurface,
+                    decoration: done ? TextDecoration.lineThrough : TextDecoration.none,
+                  ),
+                  child: Text(text),
+                ),
+              ),
+              IconButton(
+                tooltip: 'حذف',
+                icon: const Icon(Icons.delete_outline),
+                onPressed: onDelete,
+              ),
+            ]),
+          ),
+        ),
+      ),
     );
   }
 }

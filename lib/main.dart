@@ -59,15 +59,39 @@ ThemeData _theme(Brightness b) {
       backgroundColor: light ? Colors.white : null,
       surfaceTintColor: Colors.transparent,
       indicatorColor: cs.primaryContainer,
+      indicatorShape: const StadiumBorder(),
+      iconTheme: WidgetStateProperty.resolveWith((st) => IconThemeData(
+            color: st.contains(WidgetState.selected) ? cs.primary : cs.onSurfaceVariant,
+          )),
       labelTextStyle: WidgetStateProperty.resolveWith((st) => TextStyle(
             fontFamily: 'Tajawal',
             fontSize: 12,
             fontWeight: st.contains(WidgetState.selected) ? FontWeight.bold : FontWeight.w500,
           )),
     ),
+    inputDecorationTheme: InputDecorationTheme(
+      filled: true,
+      fillColor: light ? const Color(0xFFF3F1EA) : cs.surfaceContainerHighest,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide.none,
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide.none,
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(color: cs.primary, width: 1.5),
+      ),
+    ),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      backgroundColor: const Color(0xFF1B4332),
+      contentTextStyle: const TextStyle(fontFamily: 'Tajawal', color: Colors.white, fontSize: 15),
+      actionTextColor: const Color(0xFFE8D9A8),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
