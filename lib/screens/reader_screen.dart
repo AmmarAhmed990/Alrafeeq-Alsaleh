@@ -159,7 +159,10 @@ class _ReaderScreenState extends State<ReaderScreen> {
     flush();
 
     final credit = local ? localQuranCredit : 'نص المصحف من alquran.cloud';
-    return ListView(
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 760),
+        child: ListView(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
       children: [
         ...children,
@@ -174,6 +177,8 @@ class _ReaderScreenState extends State<ReaderScreen> {
           ),
         ],
       ],
+    ),
+      ),
     );
   }
 

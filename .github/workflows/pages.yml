@@ -42,7 +42,9 @@ jobs:
           cp ../assets/quran/pages.json assets/quran/pages.json
           cp ../assets/icon/*.png assets/icon/
           printf '%s\n' 'flutter_launcher_icons:' '  android: false' '  ios: false' '  image_path: "assets/icon/icon.png"' '  web:' '    generate: true' '    image_path: "assets/icon/icon.png"' '    background_color: "#0E6B4E"' '    theme_color: "#0E6B4E"' > flutter_launcher_icons.yaml
-          sed -i 's|uses-material-design: true|uses-material-design: true\n\n  assets:\n    - assets/quran/\n    - assets/icon/|' pubspec.yaml
+          mkdir -p assets/fonts
+          for w in Regular Medium Bold; do curl -fsSL --retry 3 -o assets/fonts/Tajawal-$w.ttf "https://raw.githubusercontent.com/google/fonts/main/ofl/tajawal/Tajawal-$w.ttf" || true; done
+          python3 ../tools/patch_pubspec.py pubspec.yaml
           sed -i 's|<title>[^<]*</title>|<title>الرفيق الصالح</title>|' web/index.html
           sed -i 's|<html[^>]*>|<html lang="ar" dir="rtl">|' web/index.html
           dart run flutter_launcher_icons

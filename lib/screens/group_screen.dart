@@ -8,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../config.dart';
 import '../data.dart';
+import '../responsive.dart';
 import '../widgets.dart';
 import 'reader_screen.dart';
 
@@ -557,10 +558,15 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
     }
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text((info?['name'] as String?) ?? 'الرفيق الصالح'),
-      ),
-      body: PageColumn(children: parts),
+      appBar: isWide(context)
+          ? null
+          : AppBar(title: Text((info?['name'] as String?) ?? 'الرفيق الصالح')),
+      body: PageColumn(children: [
+        if (isWide(context))
+          Text((info?['name'] as String?) ?? 'الرفيق الصالح',
+              style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
+        ...parts,
+      ]),
     );
   }
 
@@ -957,9 +963,7 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
         ]),
       ),
       const SizedBox(height: 8),
-      Card.outlined(
-        margin: EdgeInsets.zero,
-        clipBehavior: Clip.antiAlias,
+      SoftCard(
         child: Column(children: [
           for (var i = 0; i < rows.length; i++) ...[
             if (i > 0) const Divider(height: 1),
@@ -976,10 +980,8 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
       if (v == null || v < 1 || v > 604) return '';
       return 'تخلص الختمة في ${arNum((604 / v).ceil())} يوم';
     }();
-    return Card.outlined(
-      margin: EdgeInsets.zero,
-      clipBehavior: Clip.antiAlias,
-      child: ExpansionTile(
+    return SoftCard(
+        child: ExpansionTile(
         title: const Text('إعدادات الختمة (للمضيف)'),
         shape: const Border(),
         collapsedShape: const Border(),

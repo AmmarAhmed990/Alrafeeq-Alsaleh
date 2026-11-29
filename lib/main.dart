@@ -16,15 +16,51 @@ Future<void> main() async {
 }
 
 ThemeData _theme(Brightness b) {
+  final light = b == Brightness.light;
+  var cs = ColorScheme.fromSeed(seedColor: const Color(0xFF2D6A4F), brightness: b);
+  if (light) {
+    cs = cs.copyWith(
+      primary: const Color(0xFF2D6A4F),
+      onPrimary: Colors.white,
+      primaryContainer: const Color(0xFFE4EFE8),
+      onPrimaryContainer: const Color(0xFF1B4332),
+      secondary: const Color(0xFFA9842F),
+      secondaryContainer: const Color(0xFFF4ECD8),
+      onSecondaryContainer: const Color(0xFF4A3B12),
+      surface: const Color(0xFFFAF9F6),
+      outlineVariant: const Color(0xFFE8E4DA),
+    );
+  }
   final base = ThemeData(
     useMaterial3: true,
-    colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF0E6B4E), brightness: b),
+    colorScheme: cs,
+    fontFamily: 'Tajawal',
+    scaffoldBackgroundColor: light ? const Color(0xFFFAF9F6) : null,
   );
+  final tt = base.textTheme;
   return base.copyWith(
-    appBarTheme: const AppBarTheme(centerTitle: false, scrolledUnderElevation: 0),
+    textTheme: tt.copyWith(
+      headlineMedium: tt.headlineMedium?.copyWith(fontWeight: FontWeight.w800),
+      headlineSmall: tt.headlineSmall?.copyWith(fontWeight: FontWeight.w800),
+      titleLarge: tt.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+      titleMedium: tt.titleMedium?.copyWith(fontWeight: FontWeight.w700, fontSize: 18),
+      titleSmall: tt.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+      bodyLarge: tt.bodyLarge?.copyWith(height: 1.6),
+      bodyMedium: tt.bodyMedium?.copyWith(height: 1.6),
+    ),
+    appBarTheme: AppBarTheme(
+      centerTitle: false,
+      scrolledUnderElevation: 0,
+      backgroundColor: light ? Colors.white : null,
+      surfaceTintColor: Colors.transparent,
+    ),
     navigationBarTheme: NavigationBarThemeData(
       height: 68,
+      backgroundColor: light ? Colors.white : null,
+      surfaceTintColor: Colors.transparent,
+      indicatorColor: cs.primaryContainer,
       labelTextStyle: WidgetStateProperty.resolveWith((st) => TextStyle(
+            fontFamily: 'Tajawal',
             fontSize: 12,
             fontWeight: st.contains(WidgetState.selected) ? FontWeight.bold : FontWeight.w500,
           )),
@@ -35,12 +71,16 @@ ThemeData _theme(Brightness b) {
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        textStyle: const TextStyle(fontFamily: 'Tajawal', fontWeight: FontWeight.w700, fontSize: 15),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        animationDuration: const Duration(milliseconds: 200),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        textStyle: const TextStyle(fontFamily: 'Tajawal', fontWeight: FontWeight.w700, fontSize: 15),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        animationDuration: const Duration(milliseconds: 200),
       ),
     ),
   );
@@ -60,18 +100,6 @@ class App extends StatelessWidget {
       theme: _theme(Brightness.light),
       darkTheme: _theme(Brightness.dark),
       themeMode: ThemeMode.system,
-      builder: (context, child) {
-        final cs = Theme.of(context).colorScheme;
-        return ColoredBox(
-          color: cs.surfaceContainerHighest,
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 600),
-              child: ClipRect(child: ColoredBox(color: cs.surface, child: child)),
-            ),
-          ),
-        );
-      },
       home: const Root(),
     );
   }

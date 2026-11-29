@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data.dart';
 import '../notifier.dart';
+import '../responsive.dart';
 import '../widgets.dart';
 import 'reader_screen.dart';
 
@@ -182,8 +183,8 @@ class _AccountScreenState extends State<AccountScreen> {
     final last = widget.prefs.getInt('lastpage');
     final name = nameC.text.trim();
     return Scaffold(
-      appBar: AppBar(title: const Text('حسابي')),
-      body: PageColumn(children: [
+      appBar: isWide(context) ? null : AppBar(title: const Text('حسابي')),
+      body: PageColumn(twoColumn: true, children: [
         Center(
           child: CircleAvatar(
             radius: 36,

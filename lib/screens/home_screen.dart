@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data.dart';
+import '../responsive.dart';
 import '../widgets.dart';
 import 'reader_screen.dart';
 
@@ -181,9 +182,9 @@ class _HomeScreenState extends State<HomeScreen> {
     final cs = Theme.of(context).colorScheme;
     return Expanded(
       child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
+        padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 6),
         decoration: BoxDecoration(
-          color: cs.primaryContainer.withOpacity(0.55),
+          color: cs.primaryContainer.withOpacity(0.6),
           borderRadius: BorderRadius.circular(14),
         ),
         child: Column(children: [
@@ -277,15 +278,20 @@ class _HomeScreenState extends State<HomeScreen> {
     final name = p.getString('name') ?? '';
     final cs = Theme.of(context).colorScheme;
     return Scaffold(
-      body: PageColumn(children: [
+      body: PageColumn(
+        maxWidth: 760,
+        twoColumn: true,
+        span: 1,
+        children: [
         Container(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.all(24),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(24),
+            borderRadius: BorderRadius.circular(16),
+            boxShadow: softShadow(),
             gradient: LinearGradient(
               begin: Alignment.topRight,
               end: Alignment.bottomLeft,
-              colors: [cs.primary, Color.alphaBlend(Colors.black.withOpacity(0.25), cs.primary)],
+              colors: const [Color(0xFF1B4332), Color(0xFF2D6A4F)],
             ),
           ),
           child: Row(children: [

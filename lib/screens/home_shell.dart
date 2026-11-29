@@ -1,14 +1,29 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../responsive.dart';
+import '../widgets.dart';
 import 'account_screen.dart';
-import 'home_screen.dart';
 import 'group_screen.dart';
+import 'home_screen.dart';
 import 'landing_screen.dart';
 import 'surahs_screen.dart';
 
-/// الشريط السفلي. الترتيب في الكود: الرئيسية، المجموعة، السور، حسابي.
-/// في الواجهة العربية (من اليمين لليسار) يظهر من اليسار: حسابي، السور، المجموعة، الرئيسية.
+class _Dest {
+  final String label;
+  final IconData icon, selectedIcon;
+  const _Dest(this.label, this.icon, this.selectedIcon);
+}
+
+const _dests = [
+  _Dest('الرئيسية', Icons.home_outlined, Icons.home),
+  _Dest('المجموعة', Icons.groups_outlined, Icons.groups),
+  _Dest('سور القرآن', Icons.menu_book_outlined, Icons.menu_book),
+  _Dest('حسابي', Icons.person_outline, Icons.person),
+];
+
+/// الجوال: شريط سفلي. الشاشات العريضة: شريط علوي ثابت فيه الشعار والروابط.
+/// الترتيب: الرئيسية، المجموعة، سور القرآن، حسابي (من اليمين لليسار).
 class HomeShell extends StatefulWidget {
   final SharedPreferences prefs;
   final String? initialCode;
@@ -19,7 +34,7 @@ class HomeShell extends StatefulWidget {
 }
 
 class _HomeShellState extends State<HomeShell> {
-  int tab = 0; // يفتح على الرئيسية
+  int tab = 0;
   int homeTick = 0;
   String? code;
 
@@ -42,52 +57,151 @@ class _HomeShellState extends State<HomeShell> {
     setState(() => code = null);
   }
 
+  void _select(int i) => setState(() {
+        if (i == 0) homeTick++;
+        tab = i;
+      });
+
   @override
   Widget build(BuildContext context) {
+    final wide = isWide(context);
+    final body = IndexedStack(
+      index: tab,
+      children: [
+        HomeScreen(
+          key: ValueKey('home$homeTick'),
+          prefs: widget.prefs,
+          onGoAccount: () => setState(() => tab = 3),
+        ),
+        code == null
+            ? LandingScreen(prefs: widget.prefs, onOpen: _open)
+            : GroupScreen(key: ValueKey(code), code: code!, prefs: widget.prefs, onLeave: _leave),
+        SurahsScreen(prefs: widget.prefs),
+        AccountScreen(prefs: widget.prefs),
+      ],
+    );
+
+    if (wide) {
+      return Scaffold(
+        body: Column(children: [
+          _TopNav(index: tab, onTap: _select),
+          Expanded(child: body),
+        ]),
+      );
+    }
     return Scaffold(
-      body: IndexedStack(
-        index: tab,
-        children: [
-          HomeScreen(
-            key: ValueKey('home$homeTick'),
-            prefs: widget.prefs,
-            onGoAccount: () => setState(() => tab = 3),
-          ),
-          code == null
-              ? LandingScreen(prefs: widget.prefs, onOpen: _open)
-              : GroupScreen(key: ValueKey(code), code: code!, prefs: widget.prefs, onLeave: _leave),
-          SurahsScreen(prefs: widget.prefs),
-          AccountScreen(prefs: widget.prefs),
-        ],
-      ),
+      body: body,
       bottomNavigationBar: NavigationBar(
         selectedIndex: tab,
-        onDestinationSelected: (i) => setState(() {
-          if (i == 0) homeTick++;
-          tab = i;
-        }),
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home),
-            label: 'الرئيسية',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.groups_outlined),
-            selectedIcon: Icon(Icons.groups),
-            label: 'المجموعة',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.menu_book_outlined),
-            selectedIcon: Icon(Icons.menu_book),
-            label: 'سور القرآن',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.person_outline),
-            selectedIcon: Icon(Icons.person),
-            label: 'حسابي',
-          ),
+        onDestinationSelected: _select,
+        destinations: [
+          for (final d in _dests)
+            NavigationDestination(icon: Icon(d.icon), selectedIcon: Icon(d.selectedIcon), label: d.label),
         ],
+      ),
+    );
+  }
+}
+
+class _TopNav extends StatelessWidget {
+  final int index;
+  final ValueChanged<int> onTap;
+  const _TopNav({required this.index, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Container(
+      decoration: BoxDecoration(color: cardColor(context), boxShadow: softShadow()),
+      child: SafeArea(
+        bottom: false,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: kContentMax),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 12),
+              child: Row(children: [
+                const Brand(size: 40),
+                const SizedBox(width: 12),
+                Text('الرفيق الصالح',
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w700,
+                      color: Theme.of(context).brightness == Brightness.light
+                          ? const Color(0xFF1B4332)
+                          : cs.primary,
+                    )),
+                const Spacer(),
+                for (var i = 0; i < _dests.length; i++)
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(start: 4),
+                    child: _NavLink(dest: _dests[i], selected: i == index, onTap: () => onTap(i)),
+                  ),
+              ]),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _NavLink extends StatefulWidget {
+  final _Dest dest;
+  final bool selected;
+  final VoidCallback onTap;
+  const _NavLink({required this.dest, required this.selected, required this.onTap});
+
+  @override
+  State<_NavLink> createState() => _NavLinkState();
+}
+
+class _NavLinkState extends State<_NavLink> {
+  bool hover = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final sel = widget.selected;
+    final bg = sel
+        ? cs.primaryContainer
+        : hover
+            ? cs.primary.withOpacity(0.08)
+            : Colors.transparent;
+    final fg = sel || hover ? cs.primary : cs.onSurfaceVariant;
+    return Semantics(
+      button: true,
+      selected: sel,
+      label: widget.dest.label,
+      child: MouseRegion(
+        onEnter: (_) => setState(() => hover = true),
+        onExit: (_) => setState(() => hover = false),
+        cursor: SystemMouseCursors.click,
+        child: GestureDetector(
+          onTap: widget.onTap,
+          behavior: HitTestBehavior.opaque,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 160),
+            curve: Curves.easeOut,
+            height: 44,
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(12)),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Icon(sel ? widget.dest.selectedIcon : widget.dest.icon, size: 20, color: fg),
+              const SizedBox(width: 8),
+              AnimatedDefaultTextStyle(
+                duration: const Duration(milliseconds: 160),
+                style: TextStyle(
+                  fontFamily: 'Tajawal',
+                  fontSize: 15,
+                  fontWeight: sel ? FontWeight.w700 : FontWeight.w500,
+                  color: fg,
+                ),
+                child: Text(widget.dest.label),
+              ),
+            ]),
+          ),
+        ),
       ),
     );
   }

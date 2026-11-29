@@ -39,7 +39,9 @@ jobs:
           mkdir -p assets/icon
           cp ../assets/icon/*.png assets/icon/
           printf '%s\n' 'flutter_launcher_icons:' '  android: true' '  ios: false' '  image_path: "assets/icon/icon.png"' '  adaptive_icon_background: "assets/icon/icon_bg.png"' '  adaptive_icon_foreground: "assets/icon/icon_fg.png"' > flutter_launcher_icons.yaml
-          sed -i 's|uses-material-design: true|uses-material-design: true\n\n  assets:\n    - assets/quran/\n    - assets/icon/|' pubspec.yaml
+          mkdir -p assets/fonts
+          for w in Regular Medium Bold; do curl -fsSL --retry 3 -o assets/fonts/Tajawal-$w.ttf "https://raw.githubusercontent.com/google/fonts/main/ofl/tajawal/Tajawal-$w.ttf" || true; done
+          python3 ../tools/patch_pubspec.py pubspec.yaml
           M=android/app/src/main/AndroidManifest.xml
           sed -i 's|<application|<uses-permission android:name="android.permission.INTERNET"/>\n    <application|' "$M"
           sed -i 's|android:label="[^"]*"|android:label="الرفيق الصالح"|' "$M"
