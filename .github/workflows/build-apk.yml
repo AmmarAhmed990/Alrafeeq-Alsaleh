@@ -38,7 +38,7 @@ jobs:
           cp ../assets/quran/pages.json assets/quran/pages.json
           mkdir -p assets/icon
           cp ../assets/icon/*.png assets/icon/
-          printf '%s\n' 'flutter_launcher_icons:' '  android: true' '  ios: false' '  image_path: "assets/icon/icon.png"' '  adaptive_icon_background: "#0E6B4E"' '  adaptive_icon_foreground: "assets/icon/icon_fg.png"' > flutter_launcher_icons.yaml
+          printf '%s\n' 'flutter_launcher_icons:' '  android: true' '  ios: false' '  image_path: "assets/icon/icon.png"' '  adaptive_icon_background: "assets/icon/icon_bg.png"' '  adaptive_icon_foreground: "assets/icon/icon_fg.png"' > flutter_launcher_icons.yaml
           sed -i 's|uses-material-design: true|uses-material-design: true\n\n  assets:\n    - assets/quran/|' pubspec.yaml
           M=android/app/src/main/AndroidManifest.xml
           sed -i 's|<application|<uses-permission android:name="android.permission.INTERNET"/>\n    <application|' "$M"
