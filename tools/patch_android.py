@@ -127,3 +127,21 @@ class MainActivity : FlutterActivity() {
 }
 ''' % pkg)
 print('patched MainActivity', pkg)
+
+# 4) رابط الرجوع بعد تسجيل الدخول بـ Google: alrafeeq://login-callback
+t = open(m, encoding='utf8').read()
+if 'android:scheme="alrafeeq"' not in t:
+    deep = '''            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="alrafeeq" android:host="login-callback"/>
+            </intent-filter>
+'''
+    i = t.find('</intent-filter>')
+    if i < 0:
+        raise SystemExit('no intent-filter in manifest')
+    i += len('</intent-filter>\n')
+    t = t[:i] + deep + t[i:]
+    open(m, 'w', encoding='utf8').write(t)
+print('patched deep link')

@@ -177,3 +177,18 @@ alter table public.completions replica identity full;
 alter table public.members     replica identity full;
 alter table public.requests    replica identity full;
 alter table public.allowed     replica identity full;
+
+-- بيانات المستخدم المحفوظة بعد تسجيل الدخول (الاسم، الورد الشخصي، المهام، الإعدادات)
+create table if not exists public.profiles (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  data jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now()
+);
+alter table public.profiles enable row level security;
+create policy "profiles: read own" on public.profiles
+  for select to authenticated using ((select auth.uid()) = user_id);
+create policy "profiles: insert own" on public.profiles
+  for insert to authenticated with check ((select auth.uid()) = user_id);
+create policy "profiles: update own" on public.profiles
+  for update to authenticated using ((select auth.uid()) = user_id)
+  with check ((select auth.uid()) = user_id);

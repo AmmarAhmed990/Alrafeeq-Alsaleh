@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../account_sync.dart';
 import '../appearance.dart';
 import '../responsive.dart';
 import '../widgets.dart';
@@ -42,7 +43,23 @@ class _HomeShellState extends State<HomeShell> {
   @override
   void initState() {
     super.initState();
+    AccountSync.start(widget.prefs);
+    accountTick.addListener(_onAccount);
     code = widget.initialCode;
+  }
+
+  void _onAccount() {
+    if (!mounted) return;
+    setState(() {
+      homeTick++;
+      code = widget.prefs.getString('last');
+    });
+  }
+
+  @override
+  void dispose() {
+    accountTick.removeListener(_onAccount);
+    super.dispose();
   }
 
   void _open(String c) {
@@ -76,7 +93,7 @@ class _HomeShellState extends State<HomeShell> {
         ),
         code == null
             ? LandingScreen(prefs: widget.prefs, onOpen: _open)
-            : GroupScreen(key: ValueKey(code), code: code!, prefs: widget.prefs, onLeave: _leave),
+            : GroupScreen(key: ValueKey('$code:${AccountSync.user?.id}'), code: code!, prefs: widget.prefs, onLeave: _leave),
         SurahsScreen(prefs: widget.prefs),
         AccountScreen(prefs: widget.prefs),
       ],

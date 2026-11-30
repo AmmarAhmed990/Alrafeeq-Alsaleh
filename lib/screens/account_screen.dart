@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../account_sync.dart';
 import '../data.dart';
 import '../appearance.dart';
 import '../notifier.dart';
@@ -8,7 +9,7 @@ import '../responsive.dart';
 import '../widgets.dart';
 import 'reader_screen.dart';
 
-/// ملف شخصي محلي على الجهاز (بدون تسجيل دخول). تسجيل الدخول بالإيميل أو الجوال يُضاف لاحقاً.
+/// حسابي: تسجيل الدخول بـ Google أو رقم الجوال لحفظ التقدم، ثم الإعدادات الشخصية.
 class AccountScreen extends StatefulWidget {
   final SharedPreferences prefs;
   const AccountScreen({super.key, required this.prefs});
@@ -21,6 +22,218 @@ class _AccountScreenState extends State<AccountScreen> {
   late final nameC = TextEditingController(text: widget.prefs.getString('name') ?? '');
   late double font = widget.prefs.getDouble('qfont') ?? 26;
   SharedPreferences get p => widget.prefs;
+
+  @override
+  void initState() {
+    super.initState();
+    accountTick.addListener(_onAccount);
+  }
+
+  void _onAccount() {
+    if (!mounted) return;
+    final n = p.getString('name') ?? '';
+    if (nameC.text != n) nameC.text = n;
+    setState(() => font = p.getDouble('qfont') ?? 26);
+  }
+
+  void _snack(String m) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
+  }
+
+  Future<void> _google() async {
+    try {
+      await AccountSync.google();
+    } catch (e) {
+      _snack('تعذّر بدء تسجيل الدخول بـ Google. تأكد من تفعيله في Supabase.');
+    }
+  }
+
+  Future<void> _phone() async {
+    final phoneC = TextEditingController();
+    final codeC = TextEditingController();
+    String? phone;
+    bool linking = false, busy = false;
+    String? err;
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, set) {
+          Future<void> send() async {
+            final ph = AccountSync.normalizePhone(phoneC.text);
+            if (ph.length < 10) {
+              set(() => err = 'اكتب رقم جوال صحيح');
+              return;
+            }
+            set(() {
+              busy = true;
+              err = null;
+            });
+            try {
+              linking = await AccountSync.sendPhoneCode(ph);
+              set(() => phone = ph);
+            } catch (e) {
+              set(() => err = 'تعذّر إرسال الرمز. تأكد من الرقم وحاول مرة أخرى.');
+            }
+            set(() => busy = false);
+          }
+
+          Future<void> verify() async {
+            set(() {
+              busy = true;
+              err = null;
+            });
+            try {
+              await AccountSync.verifyPhoneCode(phone!, codeC.text, linking: linking);
+              if (ctx.mounted) Navigator.of(ctx).pop();
+              _snack('تم تسجيل الدخول. تقدمك محفوظ الآن.');
+            } catch (e) {
+              set(() {
+                busy = false;
+                err = 'الرمز غير صحيح أو انتهت صلاحيته.';
+              });
+            }
+          }
+
+          return Padding(
+            padding: EdgeInsets.fromLTRB(16, 4, 16, 16 + MediaQuery.viewInsetsOf(ctx).bottom),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(phone == null ? 'الدخول برقم الجوال' : 'أدخل رمز التحقق',
+                    style: Theme.of(ctx).textTheme.titleMedium),
+                const SizedBox(height: 8),
+                Text(phone == null
+                    ? 'نرسل لك رمزاً في رسالة نصية.'
+                    : 'أرسلنا الرمز إلى $phone'),
+                const SizedBox(height: 16),
+                if (phone == null)
+                  TextField(
+                    controller: phoneC,
+                    autofocus: true,
+                    keyboardType: TextInputType.phone,
+                    textDirection: TextDirection.ltr,
+                    decoration: const InputDecoration(hintText: '05XXXXXXXX'),
+                    onSubmitted: (_) => send(),
+                  )
+                else
+                  TextField(
+                    controller: codeC,
+                    autofocus: true,
+                    keyboardType: TextInputType.number,
+                    textDirection: TextDirection.ltr,
+                    textAlign: TextAlign.center,
+                    maxLength: 6,
+                    decoration: const InputDecoration(hintText: '••••••', counterText: ''),
+                    onSubmitted: (_) => verify(),
+                  ),
+                if (err != null) ...[
+                  const SizedBox(height: 8),
+                  Text(err!, style: TextStyle(color: Theme.of(ctx).colorScheme.error)),
+                ],
+                const SizedBox(height: 16),
+                FilledButton(
+                  style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+                  onPressed: busy ? null : (phone == null ? send : verify),
+                  child: Text(busy
+                      ? 'لحظة…'
+                      : phone == null
+                          ? 'أرسل الرمز'
+                          : 'تأكيد'),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+    phoneC.dispose();
+    codeC.dispose();
+  }
+
+  Future<void> _signOut() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('تسجيل الخروج'),
+        content: const Text('تقدمك محفوظ في حسابك، وسيُمسح من هذا الجهاز حتى تسجّل الدخول مرة أخرى.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('إلغاء')),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('تسجيل الخروج')),
+        ],
+      ),
+    );
+    if (ok == true) await AccountSync.signOut();
+  }
+
+  Widget _authCard() {
+    final cs = Theme.of(context).colorScheme;
+    final tt = Theme.of(context).textTheme;
+    return ValueListenableBuilder<int>(
+      valueListenable: accountTick,
+      builder: (_, __, ___) {
+        if (AccountSync.signedIn) {
+          return Panel(
+            child: Row(children: [
+              CircleAvatar(
+                backgroundColor: cs.primaryContainer,
+                child: Icon(Icons.verified_user, color: cs.primary),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('تقدمك محفوظ في حسابك', style: tt.titleMedium),
+                  const SizedBox(height: 2),
+                  Text(AccountSync.identityLabel,
+                      textDirection: TextDirection.ltr,
+                      style: TextStyle(color: cs.onSurfaceVariant)),
+                ]),
+              ),
+              TextButton(onPressed: _signOut, child: const Text('خروج')),
+            ]),
+          );
+        }
+        return Panel(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text('احفظ تقدمك', style: tt.titleMedium),
+            const SizedBox(height: 4),
+            Text('سجّل دخولك ليُحفظ وردك ومهامك وإعداداتك، وتستعيدها على أي جهاز.',
+                style: TextStyle(color: cs.onSurfaceVariant)),
+            const SizedBox(height: 16),
+            OutlinedButton.icon(
+              onPressed: _google,
+              icon: const Icon(Icons.account_circle_outlined),
+              label: const Text('المتابعة بحساب Google'),
+              style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+            ),
+            const SizedBox(height: 10),
+            FilledButton.tonalIcon(
+              onPressed: _phone,
+              icon: const Icon(Icons.phone_iphone),
+              label: const Text('المتابعة برقم الجوال'),
+              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+            ),
+            ValueListenableBuilder<String?>(
+              valueListenable: AccountSync.authError,
+              builder: (_, e, __) => e == null
+                  ? const SizedBox.shrink()
+                  : Padding(
+                      padding: const EdgeInsets.only(top: 10),
+                      child: Text('لم يكتمل تسجيل الدخول. حاول مرة أخرى.',
+                          style: TextStyle(color: cs.error)),
+                    ),
+            ),
+          ]),
+        );
+      },
+    );
+  }
 
   // الورد الشخصي: عدد الصفحات يوميا (null = غير مفعل)
   int? get ppd => p.getInt('pw_ppd');
@@ -173,6 +386,7 @@ class _AccountScreenState extends State<AccountScreen> {
 
   @override
   void dispose() {
+    accountTick.removeListener(_onAccount);
     nameC.dispose();
     super.dispose();
   }
@@ -188,7 +402,8 @@ class _AccountScreenState extends State<AccountScreen> {
               title: const Text('حسابي'),
               actions: const [ThemeSwitch(), SizedBox(width: 12)],
             ),
-      body: PageColumn(twoColumn: true, children: [
+      body: PageColumn(twoColumn: true, span: 1, children: [
+        _authCard(),
         Center(
           child: CircleAvatar(
             radius: 36,
