@@ -215,10 +215,17 @@ class AccountSync {
     if (signedIn) await pull();
   }
 
+  /// يحذف الحساب وكل بياناته من الخادم، ثم يمسحها من الجهاز.
+  static Future<void> deleteAccount() async {
+    await _sb.rpc('delete_my_account');
+    _lastPushed = 'deleted';
+    await signOut(pushFirst: false);
+  }
+
   /// تسجيل الخروج: نمسح البيانات المحفوظة من الجهاز ونرجع لمستخدم مجهول.
-  static Future<void> signOut() async {
+  static Future<void> signOut({bool pushFirst = true}) async {
     final p = _p;
-    await push(force: true);
+    if (pushFirst) await push(force: true);
     try {
       await _sb.auth.signOut();
     } catch (_) {}

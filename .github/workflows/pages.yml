@@ -50,6 +50,7 @@ jobs:
           sed -i 's|<html[^>]*>|<html lang="ar" dir="rtl">|' web/index.html
           dart run flutter_launcher_icons
           flutter build web --release --base-href /Alrafeeq-Alsaleh/
+          cp ../web_static/*.html build/web/
 
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

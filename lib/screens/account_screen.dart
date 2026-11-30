@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../account_sync.dart';
 import '../data.dart';
@@ -170,6 +171,51 @@ class _AccountScreenState extends State<AccountScreen> {
       ),
     );
     if (ok == true) await AccountSync.signOut();
+  }
+
+  Future<void> _deleteAccount() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('حذف حسابي وبياناتي'),
+        content: const Text(
+            'سيُحذف حسابك نهائياً مع وردك ومهامك وإعداداتك، وعضويتك وإنجازك في المجموعات، والمجموعات التي أنشأتها. لا يمكن التراجع عن هذا.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('إلغاء')),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Theme.of(c).colorScheme.error),
+            onPressed: () => Navigator.pop(c, true),
+            child: const Text('حذف نهائي'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      await AccountSync.deleteAccount();
+      _snack('تم حذف حسابك وبياناتك.');
+    } catch (_) {
+      _snack('تعذّر حذف الحساب. تأكد من الاتصال وحاول مرة أخرى.');
+    }
+  }
+
+  Widget _legal() {
+    final cs = Theme.of(context).colorScheme;
+    void open(String page) => launchUrl(
+          Uri.parse('https://ammarahmed990.github.io/Alrafeeq-Alsaleh/$page'),
+          mode: LaunchMode.externalApplication,
+        );
+    return Column(children: [
+      Wrap(alignment: WrapAlignment.center, spacing: 8, children: [
+        TextButton(onPressed: () => open('privacy.html'), child: const Text('سياسة الخصوصية')),
+        TextButton(onPressed: () => open('terms.html'), child: const Text('شروط الاستخدام')),
+      ]),
+      TextButton(
+        onPressed: _deleteAccount,
+        style: TextButton.styleFrom(foregroundColor: cs.error),
+        child: const Text('حذف حسابي وبياناتي'),
+      ),
+    ]);
   }
 
   Widget _authCard() {
@@ -469,6 +515,7 @@ class _AccountScreenState extends State<AccountScreen> {
             ]),
           ),
         const MottoCard(),
+        _legal(),
       ]),
     );
   }

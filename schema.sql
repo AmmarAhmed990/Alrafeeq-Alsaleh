@@ -192,3 +192,26 @@ create policy "profiles: insert own" on public.profiles
 create policy "profiles: update own" on public.profiles
   for update to authenticated using ((select auth.uid()) = user_id)
   with check ((select auth.uid()) = user_id);
+
+-- حذف الحساب من داخل التطبيق
+create or replace function public.delete_my_account()
+returns void language plpgsql security definer set search_path = '' as $$
+declare me uuid := auth.uid();
+begin
+  if me is null then raise exception 'not signed in'; end if;
+  delete from public.nudges      where group_code in (select code from public.groups where owner_id = me);
+  delete from public.completions where group_code in (select code from public.groups where owner_id = me);
+  delete from public.requests    where group_code in (select code from public.groups where owner_id = me);
+  delete from public.allowed     where group_code in (select code from public.groups where owner_id = me);
+  delete from public.members     where group_code in (select code from public.groups where owner_id = me);
+  delete from public.groups      where owner_id = me;
+  delete from public.nudges      where from_id = me or to_id = me;
+  delete from public.completions where user_id = me;
+  delete from public.requests    where user_id = me;
+  delete from public.allowed     where user_id = me;
+  delete from public.members     where user_id = me;
+  delete from public.profiles    where user_id = me;
+  delete from auth.users where id = me;
+end; $$;
+revoke all on function public.delete_my_account() from public, anon;
+grant execute on function public.delete_my_account() to authenticated;
