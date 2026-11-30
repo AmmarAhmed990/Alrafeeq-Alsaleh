@@ -11,11 +11,9 @@ class Reciter {
   const Reciter(this.id, this.name);
 }
 
-/// القرّاء المتاحون. علي جابر من quran.com (ملف السورة كاملاً مع توقيت كل آية)،
-/// والعفاسي من everyayah.com (ملف لكل آية).
+/// القارئ: علي جابر من quran.com (ملف السورة كاملاً مع توقيت كل آية).
 const reciters = [
   Reciter('jaber', 'علي جابر'),
-  Reciter('afasy', 'مشاري العفاسي'),
 ];
 
 String reciterName(String id) =>
@@ -59,12 +57,9 @@ class Recitation {
         .listen((s) => playing.value = s == PlayerState.playing));
   }
 
-  String get reciter => prefs.getString('qreciter') ?? 'jaber';
+  String get reciter => 'jaber';
 
-  static String _pad(int n, int w) => n.toString().padLeft(w, '0');
-
-  String _afasyUrl(AyahRef a) =>
-      'https://everyayah.com/data/Alafasy_128kbps/${_pad(a.sn, 3)}${_pad(a.n, 3)}.mp3';
+  bool _seeking = false;
 
   AyahRef? _next(AyahRef a) {
     final i = queue.indexOf(a);
@@ -106,31 +101,44 @@ class Recitation {
     return _tim;
   }
 
-  /// يرجع false إذا تعذّر التشغيل.
+  /// يقفز إلى موضع داخل الملف ويتأكد أن القفزة تمت فعلاً
+  /// (بعض الأجهزة تتجاهل القفز إذا جاء قبل جاهزية الملف).
+  Future<void> _seekSure(Duration d) async {
+    for (var i = 0; i < 12; i++) {
+      await player.seek(d);
+      await Future.delayed(const Duration(milliseconds: 150));
+      final pos = await player.getCurrentPosition();
+      if (pos != null && (pos - d).inMilliseconds.abs() < 1500) return;
+    }
+  }
+
+  /// يبدأ التلاوة من الآية المضغوطة نفسها. يرجع false إذا تعذّر التشغيل.
   Future<bool> playFrom(AyahRef a) async {
     try {
-      current.value = a;
-      if (reciter == 'afasy') {
-        _src = null;
-        await player.stop();
-        await player.play(UrlSource(_afasyUrl(a)));
-        return true;
-      }
       final t = await _timings(a.sn);
       final r = t?.t[a.n];
       if (t == null || r == null) {
         current.value = null;
         return false;
       }
+      _seeking = true;
+      current.value = a;
+      await player.setVolume(0); // لا نُسمع بداية السورة أثناء القفز
       if (_src != t.url) {
         await player.stop();
         await player.setSource(UrlSource(t.url));
         _src = t.url;
       }
-      await player.seek(Duration(milliseconds: r[0]));
       await player.resume();
+      await _seekSure(Duration(milliseconds: r[0]));
+      await player.setVolume(1);
+      _seeking = false;
       return true;
     } catch (_) {
+      _seeking = false;
+      try {
+        await player.setVolume(1);
+      } catch (_) {}
       current.value = null;
       return false;
     }
@@ -138,28 +146,21 @@ class Recitation {
 
   void _onPos(Duration p) {
     final cur = current.value;
-    if (cur == null || reciter == 'afasy' || _tim == null || _timSn != cur.sn) return;
+    if (_seeking || cur == null || _tim == null || _timSn != cur.sn) return;
+    final ms = p.inMilliseconds;
     final r = _tim!.t[cur.n];
-    if (r == null || p.inMilliseconds < r[1] - 40) return;
+    if (r == null || ms < r[1] - 40) return;
     final nx = _next(cur);
     if (nx != null && nx.sn == cur.sn && _tim!.t.containsKey(nx.n)) {
-      current.value = nx; // الملف متصل، نكمل بدون توقف
+      current.value = nx; // الملف متصل، نكمل الآية التالية بدون توقف
     } else {
-      player.pause();
+      player.pause(); // آخر آية في الصفحة
       current.value = null;
     }
   }
 
   void _onDone() {
-    final cur = current.value;
-    if (cur == null) return;
-    if (reciter == 'afasy') {
-      final nx = _next(cur);
-      if (nx != null) {
-        playFrom(nx);
-        return;
-      }
-    }
+    _src = null; // المشغّل يحرر الملف عند الانتهاء
     current.value = null;
   }
 
@@ -173,6 +174,7 @@ class Recitation {
 
   Future<void> stop() async {
     current.value = null;
+    _src = null; // stop يحرر الملف، فنعيد تحميله في المرة القادمة
     try {
       await player.stop();
     } catch (_) {}
