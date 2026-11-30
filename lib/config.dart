@@ -7,3 +7,6 @@ const webUrl = 'https://ammarahmed990.github.io/Alrafeeq-Alsaleh';
 // Shown under the Quran text when it is read from assets/quran/pages.json.
 // Fill in the source of the file you put there. Leave empty to show nothing.
 const localQuranCredit = '';
+
+/// بريد التواصل (أخطاء النص، الخصوصية).
+const contactEmail = 'annarahmedcs@gmail.com';

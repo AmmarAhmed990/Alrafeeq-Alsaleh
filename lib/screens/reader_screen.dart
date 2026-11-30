@@ -1,6 +1,7 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../config.dart';
@@ -304,6 +305,27 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
                     ?.copyWith(color: _ink.withOpacity(0.6))),
           ),
         ],
+        const SizedBox(height: 6),
+        Center(
+          child: InkWell(
+            borderRadius: BorderRadius.circular(8),
+            onTap: () => launchUrl(Uri.parse('mailto:$contactEmail?subject=${Uri.encodeComponent('خطأ في نص المصحف - صفحة $page')}')),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              child: Text.rich(
+                TextSpan(children: [
+                  const TextSpan(text: 'إن رأيت أي خطأ إملائي فنرجو التواصل عبر البريد: '),
+                  TextSpan(
+                    text: contactEmail,
+                    style: const TextStyle(decoration: TextDecoration.underline),
+                  ),
+                ]),
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 11.5, color: _ink.withOpacity(0.55)),
+              ),
+            ),
+          ),
+        ),
       ],
     ),
       ),
