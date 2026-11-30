@@ -7,6 +7,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'config.dart';
 import 'data.dart';
 import 'notifier.dart';
+import 'widgets.dart';
 import 'screens/home_shell.dart';
 
 Future<void> main() async {
@@ -177,10 +178,22 @@ class _RootState extends State<Root> {
 
   @override
   Widget build(BuildContext context) {
-    if (!ready) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
-    }
-    // لو فشل الدخول نفتح على السور بدون مجموعة.
-    return HomeShell(prefs: prefs!, initialCode: signedIn ? start : null);
+    // تلاشي ناعم من شاشة التحميل إلى التطبيق.
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 450),
+      switchInCurve: Curves.easeOut,
+      switchOutCurve: Curves.easeIn,
+      child: !ready
+          ? const Scaffold(
+              key: ValueKey('boot'),
+              body: Center(child: LoadingView(size: 104, showMotto: true)),
+            )
+          // لو فشل الدخول نفتح بدون مجموعة.
+          : HomeShell(
+              key: const ValueKey('app'),
+              prefs: prefs!,
+              initialCode: signedIn ? start : null,
+            ),
+    );
   }
 }

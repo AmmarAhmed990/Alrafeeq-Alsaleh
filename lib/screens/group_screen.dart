@@ -580,7 +580,12 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
     final sub = _subStyle(context);
 
     if (!loaded) {
-      return Panel(child: Text('نحمّل الختمة…', style: sub));
+      return const Panel(
+        child: Padding(
+          padding: EdgeInsets.symmetric(vertical: 12),
+          child: Center(child: LoadingView(size: 56, message: 'نحمّل الختمة')),
+        ),
+      );
     }
     if (info == null) {
       return Panel(

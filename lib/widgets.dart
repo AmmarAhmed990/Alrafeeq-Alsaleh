@@ -186,8 +186,6 @@ class MottoCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(18),
         ),
         child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Icon(Icons.format_quote, color: cs.secondary, size: 22),
-          const SizedBox(width: 8),
           Flexible(
             child: Text(
               motto,
@@ -210,8 +208,6 @@ class MottoCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
       ),
       child: Column(children: [
-        Icon(Icons.format_quote, color: cs.secondary, size: 28),
-        const SizedBox(height: 4),
         Text(
           motto,
           textAlign: TextAlign.center,
@@ -259,6 +255,79 @@ class DotsRow extends StatelessWidget {
             ),
           ),
       ],
+    );
+  }
+}
+
+/// شاشة تحميل ناعمة: صورة متحركة (assets/loading/loading.gif) إن وُجدت،
+/// وإلا شعار التطبيق ينبض بهدوء. تظهر بتلاشي تدريجي.
+class LoadingView extends StatefulWidget {
+  final double size;
+  final String? message;
+  final bool showMotto;
+  const LoadingView({super.key, this.size = 96, this.message, this.showMotto = false});
+
+  @override
+  State<LoadingView> createState() => _LoadingViewState();
+}
+
+class _LoadingViewState extends State<LoadingView> with SingleTickerProviderStateMixin {
+  late final AnimationController c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1400),
+  )..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final pulse = AnimatedBuilder(
+      animation: c,
+      builder: (_, child) {
+        final t = Curves.easeInOut.transform(c.value);
+        return Opacity(
+          opacity: 0.65 + 0.35 * t,
+          child: Transform.scale(scale: 0.94 + 0.06 * t, child: child),
+        );
+      },
+      child: Brand(size: widget.size),
+    );
+    final visual = Image.asset(
+      'assets/loading/loading.gif',
+      width: widget.size * 1.6,
+      height: widget.size * 1.6,
+      fit: BoxFit.contain,
+      gaplessPlayback: true,
+      errorBuilder: (_, __, ___) => pulse,
+    );
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: const Duration(milliseconds: 350),
+      curve: Curves.easeOut,
+      builder: (_, v, child) => Opacity(opacity: v, child: child),
+      child: Semantics(
+        label: widget.message ?? 'جاري التحميل',
+        liveRegion: true,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          visual,
+          if (widget.message != null) ...[
+            const SizedBox(height: 16),
+            Text(widget.message!, style: TextStyle(color: cs.onSurfaceVariant, fontSize: 15)),
+          ],
+          if (widget.showMotto) ...[
+            const SizedBox(height: 20),
+            Text(motto,
+                textAlign: TextAlign.center,
+                style: GoogleFonts.amiri(
+                    fontSize: 20, fontWeight: FontWeight.bold, color: cs.primary)),
+          ],
+        ]),
+      ),
     );
   }
 }

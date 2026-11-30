@@ -6,6 +6,7 @@ import '../config.dart';
 import '../data.dart';
 import '../quran_source.dart';
 import '../surahs.dart';
+import '../widgets.dart';
 
 // ألوان القراءة: ورق بني فاتح هادئ وحبر بني غامق.
 const _paper = Color(0xFFF1E4CC);
@@ -230,7 +231,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
                   future: future,
                   builder: (context, snap) {
                     if (snap.connectionState != ConnectionState.done) {
-                      return const Center(child: CircularProgressIndicator(color: _accent));
+                      return const Center(child: LoadingView(size: 64, message: 'نحمّل الصفحة'));
                     }
                     if (snap.hasError || snap.data == null || snap.data!.isEmpty) {
                       return Center(
@@ -253,7 +254,17 @@ class _ReaderScreenState extends State<ReaderScreen> {
                         ),
                       );
                     }
-                    return _body(snap.data!);
+                    return TweenAnimationBuilder<double>(
+                      key: ValueKey(page),
+                      tween: Tween(begin: 0, end: 1),
+                      duration: const Duration(milliseconds: 300),
+                      curve: Curves.easeOut,
+                      builder: (_, v, child) => Opacity(
+                        opacity: v,
+                        child: Transform.translate(offset: Offset(0, 8 * (1 - v)), child: child),
+                      ),
+                      child: _body(snap.data!),
+                    );
                   },
                 ),
               ),
