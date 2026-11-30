@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show kIsWeb, defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/services.dart';
 
 /// وضع التركيز: على أندرويد يفعّل «عدم الإزعاج» (يمرّ المنبه فقط) ويبقي الشاشة مضاءة،
