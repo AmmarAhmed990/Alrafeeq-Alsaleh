@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../appearance.dart';
 import '../data.dart';
+import '../responsive.dart';
 import '../widgets.dart';
 
 class LandingScreen extends StatefulWidget {
@@ -112,6 +114,7 @@ class _LandingScreenState extends State<LandingScreen> {
 
     return Scaffold(
       body: PageColumn(children: [
+        if (!isWide(context)) const ThemeSwitchRow(),
         const SizedBox(height: 8),
         Column(children: [
           const Brand(size: 72),

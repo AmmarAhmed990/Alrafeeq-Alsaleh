@@ -2,6 +2,9 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../appearance.dart';
 
 import '../data.dart';
 import '../responsive.dart';
@@ -331,6 +334,40 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  Future<void> _donate() async {
+    final ok = await launchUrl(Uri.parse('https://ehsan.sa/'), mode: LaunchMode.externalApplication);
+    if (!ok && mounted) _snack('تعذّر فتح منصة إحسان');
+  }
+
+  Widget _donateCard() {
+    final cs = Theme.of(context).colorScheme;
+    final tt = Theme.of(context).textTheme;
+    return Panel(
+      child: Row(children: [
+        Container(
+          width: 48,
+          height: 48,
+          decoration: BoxDecoration(
+            color: cs.secondaryContainer,
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Icon(Icons.volunteer_activism_outlined, color: cs.secondary),
+        ),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('تبرّع عبر منصة إحسان', style: tt.titleMedium),
+            const SizedBox(height: 2),
+            Text('المنصة الوطنية للعمل الخيري',
+                style: TextStyle(color: cs.onSurfaceVariant, fontSize: 13)),
+          ]),
+        ),
+        const SizedBox(width: 8),
+        FilledButton(onPressed: _donate, child: const Text('تبرّع')),
+      ]),
+    );
+  }
+
   Widget _tasksCard() {
     final tt = Theme.of(context).textTheme;
     final cs = Theme.of(context).colorScheme;
@@ -425,6 +462,7 @@ class _HomeScreenState extends State<HomeScreen> {
         twoColumn: true,
         span: 1,
         children: [
+        if (!isWide(context)) const ThemeSwitchRow(),
         Container(
           padding: const EdgeInsets.all(24),
           decoration: BoxDecoration(
@@ -454,6 +492,7 @@ class _HomeScreenState extends State<HomeScreen> {
         _wirdCard(),
         _tasksCard(),
         const MottoCard(),
+        _donateCard(),
       ]),
     );
   }

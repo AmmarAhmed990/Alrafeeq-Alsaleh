@@ -4,6 +4,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'appearance.dart';
 import 'config.dart';
 import 'data.dart';
 import 'notifier.dart';
@@ -13,6 +14,7 @@ import 'screens/home_shell.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Supabase.initialize(url: supabaseUrl, anonKey: supabaseKey);
+  await loadThemeMode();
   runApp(const App());
 }
 
@@ -116,7 +118,9 @@ class App extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    return ValueListenableBuilder<ThemeMode>(
+      valueListenable: appThemeMode,
+      builder: (_, mode, __) => MaterialApp(
       title: 'الرفيق الصالح',
       debugShowCheckedModeBanner: false,
       locale: const Locale('ar'),
@@ -124,8 +128,9 @@ class App extends StatelessWidget {
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       theme: _theme(Brightness.light),
       darkTheme: _theme(Brightness.dark),
-      themeMode: ThemeMode.system,
+      themeMode: mode,
       home: const Root(),
+    ),
     );
   }
 }

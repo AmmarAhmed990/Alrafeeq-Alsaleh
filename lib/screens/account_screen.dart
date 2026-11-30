@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data.dart';
+import '../appearance.dart';
 import '../notifier.dart';
 import '../responsive.dart';
 import '../widgets.dart';
@@ -183,7 +184,10 @@ class _AccountScreenState extends State<AccountScreen> {
     final last = widget.prefs.getInt('lastpage');
     final name = nameC.text.trim();
     return Scaffold(
-      appBar: isWide(context) ? null : AppBar(title: const Text('حسابي')),
+      appBar: isWide(context) ? null : AppBar(
+              title: const Text('حسابي'),
+              actions: const [ThemeSwitch(), SizedBox(width: 12)],
+            ),
       body: PageColumn(twoColumn: true, children: [
         Center(
           child: CircleAvatar(

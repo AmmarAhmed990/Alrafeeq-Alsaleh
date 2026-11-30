@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../appearance.dart';
 import '../data.dart';
 import '../responsive.dart';
 import '../surahs.dart';
@@ -61,7 +62,10 @@ class _SurahsScreenState extends State<SurahsScreen> {
     final pad = wide ? 32.0 : 16.0;
 
     return Scaffold(
-      appBar: wide ? null : AppBar(title: const Text('سور القرآن')),
+      appBar: wide ? null : AppBar(
+              title: const Text('سور القرآن'),
+              actions: const [ThemeSwitch(), SizedBox(width: 12)],
+            ),
       body: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(

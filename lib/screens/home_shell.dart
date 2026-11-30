@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../appearance.dart';
 import '../responsive.dart';
 import '../widgets.dart';
 import 'account_screen.dart';
@@ -154,6 +155,8 @@ class _TopNav extends StatelessWidget {
                     padding: const EdgeInsetsDirectional.only(start: 4),
                     child: _NavLink(dest: _dests[i], selected: i == index, onTap: () => onTap(i)),
                   ),
+                const SizedBox(width: 16),
+                const ThemeSwitch(),
               ]),
             ),
           ),

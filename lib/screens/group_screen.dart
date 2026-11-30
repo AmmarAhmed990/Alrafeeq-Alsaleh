@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../appearance.dart';
 import '../config.dart';
 import '../data.dart';
 import '../responsive.dart';
@@ -560,7 +561,10 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
     return Scaffold(
       appBar: isWide(context)
           ? null
-          : AppBar(title: Text((info?['name'] as String?) ?? 'الرفيق الصالح')),
+          : AppBar(
+              title: Text((info?['name'] as String?) ?? 'الرفيق الصالح'),
+              actions: const [ThemeSwitch(), SizedBox(width: 12)],
+            ),
       body: PageColumn(children: [
         if (isWide(context))
           Text((info?['name'] as String?) ?? 'الرفيق الصالح',
