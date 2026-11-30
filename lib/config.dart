@@ -9,4 +9,4 @@ const webUrl = 'https://ammarahmed990.github.io/Alrafeeq-Alsaleh';
 const localQuranCredit = '';
 
 /// بريد التواصل (أخطاء النص، الخصوصية).
-const contactEmail = 'annarahmedcs@gmail.com';
+const contactEmail = 'ammarahmedcs@gmail.com';
