@@ -267,6 +267,7 @@ class LoadingView extends StatefulWidget {
   final bool showMotto;
   const LoadingView({super.key, this.size = 96, this.message, this.showMotto = false});
 
+
   @override
   State<LoadingView> createState() => _LoadingViewState();
 }
@@ -297,14 +298,7 @@ class _LoadingViewState extends State<LoadingView> with SingleTickerProviderStat
       },
       child: Brand(size: widget.size),
     );
-    final visual = Image.asset(
-      'assets/loading/loading.gif',
-      width: widget.size * 1.6,
-      height: widget.size * 1.6,
-      fit: BoxFit.contain,
-      gaplessPlayback: true,
-      errorBuilder: (_, __, ___) => pulse,
-    );
+    final visual = pulse;
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: 1),
       duration: const Duration(milliseconds: 350),
@@ -327,6 +321,47 @@ class _LoadingViewState extends State<LoadingView> with SingleTickerProviderStat
                     fontSize: 20, fontWeight: FontWeight.bold, color: cs.primary)),
           ],
         ]),
+      ),
+    );
+  }
+}
+
+/// شاشة البداية: الصورة المتحركة على خلفيتها الداكنة، ثم العبارة.
+class BootSplash extends StatelessWidget {
+  const BootSplash({super.key});
+
+  static const bg = Color(0xFF161616);
+
+  @override
+  Widget build(BuildContext context) {
+    final w = MediaQuery.sizeOf(context).width;
+    final gifW = (w * 0.85).clamp(200.0, 460.0);
+    return Scaffold(
+      backgroundColor: bg,
+      body: Center(
+        child: Semantics(
+          label: 'جاري التحميل',
+          liveRegion: true,
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Image.asset(
+              'assets/loading/loading.gif',
+              width: gifW,
+              fit: BoxFit.contain,
+              gaplessPlayback: true,
+              errorBuilder: (_, __, ___) => const LoadingView(size: 104),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              motto,
+              textAlign: TextAlign.center,
+              style: GoogleFonts.amiri(
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+                color: Colors.white.withOpacity(0.8),
+              ),
+            ),
+          ]),
+        ),
       ),
     );
   }

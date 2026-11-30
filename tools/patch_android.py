@@ -48,3 +48,82 @@ if 'ScheduledNotificationReceiver' not in t:
     t = t.replace('</application>', rec + '</application>', 1)
 open(m, 'w', encoding='utf8').write(t)
 print('patched manifest')
+
+# 3) وضع التركيز: قناة أصلية لـ «عدم الإزعاج» وإبقاء الشاشة مضاءة
+import glob
+t = open(m, encoding='utf8').read()
+if 'ACCESS_NOTIFICATION_POLICY' not in t:
+    t = t.replace('<application', '<uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY"/>\n    <application', 1)
+    open(m, 'w', encoding='utf8').write(t)
+
+acts = glob.glob(os.path.join(app, 'src', 'main', 'kotlin', '**', 'MainActivity.kt'), recursive=True)
+if not acts:
+    raise SystemExit('MainActivity.kt not found')
+act = acts[0]
+pkg = re.search(r'^package\s+([\w.]+)', open(act, encoding='utf8').read(), re.M).group(1)
+open(act, 'w', encoding='utf8').write('''package %s
+
+import android.app.NotificationManager
+import android.content.Context
+import android.content.Intent
+import android.os.Build
+import android.provider.Settings
+import android.view.WindowManager
+import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.MethodChannel
+
+class MainActivity : FlutterActivity() {
+    private var previousFilter: Int? = null
+
+    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+        super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "alrafeeq/focus")
+            .setMethodCallHandler { call, result ->
+                val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+                val granted = Build.VERSION.SDK_INT >= Build.VERSION_CODES.M &&
+                    nm.isNotificationPolicyAccessGranted
+                when (call.method) {
+                    "hasAccess" -> result.success(granted)
+                    "openSettings" -> {
+                        try {
+                            startActivity(
+                                Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)
+                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            )
+                        } catch (e: Exception) {}
+                        result.success(true)
+                    }
+                    "enable" -> {
+                        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                        if (granted) {
+                            if (previousFilter == null) previousFilter = nm.currentInterruptionFilter
+                            nm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_ALARMS)
+                        }
+                        result.success(granted)
+                    }
+                    "disable" -> {
+                        window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                        if (granted && previousFilter != null) {
+                            nm.setInterruptionFilter(previousFilter!!)
+                        }
+                        previousFilter = null
+                        result.success(true)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+    }
+
+    override fun onDestroy() {
+        // لا نترك الجوال على «عدم الإزعاج» إذا أُغلق التطبيق أثناء التركيز.
+        val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        if (previousFilter != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M &&
+            nm.isNotificationPolicyAccessGranted) {
+            nm.setInterruptionFilter(previousFilter!!)
+        }
+        super.onDestroy()
+    }
+}
+''' % pkg)
+print('patched MainActivity', pkg)

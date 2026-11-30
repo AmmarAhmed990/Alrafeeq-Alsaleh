@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../config.dart';
 import '../data.dart';
+import '../focus.dart';
 import '../quran_source.dart';
 import '../surahs.dart';
 import '../widgets.dart';
@@ -66,22 +67,104 @@ class ReaderScreen extends StatefulWidget {
   State<ReaderScreen> createState() => _ReaderScreenState();
 }
 
-class _ReaderScreenState extends State<ReaderScreen> {
+class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver {
   late final QuranRepo repo = QuranRepo(widget.prefs);
   late int page = (widget.initialPage ?? widget.from).clamp(widget.from, widget.to);
   late double fontSize = widget.prefs.getDouble('qfont') ?? 26;
   late Future<List<QuranAyah>> future = repo.page(page);
   bool local = false;
 
+  /// وضع التركيز: يبقى حتى ينهي المستخدم ورده أو يوقفه بنفسه.
+  bool focus = false;
+
+  /// هل الإشعارات مكتومة فعلاً (عدم الإزعاج)؟
+  bool muted = false;
+
   bool get free => widget.onMarkDone == null;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     widget.prefs.setInt('lastpage', page);
     repo.hasLocal().then((v) {
       if (mounted) setState(() => local = v);
     });
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    if (focus) FocusMode.disable();
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState st) {
+    // رجع من الإعدادات بعد منح الإذن: نكتم الإشعارات الآن.
+    if (st == AppLifecycleState.resumed && focus && !muted) {
+      FocusMode.enable().then((ok) {
+        if (mounted) setState(() => muted = ok);
+      });
+    }
+  }
+
+  Future<void> _startFocus() async {
+    if (FocusMode.supported && !await FocusMode.hasAccess()) {
+      if (!mounted) return;
+      final go = await showDialog<bool>(
+        context: context,
+        builder: (c) => AlertDialog(
+          title: const Text('وضع التركيز'),
+          content: const Text(
+              'لكتم الإشعارات أثناء القراءة، اسمح لتطبيق الرفيق الصالح بالوصول إلى «عدم الإزعاج» من الإعدادات، ثم ارجع للتطبيق.'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('بدون كتم')),
+            FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('فتح الإعدادات')),
+          ],
+        ),
+      );
+      if (go == true) await FocusMode.openSettings();
+    }
+    final ok = await FocusMode.enable();
+    if (!mounted) return;
+    setState(() {
+      focus = true;
+      muted = ok;
+    });
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(ok
+          ? 'وضع التركيز مفعّل. الإشعارات مكتومة حتى تنهي وردك.'
+          : 'وضع التركيز مفعّل.'),
+    ));
+  }
+
+  Future<void> _stopFocus() async {
+    await FocusMode.disable();
+    if (mounted) {
+      setState(() {
+        focus = false;
+        muted = false;
+      });
+    }
+  }
+
+  Future<void> _confirmExit() async {
+    final leave = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('أنت في وضع التركيز'),
+        content: const Text('هل تريد إيقاف وضع التركيز والخروج من القراءة؟'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('أكمل القراءة')),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('إيقاف والخروج')),
+        ],
+      ),
+    );
+    if (leave == true) {
+      await _stopFocus();
+      if (mounted) Navigator.of(context).pop();
+    }
   }
 
   void _go(int n) {
@@ -191,7 +274,12 @@ class _ReaderScreenState extends State<ReaderScreen> {
     final index = page - widget.from + 1;
 
     final base = Theme.of(context);
-    return Theme(
+    return PopScope(
+      canPop: !focus,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _confirmExit();
+      },
+      child: Theme(
       data: base.copyWith(
         scaffoldBackgroundColor: _paper,
         appBarTheme: const AppBarTheme(
@@ -205,6 +293,13 @@ class _ReaderScreenState extends State<ReaderScreen> {
         appBar: AppBar(
           title: Text('صفحة ${arNum(page)}'),
           actions: [
+            IconButton(
+              tooltip: focus ? 'إيقاف وضع التركيز' : 'وضع التركيز',
+              isSelected: focus,
+              onPressed: focus ? _stopFocus : _startFocus,
+              icon: const Icon(Icons.do_not_disturb_off_outlined),
+              selectedIcon: const Icon(Icons.do_not_disturb_on, color: _accent),
+            ),
             IconButton(
               tooltip: 'تصغير الخط',
               onPressed: () => _size(-2),
@@ -225,6 +320,32 @@ class _ReaderScreenState extends State<ReaderScreen> {
                 minHeight: 3,
                 color: _accent,
                 backgroundColor: _band,
+              ),
+              AnimatedSize(
+                duration: const Duration(milliseconds: 220),
+                curve: Curves.easeOut,
+                child: !focus
+                    ? const SizedBox(width: double.infinity)
+                    : Container(
+                        width: double.infinity,
+                        color: _band,
+                        padding: const EdgeInsets.fromLTRB(16, 6, 8, 6),
+                        child: Row(children: [
+                          const Icon(Icons.do_not_disturb_on, size: 18, color: _accent),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              muted ? 'وضع التركيز · الإشعارات مكتومة' : 'وضع التركيز',
+                              style: const TextStyle(color: _ink, fontWeight: FontWeight.w600),
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: _stopFocus,
+                            style: TextButton.styleFrom(foregroundColor: _accent),
+                            child: const Text('إيقاف'),
+                          ),
+                        ]),
+                      ),
               ),
               Expanded(
                 child: FutureBuilder<List<QuranAyah>>(
@@ -294,6 +415,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
                               style: FilledButton.styleFrom(backgroundColor: _accent),
                               onPressed: () async {
                                 if (!widget.alreadyDone) await widget.onMarkDone!();
+                                if (focus) await _stopFocus();
                                 if (context.mounted) Navigator.of(context).pop();
                               },
                               child: Text(widget.alreadyDone ? 'إغلاق' : 'أنهيت وردي'),
@@ -311,6 +433,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
           ),
         ),
       ),
+    ),
     );
   }
 }

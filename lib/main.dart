@@ -150,6 +150,7 @@ class _RootState extends State<Root> {
   }
 
   Future<void> _boot() async {
+    final minShow = Future.delayed(const Duration(milliseconds: 1600));
     final p = await SharedPreferences.getInstance();
     await Notifier.apply(p);
     if (!(p.getBool('n_asked') ?? false)) {
@@ -167,6 +168,7 @@ class _RootState extends State<Root> {
     }
     String? s;
     if (kIsWeb) s = parseCode(Uri.base.queryParameters['g'] ?? '');
+    await minShow;
     if (!mounted) return;
     setState(() {
       prefs = p;
@@ -184,10 +186,7 @@ class _RootState extends State<Root> {
       switchInCurve: Curves.easeOut,
       switchOutCurve: Curves.easeIn,
       child: !ready
-          ? const Scaffold(
-              key: ValueKey('boot'),
-              body: Center(child: LoadingView(size: 104, showMotto: true)),
-            )
+          ? const BootSplash(key: ValueKey('boot'))
           // لو فشل الدخول نفتح بدون مجموعة.
           : HomeShell(
               key: const ValueKey('app'),
