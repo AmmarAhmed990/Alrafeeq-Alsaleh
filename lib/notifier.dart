@@ -87,7 +87,7 @@ class Notifier {
     try {
       await _plugin.cancelAll();
       if (p.getBool(NKey.wirdOn) ?? false) {
-        await _daily(NId.wird, 'وردك اليومي', 'حان وقت وردك. قليل مستمر خير من كثير منقطع.',
+        await _daily(NId.wird, 'وردك اليومي', 'حان وقت وردك. أحب الأعمال إلى الله أدومها وإن قلّ.',
             p.getInt(NKey.wirdH) ?? 20, p.getInt(NKey.wirdM) ?? 0);
       }
       if (p.getBool(NKey.mulkOn) ?? false) {

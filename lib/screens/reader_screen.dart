@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -6,6 +7,7 @@ import '../config.dart';
 import '../data.dart';
 import '../focus.dart';
 import '../quran_source.dart';
+import '../recitation.dart';
 import '../surahs.dart';
 import '../widgets.dart';
 
@@ -82,6 +84,33 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
 
   bool get free => widget.onMarkDone == null;
 
+  late final Recitation rec = Recitation(widget.prefs);
+  final Map<int, TapGestureRecognizer> _taps = {};
+
+  TapGestureRecognizer _tapFor(AyahRef r) => _taps.putIfAbsent(
+        r.hashCode,
+        () => TapGestureRecognizer()..onTap = () => _playAyah(r),
+      );
+
+  void _clearTaps() {
+    final old = _taps.values.toList();
+    _taps.clear();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      for (final t in old) {
+        t.dispose();
+      }
+    });
+  }
+
+  Future<void> _playAyah(AyahRef r) async {
+    final ok = await rec.playFrom(r);
+    if (!ok && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('تعذّر تشغيل التلاوة. تأكد من الاتصال بالإنترنت.'),
+      ));
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -96,6 +125,10 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     if (focus) FocusMode.disable();
+    rec.dispose();
+    for (final t in _taps.values) {
+      t.dispose();
+    }
     super.dispose();
   }
 
@@ -168,6 +201,8 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
   }
 
   void _go(int n) {
+    rec.stop();
+    _clearTaps();
     widget.prefs.setInt('lastpage', n);
     setState(() {
       page = n;
@@ -187,6 +222,9 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
 
     final children = <Widget>[];
     var spans = <InlineSpan>[];
+    final playingNow = rec.current.value;
+    rec.queue = [for (final a in ayahs) AyahRef(_surahNumber(a), a.n)];
+    final hi = TextStyle(backgroundColor: _band.withOpacity(0.9));
 
     void flush() {
       if (spans.isEmpty) return;
@@ -237,8 +275,14 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
         }
       }
       // ٣) الآيات
-      spans.add(TextSpan(text: text));
-      spans.add(TextSpan(text: ' ﴿${arNum(a.n)}﴾ ', style: markStyle));
+      final ref = AyahRef(_surahNumber(a), a.n);
+      final on = ref == playingNow;
+      spans.add(TextSpan(text: text, recognizer: _tapFor(ref), style: on ? hi : null));
+      spans.add(TextSpan(
+        text: ' ﴿${arNum(a.n)}﴾ ',
+        recognizer: _tapFor(ref),
+        style: on ? markStyle.merge(hi) : markStyle,
+      ));
     }
     flush();
 
@@ -384,9 +428,57 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
                         opacity: v,
                         child: Transform.translate(offset: Offset(0, 8 * (1 - v)), child: child),
                       ),
-                      child: _body(snap.data!),
+                      child: ValueListenableBuilder<AyahRef?>(
+                        valueListenable: rec.current,
+                        builder: (_, __, ___) => _body(snap.data!),
+                      ),
                     );
                   },
+                ),
+              ),
+              ValueListenableBuilder<AyahRef?>(
+                valueListenable: rec.current,
+                builder: (_, cur, __) => AnimatedSize(
+                  duration: const Duration(milliseconds: 220),
+                  curve: Curves.easeOut,
+                  child: cur == null
+                      ? Padding(
+                          padding: const EdgeInsets.only(top: 4, bottom: 2),
+                          child: Text(
+                            'اضغط على أي آية لسماعها بصوت ${reciterName(rec.reciter)}',
+                            style: TextStyle(color: _ink.withOpacity(0.6), fontSize: 12),
+                          ),
+                        )
+                      : Container(
+                          width: double.infinity,
+                          color: _band,
+                          padding: const EdgeInsets.fromLTRB(16, 4, 8, 4),
+                          child: Row(children: [
+                            const Icon(Icons.graphic_eq, color: _accent, size: 20),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                '${reciterName(rec.reciter)} · الآية ${arNum(cur.n)}',
+                                style: const TextStyle(color: _ink, fontWeight: FontWeight.w600),
+                              ),
+                            ),
+                            ValueListenableBuilder<bool>(
+                              valueListenable: rec.playing,
+                              builder: (_, pl, __) => IconButton(
+                                tooltip: pl ? 'إيقاف مؤقت' : 'تشغيل',
+                                color: _ink,
+                                onPressed: rec.toggle,
+                                icon: Icon(pl ? Icons.pause_circle : Icons.play_circle),
+                              ),
+                            ),
+                            IconButton(
+                              tooltip: 'إيقاف التلاوة',
+                              color: _ink,
+                              onPressed: rec.stop,
+                              icon: const Icon(Icons.stop_circle_outlined),
+                            ),
+                          ]),
+                        ),
                 ),
               ),
               const Divider(height: 1),

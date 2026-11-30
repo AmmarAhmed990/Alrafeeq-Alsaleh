@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data.dart';
 import '../notifier.dart';
+import '../recitation.dart';
 import '../responsive.dart';
 import '../widgets.dart';
 import 'reader_screen.dart';
@@ -234,6 +235,26 @@ class _AccountScreenState extends State<AccountScreen> {
         ),
         _personalWird(),
         _reminders(),
+        Panel(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text('القارئ', style: tt.titleMedium),
+            const SizedBox(height: 4),
+            Text('اضغط على أي آية في صفحة القراءة لسماعها.',
+                style: TextStyle(color: cs.onSurfaceVariant)),
+            const SizedBox(height: 8),
+            for (final r in reciters)
+              RadioListTile<String>(
+                contentPadding: EdgeInsets.zero,
+                title: Text(r.name),
+                value: r.id,
+                groupValue: p.getString('qreciter') ?? 'jaber',
+                onChanged: (v) {
+                  if (v != null) p.setString('qreciter', v);
+                  setState(() {});
+                },
+              ),
+          ]),
+        ),
         if (last != null)
           Panel(
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

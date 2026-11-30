@@ -1,6 +1,6 @@
 import 'dart:math';
 
-const motto = 'قليل مستمر خير من كثير منقطع';
+const motto = 'أحب الأعمال إلى الله أدومها وإن قلّ';
 
 const _digits = '٠١٢٣٤٥٦٧٨٩';
 
