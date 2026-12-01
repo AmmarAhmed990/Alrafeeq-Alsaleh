@@ -377,4 +377,5 @@ const _en = <String, String>{
   'هل تود إضافتها لقائمة مهامك غداً؟': 'Would you like to add it to tomorrow\'s tasks?',
   'وصلت إلى حدّك اليومي (٣٠ رسالة). أكمل معك غداً إن شاء الله.': 'You\'ve reached today\'s limit (30 messages). I\'ll continue with you tomorrow, in sha Allah.',
   'السلام عليكم، أنا رفيق، مساعدك في تطبيق الرفيق الصالح. أقدر أساعدك في:\n• إضافة مهامك اليومية وتنظيمها\n• تذكيرك بوردك وتشجيعك إذا انقطعت\n• حساب زكاة مالك بدقة\n• تنبيهك بصيام الاثنين والخميس والأيام البيض وعشر ذي الحجة\n• تعديل أوقات التذكيرات بمجرد أن تكتب لي': 'Assalamu alaikum, I\'m Rafeeq, your assistant in Alrafeeq Alsaleh. I can help you:\n• add and organize your daily tasks\n• remind you of your reading and encourage you if you fall behind\n• calculate your zakat accurately\n• alert you before the Monday and Thursday fasts, the white days and the ten days of Dhul Hijjah\n• change your reminder times just by writing to me',
+  'رفيق مشغول الآن. حاول مرة أخرى بعد دقيقة.': 'Rafeeq is busy right now. Please try again in a minute.',
 };

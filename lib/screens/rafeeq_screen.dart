@@ -272,6 +272,8 @@ class _RafeeqScreenState extends State<RafeeqScreen> {
         return tr('للتحدث معي، سجّل دخولك بحساب Google أولاً.');
       case 'no_api_key':
         return tr('رفيق غير جاهز بعد: لم يُضف مفتاح الذكاء الاصطناعي في الخادم.');
+      case 'busy':
+        return tr('رفيق مشغول الآن. حاول مرة أخرى بعد دقيقة.');
       case 'network':
         return tr('تعذّر الاتصال. تأكد من الإنترنت وحاول مرة أخرى.');
       default:

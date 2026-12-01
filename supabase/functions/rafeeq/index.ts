@@ -1,10 +1,13 @@
 // رفيق: وكيل تطبيق الرفيق الصالح.
-// يتحقق من المستخدم (مسجّل بـ Google)، ويطبق حد ٣٠ رسالة يومياً، ويرسل المحادثة إلى Claude مع الأدوات.
+// يتحقق من المستخدم (مسجّل بـ Google)، ويطبق حد ٣٠ رسالة يومياً، ويرسل المحادثة إلى النموذج مع الأدوات.
+// النموذج: Gemini إذا وُجد GEMINI_API_KEY، وإلا Claude (ANTHROPIC_API_KEY).
+// التطبيق يتكلم دائماً بصيغة رسائل Claude (text / tool_use / tool_result)، والتحويل لـ Gemini يتم هنا.
 // الأدوات تُنفَّذ داخل التطبيق (المهام والتذكيرات على الجهاز)، ثم يرسل التطبيق النتيجة في الطلب التالي.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
 const MODEL = Deno.env.get("RAFEEQ_MODEL") ?? "claude-sonnet-5-5";
+const GEMINI_MODEL = Deno.env.get("GEMINI_MODEL") ?? "gemini-flash-latest";
 const LIMIT = 30;
 
 const cors = {
@@ -105,6 +108,105 @@ Current app context (JSON, from the user's device):
 ${JSON.stringify(ctx).slice(0, 4000)}`;
 }
 
+// deno-lint-ignore no-explicit-any
+type Any = any;
+
+/// يحوّل رسائل Claude إلى contents في Gemini.
+function toGemini(messages: Any[]) {
+  const names: Record<string, string> = {};
+  const contents: Any[] = [];
+  for (const m of messages) {
+    if (m.role === "assistant") {
+      const blocks: Any[] = Array.isArray(m.content) ? m.content : [{ type: "text", text: String(m.content) }];
+      for (const b of blocks) if (b?.type === "tool_use") names[b.id] = b.name;
+      const raw = blocks.find((b) => b?.type === "gemini_parts");
+      if (raw) {
+        contents.push({ role: "model", parts: raw.parts });
+        continue;
+      }
+      const parts: Any[] = [];
+      for (const b of blocks) {
+        if (b?.type === "text" && b.text) parts.push({ text: b.text });
+        if (b?.type === "tool_use") {
+          parts.push({
+            functionCall: { ...(String(b.id).startsWith("g_") ? {} : { id: b.id }), name: b.name, args: b.input ?? {} },
+          });
+        }
+      }
+      if (parts.length) contents.push({ role: "model", parts });
+    } else {
+      if (typeof m.content === "string") {
+        contents.push({ role: "user", parts: [{ text: m.content }] });
+        continue;
+      }
+      const parts: Any[] = [];
+      for (const b of m.content ?? []) {
+        if (b?.type === "text") parts.push({ text: b.text });
+        if (b?.type === "tool_result") {
+          parts.push({
+            functionResponse: {
+              ...(String(b.tool_use_id).startsWith("g_") ? {} : { id: b.tool_use_id }),
+              name: names[b.tool_use_id] ?? "tool",
+              response: { result: typeof b.content === "string" ? b.content : JSON.stringify(b.content) },
+            },
+          });
+        }
+      }
+      if (parts.length) contents.push({ role: "user", parts });
+    }
+  }
+  return contents;
+}
+
+async function callGemini(key: string, system: string, messages: Any[]) {
+  const r = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`,
+    {
+      method: "POST",
+      headers: { "x-goog-api-key": key, "content-type": "application/json" },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: system }] },
+        contents: toGemini(messages),
+        tools: [{
+          functionDeclarations: tools.map((t) => ({
+            name: t.name,
+            description: t.description,
+            parameters: t.input_schema,
+          })),
+        }],
+        generationConfig: { maxOutputTokens: 1024 },
+      }),
+    },
+  );
+  if (!r.ok) {
+    console.error("gemini", r.status, await r.text());
+    return { error: r.status === 429 ? "busy" : "ai_error" };
+  }
+  const data = await r.json();
+  const parts: Any[] = data?.candidates?.[0]?.content?.parts ?? [];
+  if (!parts.length) {
+    console.error("gemini empty", JSON.stringify(data).slice(0, 500));
+    return { error: "ai_error" };
+  }
+  const content: Any[] = [{ type: "gemini_parts", parts }];
+  let n = 0;
+  let calls = 0;
+  for (const p of parts) {
+    if (p.thought) continue;
+    if (typeof p.text === "string" && p.text.trim()) content.push({ type: "text", text: p.text });
+    if (p.functionCall) {
+      calls++;
+      content.push({
+        type: "tool_use",
+        id: p.functionCall.id ?? `g_${Date.now()}_${n++}`,
+        name: p.functionCall.name,
+        input: p.functionCall.args ?? {},
+      });
+    }
+  }
+  return { content, stop_reason: calls ? "tool_use" : "end_turn" };
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "method" }, 405);
@@ -117,8 +219,9 @@ Deno.serve(async (req) => {
   if (!user) return json({ error: "unauthorized" }, 401);
   if (user.is_anonymous) return json({ error: "signin_required" }, 403);
 
+  const geminiKey = Deno.env.get("GEMINI_API_KEY");
   const apiKey = Deno.env.get("ANTHROPIC_API_KEY");
-  if (!apiKey) return json({ error: "no_api_key" }, 500);
+  if (!geminiKey && !apiKey) return json({ error: "no_api_key" }, 500);
 
   let body: { messages?: unknown[]; context?: Record<string, unknown>; lang?: string };
   try {
@@ -126,7 +229,12 @@ Deno.serve(async (req) => {
   } catch {
     return json({ error: "bad_json" }, 400);
   }
-  const messages = Array.isArray(body.messages) ? body.messages.slice(-40) : [];
+  // آخر ٤٠ رسالة، تبدأ دائماً برسالة مستخدم نصية
+  const messages: Any[] = Array.isArray(body.messages) ? body.messages.slice(-40) : [];
+  while (
+    messages.length &&
+    !(messages[0]?.role === "user" && typeof messages[0]?.content === "string")
+  ) messages.shift();
   if (messages.length === 0) return json({ error: "no_messages" }, 400);
   const lang = body.lang === "en" ? "en" : "ar";
 
@@ -155,18 +263,29 @@ Deno.serve(async (req) => {
   }
   const remaining = Math.max(0, LIMIT - used);
 
+  const system = systemPrompt(lang, body.context ?? {}, remaining);
+  if (geminiKey) {
+    const g = await callGemini(geminiKey, system, messages);
+    if ("error" in g) return json({ error: g.error }, 502);
+    return json({ ...g, remaining, limit: LIMIT });
+  }
+
   const r = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: {
-      "x-api-key": apiKey,
+      "x-api-key": apiKey!,
       "anthropic-version": "2023-06-01",
       "content-type": "application/json",
     },
     body: JSON.stringify({
       model: MODEL,
       max_tokens: 1024,
-      system: systemPrompt(lang, body.context ?? {}, remaining),
-      messages,
+      system,
+      messages: messages.map((m) =>
+        Array.isArray(m.content)
+          ? { ...m, content: m.content.filter((b: Any) => b?.type !== "gemini_parts") }
+          : m
+      ),
       tools,
     }),
   });
