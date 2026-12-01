@@ -430,6 +430,7 @@ class _HomeScreenState extends State<HomeScreen> {
               _TaskRow(
                 key: ValueKey(t['id']),
                 text: '${t['t']}',
+                due: t['due'] as String?,
                 done: t['d'] == true,
                 onToggle: (v) {
                   t['d'] = v;
@@ -479,12 +480,14 @@ class _HomeScreenState extends State<HomeScreen> {
 /// صف مهمة: لمس بزوايا دائرية، وتلاشي سلس عند التأشير أو الحذف.
 class _TaskRow extends StatelessWidget {
   final String text;
+  final String? due;
   final bool done;
   final ValueChanged<bool> onToggle;
   final VoidCallback onDelete;
   const _TaskRow({
     super.key,
     required this.text,
+    this.due,
     required this.done,
     required this.onToggle,
     required this.onDelete,
@@ -518,7 +521,19 @@ class _TaskRow extends StatelessWidget {
                     color: done ? cs.onSurfaceVariant : cs.onSurface,
                     decoration: done ? TextDecoration.lineThrough : TextDecoration.none,
                   ),
-                  child: Text(text),
+                  child: due == null
+                      ? Text(text)
+                      : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text(text),
+                          Text(
+                            due == dateKey(DateTime.now())
+                                ? tr('اليوم')
+                                : due == addDays(dateKey(DateTime.now()), 1)
+                                    ? tr('غداً')
+                                    : longDate(due!),
+                            style: TextStyle(fontSize: 12, color: cs.secondary, decoration: TextDecoration.none),
+                          ),
+                        ]),
                 ),
               ),
               IconButton(

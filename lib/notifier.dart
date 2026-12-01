@@ -4,17 +4,21 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 import 'i18n.dart';
+import 'seasons.dart';
 
 /// أرقام التنبيهات.
 class NId {
-  static const wird = 1, mulk = 2, morning = 3, evening = 4;
+  static const wird = 1, mulk = 2, morning = 3, evening = 4, comeback = 5, monday = 6, thursday = 7;
+  static const seasonBase = 100; // ١٠٠ فما فوق: الأيام البيض وعشر ذي الحجة
 }
 
 /// مفاتيح الإعدادات في prefs.
 class NKey {
   static const wirdOn = 'n_wird_on', wirdH = 'n_wird_h', wirdM = 'n_wird_m';
   static const mulkOn = 'n_mulk_on', mulkH = 'n_mulk_h', mulkM = 'n_mulk_m';
-  static const amOn = 'n_am_on', pmOn = 'n_pm_on';
+  static const amOn = 'n_am_on', amH = 'n_am_h', amM = 'n_am_m';
+  static const pmOn = 'n_pm_on', pmH = 'n_pm_h', pmM = 'n_pm_m';
+  static const sunnahOn = 'n_sunnah_on';
 }
 
 class Notifier {
@@ -61,6 +65,35 @@ class Notifier {
     return d;
   }
 
+  static NotificationDetails get _details => NotificationDetails(
+        android: AndroidNotificationDetails(
+          'reminders',
+          tr('التذكيرات'),
+          channelDescription: tr('تذكير الورد والأذكار وسورة الملك'),
+          importance: Importance.high,
+          priority: Priority.high,
+        ),
+      );
+
+  /// تنبيه مرة واحدة في وقت محدد (إن كان في المستقبل).
+  static Future<void> _once(int id, String title, String body, DateTime at) async {
+    final t = tz.TZDateTime(tz.local, at.year, at.month, at.day, at.hour, at.minute);
+    if (!t.isAfter(tz.TZDateTime.now(tz.local))) return;
+    await _plugin.zonedSchedule(id, title, body, t, _details,
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle);
+  }
+
+  /// تنبيه أسبوعي في يوم معيّن (DateTime.monday..sunday).
+  static Future<void> _weekly(int id, String title, String body, int weekday, int h, int m) async {
+    var d = _next(h, m);
+    while (d.weekday != weekday) {
+      d = d.add(const Duration(days: 1));
+    }
+    await _plugin.zonedSchedule(id, title, body, d, _details,
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        matchDateTimeComponents: DateTimeComponents.dayOfWeekAndTime);
+  }
+
   static Future<void> _daily(int id, String title, String body, int h, int m) {
     return _plugin.zonedSchedule(
       id,
@@ -96,10 +129,38 @@ class Notifier {
             p.getInt(NKey.mulkH) ?? 21, p.getInt(NKey.mulkM) ?? 0);
       }
       if (p.getBool(NKey.amOn) ?? true) {
-        await _daily(NId.morning, tr('أذكار الصباح'), tr('حان وقت أذكار الصباح.'), 7, 0);
+        await _daily(NId.morning, tr('أذكار الصباح'), tr('حان وقت أذكار الصباح.'),
+            p.getInt(NKey.amH) ?? 7, p.getInt(NKey.amM) ?? 0);
       }
       if (p.getBool(NKey.pmOn) ?? true) {
-        await _daily(NId.evening, tr('أذكار المساء'), tr('حان وقت أذكار المساء.'), 19, 0);
+        await _daily(NId.evening, tr('أذكار المساء'), tr('حان وقت أذكار المساء.'),
+            p.getInt(NKey.pmH) ?? 19, p.getInt(NKey.pmM) ?? 0);
+      }
+      // السنن والمواسم: تنبيه في الليلة السابقة الساعة ٨ مساءً
+      if (p.getBool(NKey.sunnahOn) ?? true) {
+        await _weekly(NId.monday, tr('صيام الاثنين'), tr('غداً الاثنين، ويُسن صيامه. افتح رفيق لإضافته لمهامك.'),
+            DateTime.sunday, 20, 0);
+        await _weekly(NId.thursday, tr('صيام الخميس'), tr('غداً الخميس، ويُسن صيامه. افتح رفيق لإضافته لمهامك.'),
+            DateTime.wednesday, 20, 0);
+        var id = NId.seasonBase;
+        for (final e in upcomingSeasons(days: 60)) {
+          if (!e.weekly) {
+            final eve = e.date.subtract(const Duration(days: 1));
+            await _once(id++, tr(e.title), tr(e.body), DateTime(eve.year, eve.month, eve.day, 20));
+          }
+        }
+      }
+      // التشجيع: إذا انقطع عن ورده الشخصي يومين متتاليين
+      final ppd = p.getInt('pw_ppd');
+      if (ppd != null) {
+        final days = [...(p.getStringList('pw_done') ?? const <String>[])]..sort();
+        final base = days.isNotEmpty ? days.last : (p.getString('pw_start') ?? '');
+        if (base.isNotEmpty) {
+          final parts = base.split('-').map(int.parse).toList();
+          final at = DateTime(parts[0], parts[1], parts[2] + 3, 18);
+          await _once(NId.comeback, tr('رفيق'),
+              tr('اشتقنا لك! مضى يومان بدون ورد. صفحة واحدة اليوم تعيدك للطريق.'), at);
+        }
       }
     } catch (_) {}
   }

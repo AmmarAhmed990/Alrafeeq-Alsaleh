@@ -66,7 +66,7 @@ class PageColumn extends StatelessWidget {
 
     return SafeArea(
       child: SingleChildScrollView(
-        padding: EdgeInsets.all(pad),
+        padding: EdgeInsets.fromLTRB(pad, pad, pad, pad + 80),
         child: Align(
           alignment: Alignment.topCenter,
           child: ConstrainedBox(

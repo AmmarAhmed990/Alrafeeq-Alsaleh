@@ -14,7 +14,7 @@ import 'i18n.dart';
 const _syncKeys = [
   'name', 'pw_ppd', 'pw_start', 'pw_done', 'tasks', 'qfont', 'lastpage', 'last',
   'n_wird_on', 'n_wird_h', 'n_wird_m', 'n_mulk_on', 'n_mulk_h', 'n_mulk_m',
-  'n_am_on', 'n_pm_on', 'theme',
+  'n_am_on', 'n_am_h', 'n_am_m', 'n_pm_on', 'n_pm_h', 'n_pm_m', 'n_sunnah_on', 'theme', 'lang',
 ];
 const _doubleKeys = {'qfont'};
 

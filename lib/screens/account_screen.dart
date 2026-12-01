@@ -237,8 +237,8 @@ class _AccountScreenState extends State<AccountScreen> {
     if (mounted) setState(() {});
   }
 
-  Widget _timeRow(String title, String onKey, String hKey, String mKey, int dh) {
-    final on = p.getBool(onKey) ?? false;
+  Widget _timeRow(String title, String onKey, String hKey, String mKey, int dh, {bool defOn = false}) {
+    final on = p.getBool(onKey) ?? defOn;
     final h = p.getInt(hKey) ?? dh, m = p.getInt(mKey) ?? 0;
     return Column(children: [
       SwitchListTile(
@@ -326,17 +326,14 @@ class _AccountScreenState extends State<AccountScreen> {
         SizedBox(height: 4),
         _timeRow(tr('تذكير بالورد اليومي'), NKey.wirdOn, NKey.wirdH, NKey.wirdM, 20),
         _timeRow(tr('تذكير بسورة الملك'), NKey.mulkOn, NKey.mulkH, NKey.mulkM, 21),
+        _timeRow(tr('أذكار الصباح'), NKey.amOn, NKey.amH, NKey.amM, 7, defOn: true),
+        _timeRow(tr('أذكار المساء'), NKey.pmOn, NKey.pmH, NKey.pmM, 19, defOn: true),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
-          title: Text(tr('أذكار الصباح (٧ صباحاً)')),
-          value: p.getBool(NKey.amOn) ?? true,
-          onChanged: (v) => _toggleNotif(NKey.amOn, v),
-        ),
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          title: Text(tr('أذكار المساء (٧ مساءً)')),
-          value: p.getBool(NKey.pmOn) ?? true,
-          onChanged: (v) => _toggleNotif(NKey.pmOn, v),
+          title: Text(tr('تنبيهات السنن والمواسم')),
+          subtitle: Text(tr('صيام الاثنين والخميس، الأيام البيض، عشر ذي الحجة')),
+          value: p.getBool(NKey.sunnahOn) ?? true,
+          onChanged: (v) => _toggleNotif(NKey.sunnahOn, v),
         ),
         Text(tr('قد يتأخر التنبيه دقائق حسب توفير البطارية في جوالك.'),
             style: Theme.of(context).textTheme.bodySmall),

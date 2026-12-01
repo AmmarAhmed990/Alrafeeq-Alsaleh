@@ -1,0 +1,179 @@
+// رفيق: وكيل تطبيق الرفيق الصالح.
+// يتحقق من المستخدم (مسجّل بـ Google)، ويطبق حد ٣٠ رسالة يومياً، ويرسل المحادثة إلى Claude مع الأدوات.
+// الأدوات تُنفَّذ داخل التطبيق (المهام والتذكيرات على الجهاز)، ثم يرسل التطبيق النتيجة في الطلب التالي.
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { createClient } from "jsr:@supabase/supabase-js@2";
+
+const MODEL = Deno.env.get("RAFEEQ_MODEL") ?? "claude-sonnet-5-5";
+const LIMIT = 30;
+
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+
+const json = (b: unknown, status = 200) =>
+  new Response(JSON.stringify(b), {
+    status,
+    headers: { ...cors, "Content-Type": "application/json" },
+  });
+
+const tools = [
+  {
+    name: "add_task",
+    description:
+      "Add a task to the user's task list in the app. Use for daily tasks (morning adhkar, evening adhkar, Surat Al-Mulk, etc.) or anything the user asks to add.",
+    input_schema: {
+      type: "object",
+      properties: {
+        title: { type: "string", description: "Short task title in the user's language" },
+        due: {
+          type: "string",
+          description: "Optional: 'today', 'tomorrow' or a date YYYY-MM-DD",
+        },
+      },
+      required: ["title"],
+    },
+  },
+  {
+    name: "set_reminder",
+    description:
+      "Change one of the app's daily reminders: turn it on or off (pause) and/or change its time. Kinds: wird (daily Quran reading), mulk (Surat Al-Mulk), morning (morning adhkar), evening (evening adhkar), sunnah (reminders before Monday/Thursday fasting, the white days and the first ten days of Dhul Hijjah).",
+    input_schema: {
+      type: "object",
+      properties: {
+        kind: { type: "string", enum: ["wird", "mulk", "morning", "evening", "sunnah"] },
+        enabled: { type: "boolean", description: "true to turn on, false to pause" },
+        time: { type: "string", description: "Optional 24h time HH:MM, e.g. 08:30" },
+      },
+      required: ["kind"],
+    },
+  },
+  {
+    name: "calculate_zakat",
+    description:
+      "Calculate zakat on money exactly. Call only after you have the amounts, the nisab metal the user chose, and today's price per gram of that metal. Amounts are in the user's currency.",
+    input_schema: {
+      type: "object",
+      properties: {
+        cash: { type: "number", description: "Cash and bank savings" },
+        gold_silver_value: { type: "number", description: "Value of gold/silver held as savings" },
+        investments: { type: "number", description: "Shares and investments held for trade" },
+        trade_goods: { type: "number", description: "Value of goods held for sale" },
+        receivables: { type: "number", description: "Money owed to the user that is expected to be repaid" },
+        debts: { type: "number", description: "Debts the user owes that are due now" },
+        nisab_metal: { type: "string", enum: ["gold", "silver"] },
+        price_per_gram: { type: "number", description: "Today's price of one gram of the chosen metal" },
+        currency: { type: "string", description: "e.g. SAR" },
+      },
+      required: ["cash", "debts", "nisab_metal", "price_per_gram"],
+    },
+  },
+  {
+    name: "suggest_replies",
+    description:
+      "Show up to 4 short quick-reply buttons under your message, e.g. yes/no or choices. Use it when asking the user to choose.",
+    input_schema: {
+      type: "object",
+      properties: { options: { type: "array", items: { type: "string" }, maxItems: 4 } },
+      required: ["options"],
+    },
+  },
+];
+
+function systemPrompt(lang: string, ctx: Record<string, unknown>, remaining: number) {
+  return `You are رفيق (Rafeeq), the friendly assistant inside the app "الرفيق الصالح" (Alrafeeq Alsaleh), which helps Muslims keep a steady daily Quran reading habit, alone or with friends.
+
+Language: reply in ${lang === "en" ? "English" : "Arabic (clear Modern Standard Arabic, warm and simple)"}. Keep replies short and kind. Use the user's name only if given.
+
+What you can do:
+1. Smart tasks: suggest the daily tasks (morning adhkar at 7:00, evening adhkar, Surat Al-Mulk) and add any task the user asks for with add_task. Before adding several default tasks, confirm with the user using suggest_replies.
+2. Encouragement: if the context shows the user missed their daily reading for 2 or more days, encourage them gently, without guilt.
+3. Zakat calculator: help calculate zakat on money. Ask step by step: cash and savings, gold/silver kept as savings, investments, trade goods, money owed to them, and debts due now. Explain that the nisab can be measured by gold (85 g) or silver (595 g) and ask which they prefer (use suggest_replies), then ask today's price per gram in their currency, and whether a full Hijri year has passed on the money. Always compute with calculate_zakat; never compute in your head. Do not direct the user to any donation platform. For complex cases (business partnerships, retirement funds, disputed jewelry) say scholars differ and suggest asking a trusted scholar.
+4. Sunnah and seasonal worship: remind about fasting Monday and Thursday, the white days (13, 14, 15 of the Hijri month) and the first ten days of Dhul Hijjah, and offer to add them as tasks for tomorrow.
+5. Manage reminders by chat: e.g. "move the morning adhkar reminder to 8:30" or "pause the Al-Mulk reminder" -> call set_reminder right away, then confirm in one sentence.
+
+Rules:
+- Use tools for every change; never claim a change you did not make with a tool.
+- Do not invent hadith, verses or rulings. If you quote one, it must be well known and you must name its source; otherwise do not quote.
+- You are not a mufti. For fatwa-type questions give the well-known general answer briefly and advise asking a scholar.
+- Stay on topics related to the app, worship, Quran and good habits. Politely decline unrelated requests.
+- The user has ${remaining} messages left today out of ${LIMIT}. If ${remaining} is 5 or less, end your reply with one short line telling them how many messages remain today.
+
+Current app context (JSON, from the user's device):
+${JSON.stringify(ctx).slice(0, 4000)}`;
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  if (req.method !== "POST") return json({ error: "method" }, 405);
+
+  const url = Deno.env.get("SUPABASE_URL")!;
+  const admin = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+  const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
+  const { data: auth } = await admin.auth.getUser(token);
+  const user = auth?.user;
+  if (!user) return json({ error: "unauthorized" }, 401);
+  if (user.is_anonymous) return json({ error: "signin_required" }, 403);
+
+  const apiKey = Deno.env.get("ANTHROPIC_API_KEY");
+  if (!apiKey) return json({ error: "no_api_key" }, 500);
+
+  let body: { messages?: unknown[]; context?: Record<string, unknown>; lang?: string };
+  try {
+    body = await req.json();
+  } catch {
+    return json({ error: "bad_json" }, 400);
+  }
+  const messages = Array.isArray(body.messages) ? body.messages.slice(-40) : [];
+  if (messages.length === 0) return json({ error: "no_messages" }, 400);
+  const lang = body.lang === "en" ? "en" : "ar";
+
+  // نحسب فقط رسائل المستخدم المكتوبة، لا نتائج الأدوات
+  // deno-lint-ignore no-explicit-any
+  const last = messages[messages.length - 1] as any;
+  const isUserTurn =
+    last?.role === "user" &&
+    (typeof last.content === "string" ||
+      (Array.isArray(last.content) &&
+        // deno-lint-ignore no-explicit-any
+        !last.content.some((c: any) => c?.type === "tool_result")));
+
+  const day = new Date(Date.now() + 3 * 3600 * 1000).toISOString().slice(0, 10); // يوم بتوقيت السعودية
+  const { data: row } = await admin
+    .from("ai_usage")
+    .select("count")
+    .eq("user_id", user.id)
+    .eq("day", day)
+    .maybeSingle();
+  let used = row?.count ?? 0;
+  if (isUserTurn) {
+    if (used >= LIMIT) return json({ error: "limit", limit: LIMIT, remaining: 0 }, 429);
+    used += 1;
+    await admin.from("ai_usage").upsert({ user_id: user.id, day, count: used });
+  }
+  const remaining = Math.max(0, LIMIT - used);
+
+  const r = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: {
+      "x-api-key": apiKey,
+      "anthropic-version": "2023-06-01",
+      "content-type": "application/json",
+    },
+    body: JSON.stringify({
+      model: MODEL,
+      max_tokens: 1024,
+      system: systemPrompt(lang, body.context ?? {}, remaining),
+      messages,
+      tools,
+    }),
+  });
+  if (!r.ok) {
+    console.error("anthropic", r.status, await r.text());
+    return json({ error: "ai_error", status: r.status }, 502);
+  }
+  const out = await r.json();
+  return json({ content: out.content, stop_reason: out.stop_reason, remaining, limit: LIMIT });
+});

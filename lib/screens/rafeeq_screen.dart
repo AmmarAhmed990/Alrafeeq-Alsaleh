@@ -1,0 +1,415 @@
+import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../account_sync.dart';
+import '../data.dart';
+import '../i18n.dart';
+import '../rafeeq_agent.dart';
+import '../responsive.dart';
+import '../seasons.dart';
+
+/// صورة رفيق داخل دائرة.
+class RafeeqAvatar extends StatelessWidget {
+  final double size;
+  const RafeeqAvatar({super.key, this.size = 40});
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: tr('رفيق'),
+      image: true,
+      child: Container(
+        width: size,
+        height: size,
+        decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.white),
+        clipBehavior: Clip.antiAlias,
+        child: Image.asset('assets/icon/rafeeq.png', fit: BoxFit.cover),
+      ),
+    );
+  }
+}
+
+/// الزر العائم لفتح رفيق.
+class RafeeqButton extends StatefulWidget {
+  final SharedPreferences prefs;
+  const RafeeqButton({super.key, required this.prefs});
+
+  @override
+  State<RafeeqButton> createState() => _RafeeqButtonState();
+}
+
+class _RafeeqButtonState extends State<RafeeqButton> {
+  bool hover = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Tooltip(
+      message: tr('تحدث مع رفيق'),
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        onEnter: (_) => setState(() => hover = true),
+        onExit: (_) => setState(() => hover = false),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeOut,
+          transform: Matrix4.translationValues(0, hover ? -4 : 0, 0),
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(color: cs.primary, width: 3),
+            boxShadow: softShadow(hover: true),
+          ),
+          child: Material(
+            shape: const CircleBorder(),
+            clipBehavior: Clip.antiAlias,
+            color: Colors.white,
+            child: InkWell(
+              onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                builder: (_) => RafeeqScreen(prefs: widget.prefs),
+              )),
+              child: const RafeeqAvatar(size: 58),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Msg {
+  final bool fromUser;
+  final String text;
+  final List<String> options;
+  final bool action; // سطر صغير: «أضفت مهمة…»
+  final Future<void> Function()? onOption; // خيار محلي بدون ذكاء اصطناعي
+  _Msg(this.fromUser, this.text, {this.options = const [], this.action = false, this.onOption});
+}
+
+class RafeeqScreen extends StatefulWidget {
+  final SharedPreferences prefs;
+  const RafeeqScreen({super.key, required this.prefs});
+
+  @override
+  State<RafeeqScreen> createState() => _RafeeqScreenState();
+}
+
+class _RafeeqScreenState extends State<RafeeqScreen> {
+  late final agent = RafeeqAgent(widget.prefs);
+  final input = TextEditingController();
+  final scroll = ScrollController();
+  final msgs = <_Msg>[];
+  final history = <Map<String, dynamic>>[]; // محادثة الخادم بصيغة Claude
+  final introShown = <String>[];
+  bool busy = false;
+  int? remaining;
+
+  @override
+  void initState() {
+    super.initState();
+    _intro();
+  }
+
+  @override
+  void dispose() {
+    input.dispose();
+    scroll.dispose();
+    super.dispose();
+  }
+
+  void _rafeeq(String text, {List<String> options = const [], Future<void> Function()? onOption}) {
+    introShown.add(text);
+    msgs.add(_Msg(false, text, options: options, onOption: onOption));
+  }
+
+  /// الترحيب: بدون ذكاء اصطناعي، فلا يُحسب من الحد اليومي.
+  void _intro() {
+    _rafeeq(tr(
+        'السلام عليكم، أنا رفيق، مساعدك في تطبيق الرفيق الصالح. أقدر أساعدك في:\n• إضافة مهامك اليومية وتنظيمها\n• تذكيرك بوردك وتشجيعك إذا انقطعت\n• حساب زكاة مالك بدقة\n• تنبيهك بصيام الاثنين والخميس والأيام البيض وعشر ذي الحجة\n• تعديل أوقات التذكيرات بمجرد أن تكتب لي'));
+    if (!AccountSync.signedIn) {
+      _rafeeq(tr('للتحدث معي، سجّل دخولك بحساب Google أولاً.'),
+          options: [tr('تسجيل الدخول بـ Google')], onOption: () async {
+        try {
+          await AccountSync.google();
+        } catch (_) {}
+      });
+      return;
+    }
+    if (agent.missedTwoDays) {
+      final n = agent.wird['days_missed_in_a_row'];
+      _rafeeq(trf('اشتقنا لك! مضى {0} أيام بدون ورد. لا بأس، صفحة واحدة اليوم تعيدك للطريق، وأحب الأعمال إلى الله أدومها وإن قلّ.',
+          [arNum(n as int)]));
+    }
+    _rafeeq(tr('هل تريد أن أضيف لك المهام اليومية: أذكار الصباح (٧:٠٠)، وأذكار المساء، وسورة الملك؟'),
+        options: [tr('نعم، أضفها'), tr('لا، شكراً')], onOption: null);
+    for (final e in tomorrowSeasons()) {
+      _rafeeq('${tr(e.body)} ${tr('هل تود إضافتها لقائمة مهامك غداً؟')}',
+          options: [tr('أضفها لمهام الغد')], onOption: () async {
+        await agent.addTask(tr(e.task), due: 'tomorrow');
+        _action(trf('أضفت مهمة: {0}', [tr(e.task)]));
+      });
+    }
+  }
+
+  void _action(String text) {
+    setState(() => msgs.add(_Msg(false, text, action: true)));
+    _scrollDown();
+  }
+
+  void _scrollDown() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (scroll.hasClients) {
+        scroll.animateTo(scroll.position.maxScrollExtent,
+            duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
+      }
+    });
+  }
+
+  Future<void> _option(_Msg m, String o) async {
+    if (busy) return;
+    // خيارات الترحيب المحلية
+    if (o == tr('نعم، أضفها')) {
+      setState(() => msgs.add(_Msg(true, o)));
+      await agent.addDailyDefaults();
+      _action(tr('أضفت المهام اليومية'));
+      setState(() => _rafeeq(tr('تم! هل عندك مهام أخرى تريد إضافتها؟ اكتبها لي.')));
+      _scrollDown();
+      return;
+    }
+    if (o == tr('لا، شكراً')) {
+      setState(() {
+        msgs.add(_Msg(true, o));
+        _rafeeq(tr('حاضر. اكتب لي متى ما احتجت شيئاً.'));
+      });
+      _scrollDown();
+      return;
+    }
+    if (m.onOption != null) {
+      setState(() => msgs.add(_Msg(true, o)));
+      await m.onOption!();
+      return;
+    }
+    await _send(o);
+  }
+
+  Future<void> _send(String text) async {
+    final t = text.trim();
+    if (t.isEmpty || busy) return;
+    if (!AccountSync.signedIn) {
+      setState(() => _rafeeq(tr('للتحدث معي، سجّل دخولك بحساب Google أولاً.')));
+      return;
+    }
+    input.clear();
+    setState(() {
+      msgs.add(_Msg(true, t));
+      busy = true;
+    });
+    _scrollDown();
+    history.add({'role': 'user', 'content': t});
+
+    // حلقة الأدوات: نكرر حتى ينتهي رفيق من الرد (بحد أقصى ٦ خطوات)
+    for (var step = 0; step < 6; step++) {
+      final r = await agent.send(history, introShown);
+      if (!mounted) return;
+      if (r.remaining != null) remaining = r.remaining;
+      if (r.error != null) {
+        history.removeLast();
+        setState(() {
+          busy = false;
+          _rafeeq(_errorText(r.error!));
+        });
+        _scrollDown();
+        return;
+      }
+      history.add({
+        'role': 'assistant',
+        'content': [
+          for (final c in r.content)
+            if (c['type'] != 'text' || '${c['text']}'.trim().isNotEmpty) c
+        ],
+      });
+      final results = <Map<String, dynamic>>[];
+      List<String> options = const [];
+      final texts = <String>[];
+      for (final c in r.content) {
+        if (c['type'] == 'text' && '${c['text']}'.trim().isNotEmpty) {
+          texts.add('${c['text']}'.trim());
+        } else if (c['type'] == 'tool_use') {
+          final args = Map<String, dynamic>.from((c['input'] as Map?) ?? const {});
+          if (c['name'] == 'suggest_replies') {
+            options = [for (final o in (args['options'] as List? ?? const [])) '$o'];
+          }
+          final (out, shown) = await agent.runTool('${c['name']}', args);
+          if (shown != null) _action(shown);
+          results.add({'type': 'tool_result', 'tool_use_id': c['id'], 'content': out});
+        }
+      }
+      if (texts.isNotEmpty || options.isNotEmpty) {
+        setState(() => msgs.add(_Msg(false, texts.join('\n\n'), options: options)));
+        _scrollDown();
+      }
+      if (r.stopReason == 'tool_use' && results.isNotEmpty) {
+        history.add({'role': 'user', 'content': results});
+        // suggest_replies وحده: ننتظر اختيار المستخدم
+        if (results.length == 1 && options.isNotEmpty && texts.isNotEmpty) {
+          history.add({'role': 'assistant', 'content': [
+            {'type': 'text', 'text': '…'}
+          ]});
+          break;
+        }
+        continue;
+      }
+      break;
+    }
+    if (mounted) setState(() => busy = false);
+  }
+
+  String _errorText(String e) {
+    switch (e) {
+      case 'limit':
+        return tr('وصلت إلى حدّك اليومي (٣٠ رسالة). أكمل معك غداً إن شاء الله.');
+      case 'signin_required':
+      case 'unauthorized':
+        return tr('للتحدث معي، سجّل دخولك بحساب Google أولاً.');
+      case 'no_api_key':
+        return tr('رفيق غير جاهز بعد: لم يُضف مفتاح الذكاء الاصطناعي في الخادم.');
+      case 'network':
+        return tr('تعذّر الاتصال. تأكد من الإنترنت وحاول مرة أخرى.');
+      default:
+        return tr('صار خلل بسيط. حاول مرة أخرى بعد قليل.');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Scaffold(
+      appBar: AppBar(
+        titleSpacing: 0,
+        title: Row(children: [
+          const RafeeqAvatar(size: 36),
+          const SizedBox(width: 10),
+          Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(tr('رفيق')),
+            if (remaining != null)
+              Text(trf('{0} رسالة متبقية اليوم', [arNum(remaining!)]),
+                  style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
+          ]),
+        ]),
+      ),
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 760),
+            child: Column(children: [
+              Expanded(
+                child: ListView.builder(
+                  controller: scroll,
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                  itemCount: msgs.length + (busy ? 1 : 0),
+                  itemBuilder: (_, i) {
+                    if (i == msgs.length) return _typing(cs);
+                    final m = msgs[i];
+                    return _bubble(m, cs, last: i == msgs.length - 1);
+                  },
+                ),
+              ),
+              _composer(cs),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _typing(ColorScheme cs) => Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            const RafeeqAvatar(size: 28),
+            const SizedBox(width: 8),
+            Text(tr('رفيق يكتب…'), style: TextStyle(color: cs.onSurfaceVariant)),
+          ]),
+        ),
+      );
+
+  Widget _bubble(_Msg m, ColorScheme cs, {required bool last}) {
+    if (m.action) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          Icon(Icons.check_circle, size: 16, color: cs.primary),
+          const SizedBox(width: 6),
+          Flexible(child: Text(m.text, style: TextStyle(color: cs.primary, fontSize: 13))),
+        ]),
+      );
+    }
+    final mine = m.fromUser;
+    final bubble = Container(
+      constraints: const BoxConstraints(maxWidth: 560),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        color: mine ? cs.primary : cardColor(context),
+        borderRadius: BorderRadius.circular(18),
+        boxShadow: mine ? null : softShadow(),
+      ),
+      child: SelectableText(
+        m.text,
+        style: TextStyle(color: mine ? cs.onPrimary : cs.onSurface, height: 1.6, fontSize: 15),
+      ),
+    );
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Column(
+        crossAxisAlignment: mine ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: mine ? MainAxisAlignment.end : MainAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              if (!mine) ...[const RafeeqAvatar(size: 28), const SizedBox(width: 8)],
+              Flexible(child: bubble),
+            ],
+          ),
+          if (m.options.isNotEmpty && last)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(top: 8, start: 36),
+              child: Wrap(spacing: 8, runSpacing: 8, children: [
+                for (final o in m.options)
+                  ActionChip(
+                    label: Text(o),
+                    onPressed: busy ? null : () => _option(m, o),
+                  ),
+              ]),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _composer(ColorScheme cs) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+      child: Row(children: [
+        Expanded(
+          child: TextField(
+            controller: input,
+            minLines: 1,
+            maxLines: 4,
+            maxLength: 1000,
+            enabled: !busy,
+            textInputAction: TextInputAction.send,
+            onSubmitted: _send,
+            decoration: InputDecoration(hintText: tr('اكتب لرفيق…'), counterText: ''),
+          ),
+        ),
+        const SizedBox(width: 8),
+        IconButton.filled(
+          tooltip: tr('إرسال'),
+          onPressed: busy ? null : () => _send(input.text),
+          icon: const Icon(Icons.send),
+        ),
+      ]),
+    );
+  }
+}

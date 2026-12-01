@@ -9,6 +9,7 @@ import 'account_screen.dart';
 import 'group_screen.dart';
 import 'home_screen.dart';
 import 'landing_screen.dart';
+import 'rafeeq_screen.dart';
 import 'surahs_screen.dart';
 import '../i18n.dart';
 
@@ -102,6 +103,7 @@ class _HomeShellState extends State<HomeShell> {
 
     if (wide) {
       return Scaffold(
+        floatingActionButton: RafeeqButton(prefs: widget.prefs),
         body: Column(children: [
           _TopNav(index: tab, onTap: _select),
           Expanded(child: body),
@@ -109,6 +111,7 @@ class _HomeShellState extends State<HomeShell> {
       );
     }
     return Scaffold(
+      floatingActionButton: RafeeqButton(prefs: widget.prefs),
       body: body,
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
