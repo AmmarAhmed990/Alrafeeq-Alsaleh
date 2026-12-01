@@ -3,6 +3,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../account_sync.dart';
+import '../config.dart';
+import '../contact.dart';
 import '../data.dart';
 import '../appearance.dart';
 import '../notifier.dart';
@@ -89,6 +91,32 @@ class _AccountScreenState extends State<AccountScreen> {
     } catch (_) {
       _snack('تعذّر حذف الحساب. تأكد من الاتصال وحاول مرة أخرى.');
     }
+  }
+
+  Widget _contactCard() {
+    final cs = Theme.of(context).colorScheme;
+    return LiftTile(
+      onTap: () => openContactEmail(subject: 'تطبيق الرفيق الصالح'),
+      child: Row(children: [
+        Container(
+          width: 44,
+          height: 44,
+          decoration: BoxDecoration(color: cs.primaryContainer, borderRadius: BorderRadius.circular(12)),
+          child: Icon(Icons.mail_outline, color: cs.primary),
+        ),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('تواصل معنا', style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: 2),
+            Text(contactEmail,
+                textDirection: TextDirection.ltr,
+                style: TextStyle(color: cs.onSurfaceVariant)),
+          ]),
+        ),
+        Icon(Icons.open_in_new, size: 18, color: cs.onSurfaceVariant),
+      ]),
+    );
   }
 
   Widget _legal() {
@@ -327,7 +355,6 @@ class _AccountScreenState extends State<AccountScreen> {
     final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
     final last = widget.prefs.getInt('lastpage');
-    final name = nameC.text.trim();
     return Scaffold(
       appBar: isWide(context) ? null : AppBar(
               title: const Text('حسابي'),
@@ -335,33 +362,6 @@ class _AccountScreenState extends State<AccountScreen> {
             ),
       body: PageColumn(twoColumn: true, span: 1, children: [
         _authCard(),
-        Center(
-          child: CircleAvatar(
-            radius: 36,
-            backgroundColor: cs.primary,
-            foregroundColor: cs.onPrimary,
-            child: Text(name.isEmpty ? '؟' : name.characters.first,
-                style: const TextStyle(fontSize: 30)),
-          ),
-        ),
-        Panel(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text('اسمك', style: tt.titleMedium),
-            const SizedBox(height: 12),
-            TextField(
-              controller: nameC,
-              maxLength: 24,
-              onChanged: (v) {
-                widget.prefs.setString('name', clip(v.trim(), 24));
-                setState(() {});
-              },
-              decoration: const InputDecoration(
-                hintText: 'يظهر لأصحابك في القروب',
-                counterText: '',
-              ),
-            ),
-          ]),
-        ),
         Panel(
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Text('حجم خط القرآن', style: tt.titleMedium),
@@ -399,6 +399,7 @@ class _AccountScreenState extends State<AccountScreen> {
               ),
             ]),
           ),
+        _contactCard(),
         const MottoCard(),
         _legal(),
       ]),

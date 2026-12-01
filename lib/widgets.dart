@@ -11,9 +11,11 @@ class PageColumn extends StatelessWidget {
   final double maxWidth;
   final bool twoColumn;
   final int span;
+  final List<Widget> footer;
   const PageColumn({
     super.key,
     required this.children,
+    this.footer = const [],
     this.maxWidth = 760,
     this.twoColumn = false,
     this.span = 0,
@@ -49,12 +51,14 @@ class PageColumn extends StatelessWidget {
           SizedBox(width: gap),
           Expanded(child: col(right)),
         ]),
+        for (final f in footer) ...[SizedBox(height: gap), f],
       ]);
     } else {
+      final all = [...children, ...footer];
       body = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        for (var i = 0; i < children.length; i++) ...[
+        for (var i = 0; i < all.length; i++) ...[
           if (i > 0) SizedBox(height: gap),
-          children[i],
+          all[i],
         ],
       ]);
     }
@@ -361,6 +365,68 @@ class BootSplash extends StatelessWidget {
               ),
             ),
           ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// بطاقة قابلة للضغط: ترتفع عند مرور الفأرة، وتنكمش قليلاً عند الضغط.
+class LiftTile extends StatefulWidget {
+  final Widget child;
+  final VoidCallback? onTap;
+  final Color? color;
+  final EdgeInsetsGeometry padding;
+  const LiftTile({
+    super.key,
+    required this.child,
+    this.onTap,
+    this.color,
+    this.padding = const EdgeInsets.all(20),
+  });
+
+  @override
+  State<LiftTile> createState() => _LiftTileState();
+}
+
+class _LiftTileState extends State<LiftTile> {
+  bool hover = false, down = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final r = BorderRadius.circular(isWide(context) ? 16 : 20);
+    return MouseRegion(
+      cursor: widget.onTap != null ? SystemMouseCursors.click : MouseCursor.defer,
+      onEnter: (_) => setState(() => hover = true),
+      onExit: (_) => setState(() {
+        hover = false;
+        down = false;
+      }),
+      child: AnimatedScale(
+        scale: down ? 0.98 : 1,
+        duration: const Duration(milliseconds: 120),
+        curve: Curves.easeOut,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeOut,
+          transform: Matrix4.translationValues(0, hover ? -4 : 0, 0),
+          decoration: BoxDecoration(
+            color: widget.color ?? cardColor(context),
+            borderRadius: r,
+            boxShadow: softShadow(hover: hover),
+          ),
+          child: Material(
+            color: Colors.transparent,
+            borderRadius: r,
+            child: InkWell(
+              borderRadius: r,
+              onTap: widget.onTap,
+              onTapDown: (_) => setState(() => down = true),
+              onTapUp: (_) => setState(() => down = false),
+              onTapCancel: () => setState(() => down = false),
+              child: Padding(padding: widget.padding, child: widget.child),
+            ),
+          ),
         ),
       ),
     );

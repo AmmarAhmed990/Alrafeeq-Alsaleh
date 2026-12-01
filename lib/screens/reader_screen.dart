@@ -1,10 +1,10 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../config.dart';
+import '../contact.dart';
 import '../data.dart';
 import '../focus.dart';
 import '../quran_source.dart';
@@ -12,11 +12,12 @@ import '../recitation.dart';
 import '../surahs.dart';
 import '../widgets.dart';
 
-// ألوان القراءة: ورق بني فاتح هادئ وحبر بني غامق.
-const _paper = Color(0xFFF1E4CC);
-const _ink = Color(0xFF3E2C1C);
-const _accent = Color(0xFF7A5A32);
-const _band = Color(0xFFE4D2B0);
+// ألوان القراءة: ورق بني فاتح هادئ وحبر بني غامق، وفي الوضع الداكن ورق داكن دافئ وحبر فاتح.
+bool _readerDark = false;
+Color get _paper => _readerDark ? const Color(0xFF1C1915) : const Color(0xFFF1E4CC);
+Color get _ink => _readerDark ? const Color(0xFFE9DFCB) : const Color(0xFF3E2C1C);
+Color get _accent => _readerDark ? const Color(0xFFCFA968) : const Color(0xFF7A5A32);
+Color get _band => _readerDark ? const Color(0xFF2B251D) : const Color(0xFFE4D2B0);
 
 const _basmala = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ';
 
@@ -106,7 +107,7 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
   Future<void> _playAyah(AyahRef r) async {
     final ok = await rec.playFrom(r);
     if (!ok && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text('تعذّر تشغيل التلاوة. تأكد من الاتصال بالإنترنت.'),
       ));
     }
@@ -149,12 +150,12 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
       final go = await showDialog<bool>(
         context: context,
         builder: (c) => AlertDialog(
-          title: const Text('وضع التركيز'),
-          content: const Text(
+          title: Text('وضع التركيز'),
+          content: Text(
               'لكتم الإشعارات أثناء القراءة، اسمح لتطبيق الرفيق الصالح بالوصول إلى «عدم الإزعاج» من الإعدادات، ثم ارجع للتطبيق.'),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('بدون كتم')),
-            FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('فتح الإعدادات')),
+            TextButton(onPressed: () => Navigator.pop(c, false), child: Text('بدون كتم')),
+            FilledButton(onPressed: () => Navigator.pop(c, true), child: Text('فتح الإعدادات')),
           ],
         ),
       );
@@ -187,11 +188,11 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
     final leave = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: const Text('أنت في وضع التركيز'),
-        content: const Text('هل تريد إيقاف وضع التركيز والخروج من القراءة؟'),
+        title: Text('أنت في وضع التركيز'),
+        content: Text('هل تريد إيقاف وضع التركيز والخروج من القراءة؟'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('أكمل القراءة')),
-          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('إيقاف والخروج')),
+          TextButton(onPressed: () => Navigator.pop(c, false), child: Text('أكمل القراءة')),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: Text('إيقاف والخروج')),
         ],
       ),
     );
@@ -244,8 +245,8 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
         final sn = _surahNumber(a);
         // ١) اسم السورة
         children.add(Container(
-          margin: const EdgeInsets.only(top: 12, bottom: 4),
-          padding: const EdgeInsets.symmetric(vertical: 10),
+          margin: EdgeInsets.only(top: 12, bottom: 4),
+          padding: EdgeInsets.symmetric(vertical: 10),
           alignment: Alignment.center,
           decoration: BoxDecoration(
             color: _band,
@@ -265,7 +266,7 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
         if (sn != 1 && sn != 9) {
           text = _stripBasmala(text);
           children.add(Padding(
-            padding: const EdgeInsets.symmetric(vertical: 6),
+            padding: EdgeInsets.symmetric(vertical: 6),
             child: Text(
               _basmala,
               textAlign: TextAlign.center,
@@ -290,13 +291,13 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
     final credit = local ? localQuranCredit : 'نص المصحف من alquran.cloud';
     return Center(
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 760),
+        constraints: BoxConstraints(maxWidth: 760),
         child: ListView(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+      padding: EdgeInsets.fromLTRB(20, 8, 20, 24),
       children: [
         ...children,
         if (credit.isNotEmpty) ...[
-          const SizedBox(height: 16),
+          SizedBox(height: 16),
           Center(
             child: Text(credit,
                 style: Theme.of(context)
@@ -305,19 +306,19 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
                     ?.copyWith(color: _ink.withOpacity(0.6))),
           ),
         ],
-        const SizedBox(height: 6),
+        SizedBox(height: 6),
         Center(
           child: InkWell(
             borderRadius: BorderRadius.circular(8),
-            onTap: () => launchUrl(Uri.parse('mailto:$contactEmail?subject=${Uri.encodeComponent('خطأ في نص المصحف - صفحة $page')}')),
+            onTap: () => openContactEmail(subject: 'خطأ في نص المصحف - صفحة $page'),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               child: Text.rich(
                 TextSpan(children: [
-                  const TextSpan(text: 'إن رأيت أي خطأ إملائي فنرجو التواصل عبر البريد: '),
+                  TextSpan(text: 'إن رأيت أي خطأ إملائي فنرجو التواصل عبر البريد: '),
                   TextSpan(
                     text: contactEmail,
-                    style: const TextStyle(decoration: TextDecoration.underline),
+                    style: TextStyle(decoration: TextDecoration.underline),
                   ),
                 ]),
                 textAlign: TextAlign.center,
@@ -334,6 +335,7 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
 
   @override
   Widget build(BuildContext context) {
+    _readerDark = Theme.of(context).brightness == Brightness.dark;
     final isLast = page >= widget.to;
     final isFirst = page <= widget.from;
     final total = widget.to - widget.from + 1;
@@ -348,7 +350,7 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
       child: Theme(
       data: base.copyWith(
         scaffoldBackgroundColor: _paper,
-        appBarTheme: const AppBarTheme(
+        appBarTheme: AppBarTheme(
           backgroundColor: _paper,
           foregroundColor: _ink,
           surfaceTintColor: Colors.transparent,
@@ -363,18 +365,18 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
               tooltip: focus ? 'إيقاف وضع التركيز' : 'وضع التركيز',
               isSelected: focus,
               onPressed: focus ? _stopFocus : _startFocus,
-              icon: const Icon(Icons.do_not_disturb_off_outlined),
-              selectedIcon: const Icon(Icons.do_not_disturb_on, color: _accent),
+              icon: Icon(Icons.do_not_disturb_off_outlined),
+              selectedIcon: Icon(Icons.do_not_disturb_on, color: _accent),
             ),
             IconButton(
               tooltip: 'تصغير الخط',
               onPressed: () => _size(-2),
-              icon: const Icon(Icons.text_decrease),
+              icon: Icon(Icons.text_decrease),
             ),
             IconButton(
               tooltip: 'تكبير الخط',
               onPressed: () => _size(2),
-              icon: const Icon(Icons.text_increase),
+              icon: Icon(Icons.text_increase),
             ),
           ],
         ),
@@ -388,27 +390,27 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
                 backgroundColor: _band,
               ),
               AnimatedSize(
-                duration: const Duration(milliseconds: 220),
+                duration: Duration(milliseconds: 220),
                 curve: Curves.easeOut,
                 child: !focus
-                    ? const SizedBox(width: double.infinity)
+                    ? SizedBox(width: double.infinity)
                     : Container(
                         width: double.infinity,
                         color: _band,
-                        padding: const EdgeInsets.fromLTRB(16, 6, 8, 6),
+                        padding: EdgeInsets.fromLTRB(16, 6, 8, 6),
                         child: Row(children: [
-                          const Icon(Icons.do_not_disturb_on, size: 18, color: _accent),
-                          const SizedBox(width: 8),
+                          Icon(Icons.do_not_disturb_on, size: 18, color: _accent),
+                          SizedBox(width: 8),
                           Expanded(
                             child: Text(
                               muted ? 'وضع التركيز · الإشعارات مكتومة' : 'وضع التركيز',
-                              style: const TextStyle(color: _ink, fontWeight: FontWeight.w600),
+                              style: TextStyle(color: _ink, fontWeight: FontWeight.w600),
                             ),
                           ),
                           TextButton(
                             onPressed: _stopFocus,
                             style: TextButton.styleFrom(foregroundColor: _accent),
-                            child: const Text('إيقاف'),
+                            child: Text('إيقاف'),
                           ),
                         ]),
                       ),
@@ -418,23 +420,23 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
                   future: future,
                   builder: (context, snap) {
                     if (snap.connectionState != ConnectionState.done) {
-                      return const Center(child: LoadingView(size: 64, message: 'نحمّل الصفحة'));
+                      return Center(child: LoadingView(size: 64, message: 'نحمّل الصفحة'));
                     }
                     if (snap.hasError || snap.data == null || snap.data!.isEmpty) {
                       return Center(
                         child: Padding(
-                          padding: const EdgeInsets.all(24),
+                          padding: EdgeInsets.all(24),
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const Text('ما قدرنا نحمّل الصفحة. تأكد من الاتصال بالإنترنت.',
+                              Text('ما قدرنا نحمّل الصفحة. تأكد من الاتصال بالإنترنت.',
                                   textAlign: TextAlign.center,
                                   style: TextStyle(color: _ink)),
-                              const SizedBox(height: 12),
+                              SizedBox(height: 12),
                               FilledButton(
                                 style: FilledButton.styleFrom(backgroundColor: _accent),
                                 onPressed: () => _go(page),
-                                child: const Text('إعادة المحاولة'),
+                                child: Text('إعادة المحاولة'),
                               ),
                             ],
                           ),
@@ -444,7 +446,7 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
                     return TweenAnimationBuilder<double>(
                       key: ValueKey(page),
                       tween: Tween(begin: 0, end: 1),
-                      duration: const Duration(milliseconds: 300),
+                      duration: Duration(milliseconds: 300),
                       curve: Curves.easeOut,
                       builder: (_, v, child) => Opacity(
                         opacity: v,
@@ -461,11 +463,11 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
               ValueListenableBuilder<AyahRef?>(
                 valueListenable: rec.current,
                 builder: (_, cur, __) => AnimatedSize(
-                  duration: const Duration(milliseconds: 220),
+                  duration: Duration(milliseconds: 220),
                   curve: Curves.easeOut,
                   child: cur == null
                       ? Padding(
-                          padding: const EdgeInsets.only(top: 4, bottom: 2),
+                          padding: EdgeInsets.only(top: 4, bottom: 2),
                           child: Text(
                             'اضغط على أي آية لسماعها بصوت ${reciterName(rec.reciter)}',
                             style: TextStyle(color: _ink.withOpacity(0.6), fontSize: 12),
@@ -474,14 +476,14 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
                       : Container(
                           width: double.infinity,
                           color: _band,
-                          padding: const EdgeInsets.fromLTRB(16, 4, 8, 4),
+                          padding: EdgeInsets.fromLTRB(16, 4, 8, 4),
                           child: Row(children: [
-                            const Icon(Icons.graphic_eq, color: _accent, size: 20),
-                            const SizedBox(width: 8),
+                            Icon(Icons.graphic_eq, color: _accent, size: 20),
+                            SizedBox(width: 8),
                             Expanded(
                               child: Text(
                                 '${reciterName(rec.reciter)} · الآية ${arNum(cur.n)}',
-                                style: const TextStyle(color: _ink, fontWeight: FontWeight.w600),
+                                style: TextStyle(color: _ink, fontWeight: FontWeight.w600),
                               ),
                             ),
                             ValueListenableBuilder<bool>(
@@ -497,30 +499,30 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
                               tooltip: 'إيقاف التلاوة',
                               color: _ink,
                               onPressed: rec.stop,
-                              icon: const Icon(Icons.stop_circle_outlined),
+                              icon: Icon(Icons.stop_circle_outlined),
                             ),
                           ]),
                         ),
                 ),
               ),
-              const Divider(height: 1),
+              Divider(height: 1),
               Padding(
-                padding: const EdgeInsets.all(12),
+                padding: EdgeInsets.all(12),
                 child: Row(
                   children: [
                     Expanded(
                       child: OutlinedButton(
                         style: OutlinedButton.styleFrom(
-                            foregroundColor: _ink, side: const BorderSide(color: _accent)),
+                            foregroundColor: _ink, side: BorderSide(color: _accent)),
                         onPressed: isFirst ? null : () => _go(page - 1),
-                        child: const Text('السابق'),
+                        child: Text('السابق'),
                       ),
                     ),
                     Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      padding: EdgeInsets.symmetric(horizontal: 12),
                       child: Text(
                         free ? '${arNum(page)} / ٦٠٤' : '${arNum(index)} من ${arNum(total)}',
-                        style: const TextStyle(color: _ink),
+                        style: TextStyle(color: _ink),
                       ),
                     ),
                     Expanded(
@@ -537,7 +539,7 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
                           : FilledButton(
                               style: FilledButton.styleFrom(backgroundColor: _accent),
                               onPressed: isLast ? null : () => _go(page + 1),
-                              child: const Text('التالي'),
+                              child: Text('التالي'),
                             ),
                     ),
                   ],

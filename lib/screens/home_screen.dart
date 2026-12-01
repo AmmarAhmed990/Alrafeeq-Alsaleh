@@ -9,6 +9,7 @@ import '../appearance.dart';
 import '../data.dart';
 import '../responsive.dart';
 import '../widgets.dart';
+import 'adhkar_screen.dart';
 import 'reader_screen.dart';
 
 /// الصفحة الرئيسية: تقدم الورد اليومي + المهام.
@@ -342,7 +343,8 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _donateCard() {
     final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
-    return Panel(
+    return LiftTile(
+      onTap: _donate,
       child: Row(children: [
         Container(
           width: 48,
@@ -453,47 +455,22 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final tt = Theme.of(context).textTheme;
-    final name = p.getString('name') ?? '';
-    final cs = Theme.of(context).colorScheme;
+    final wide = isWide(context);
     return Scaffold(
       body: PageColumn(
         maxWidth: 760,
         twoColumn: true,
-        span: 1,
         children: [
-        if (!isWide(context)) const ThemeSwitchRow(),
-        Container(
-          padding: const EdgeInsets.all(24),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(isWide(context) ? 16 : 20),
-            boxShadow: softShadow(),
-            gradient: LinearGradient(
-              begin: Alignment.topRight,
-              end: Alignment.bottomLeft,
-              colors: const [Color(0xFF1B4332), Color(0xFF2D6A4F)],
-            ),
-          ),
-          child: Row(children: [
-            const Brand(size: 56),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(name.isEmpty ? 'السلام عليكم' : 'السلام عليكم يا $name',
-                    style: tt.titleLarge?.copyWith(
-                        color: cs.onPrimary, fontWeight: FontWeight.bold)),
-                const SizedBox(height: 2),
-                Text(longDate(today),
-                    style: tt.bodyMedium?.copyWith(color: cs.onPrimary.withOpacity(0.85))),
-              ]),
-            ),
-          ]),
-        ),
-        _wirdCard(),
-        _tasksCard(),
-        const MottoCard(),
-        _donateCard(),
-      ]),
+          if (!wide) const ThemeSwitchRow(),
+          _tasksCard(), // أعلى اليمين
+          _wirdCard(),
+        ],
+        footer: [
+          const AdhkarTopics(),
+          _donateCard(),
+          const MottoCard(),
+        ],
+      ),
     );
   }
 }
