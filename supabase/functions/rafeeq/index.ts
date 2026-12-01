@@ -162,29 +162,48 @@ function toGemini(messages: Any[]) {
   return contents;
 }
 
+const GEMINI_FALLBACKS = ["gemini-flash-lite-latest"];
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/// يرسل لـ Gemini، ويعيد المحاولة عند الضغط (503/429/500) ثم يجرب نموذجاً احتياطياً.
+async function geminiFetch(key: string, payload: string) {
+  const models = [GEMINI_MODEL, ...GEMINI_FALLBACKS.filter((m) => m !== GEMINI_MODEL)];
+  let last: Response | null = null;
+  for (const model of models) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const r = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+        { method: "POST", headers: { "x-goog-api-key": key, "content-type": "application/json" }, body: payload },
+      );
+      if (r.ok) return r;
+      last = r;
+      if (![429, 500, 503].includes(r.status)) return r;
+      console.error("gemini", model, r.status, (await r.text()).slice(0, 300));
+      await sleep(700 * (attempt + 1));
+    }
+  }
+  return last!;
+}
+
 async function callGemini(key: string, system: string, messages: Any[]) {
-  const r = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`,
-    {
-      method: "POST",
-      headers: { "x-goog-api-key": key, "content-type": "application/json" },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: system }] },
-        contents: toGemini(messages),
-        tools: [{
-          functionDeclarations: tools.map((t) => ({
-            name: t.name,
-            description: t.description,
-            parameters: t.input_schema,
-          })),
-        }],
-        generationConfig: { maxOutputTokens: 1024 },
-      }),
-    },
+  const r = await geminiFetch(
+    key,
+    JSON.stringify({
+      systemInstruction: { parts: [{ text: system }] },
+      contents: toGemini(messages),
+      tools: [{
+        functionDeclarations: tools.map((t) => ({
+          name: t.name,
+          description: t.description,
+          parameters: t.input_schema,
+        })),
+      }],
+      generationConfig: { maxOutputTokens: 1024 },
+    }),
   );
   if (!r.ok) {
-    console.error("gemini", r.status, await r.text());
-    return { error: r.status === 429 ? "busy" : "ai_error" };
+    if (!r.bodyUsed) console.error("gemini", r.status, await r.text());
+    return { error: [429, 500, 503].includes(r.status) ? "busy" : "ai_error" };
   }
   const data = await r.json();
   const parts: Any[] = data?.candidates?.[0]?.content?.parts ?? [];
