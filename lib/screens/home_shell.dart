@@ -10,6 +10,7 @@ import 'group_screen.dart';
 import 'home_screen.dart';
 import 'landing_screen.dart';
 import 'surahs_screen.dart';
+import '../i18n.dart';
 
 class _Dest {
   final String label;
@@ -116,7 +117,7 @@ class _HomeShellState extends State<HomeShell> {
             BoxShadow(
               color: Colors.black.withOpacity(0.06),
               blurRadius: 20,
-              offset: const Offset(0, -4),
+              offset: Offset(0, -4),
             ),
           ],
         ),
@@ -129,7 +130,7 @@ class _HomeShellState extends State<HomeShell> {
               NavigationDestination(
                 icon: Icon(d.icon),
                 selectedIcon: Icon(d.selectedIcon),
-                label: d.label,
+                label: tr(d.label),
               ),
           ],
         ),
@@ -152,28 +153,30 @@ class _TopNav extends StatelessWidget {
         bottom: false,
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: kContentMax),
+            constraints: BoxConstraints(maxWidth: kContentMax),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 12),
+              padding: EdgeInsets.symmetric(horizontal: 32, vertical: 12),
               child: Row(children: [
-                const Brand(size: 40),
-                const SizedBox(width: 12),
-                Text('الرفيق الصالح',
+                Brand(size: 40),
+                SizedBox(width: 12),
+                Text(tr('الرفيق الصالح'),
                     style: TextStyle(
                       fontSize: 20,
                       fontWeight: FontWeight.w700,
                       color: Theme.of(context).brightness == Brightness.light
-                          ? const Color(0xFF1B4332)
+                          ? Color(0xFF1B4332)
                           : cs.primary,
                     )),
-                const Spacer(),
+                Spacer(),
                 for (var i = 0; i < _dests.length; i++)
                   Padding(
-                    padding: const EdgeInsetsDirectional.only(start: 4),
+                    padding: EdgeInsetsDirectional.only(start: 4),
                     child: _NavLink(dest: _dests[i], selected: i == index, onTap: () => onTap(i)),
                   ),
-                const SizedBox(width: 16),
-                const ThemeSwitch(),
+                SizedBox(width: 16),
+                LangSwitch(),
+                SizedBox(width: 8),
+                ThemeSwitch(),
               ]),
             ),
           ),
@@ -209,7 +212,7 @@ class _NavLinkState extends State<_NavLink> {
     return Semantics(
       button: true,
       selected: sel,
-      label: widget.dest.label,
+      label: tr(widget.dest.label),
       child: MouseRegion(
         onEnter: (_) => setState(() => hover = true),
         onExit: (_) => setState(() => hover = false),
@@ -218,23 +221,23 @@ class _NavLinkState extends State<_NavLink> {
           onTap: widget.onTap,
           behavior: HitTestBehavior.opaque,
           child: AnimatedContainer(
-            duration: const Duration(milliseconds: 160),
+            duration: Duration(milliseconds: 160),
             curve: Curves.easeOut,
             height: 44,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+            padding: EdgeInsets.symmetric(horizontal: 16),
             decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(12)),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               Icon(sel ? widget.dest.selectedIcon : widget.dest.icon, size: 20, color: fg),
-              const SizedBox(width: 8),
+              SizedBox(width: 8),
               AnimatedDefaultTextStyle(
-                duration: const Duration(milliseconds: 160),
+                duration: Duration(milliseconds: 160),
                 style: TextStyle(
                   fontFamily: 'Tajawal',
                   fontSize: 15,
                   fontWeight: sel ? FontWeight.w700 : FontWeight.w500,
                   color: fg,
                 ),
-                child: Text(widget.dest.label),
+                child: Text(tr(widget.dest.label)),
               ),
             ]),
           ),

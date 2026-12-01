@@ -11,6 +11,7 @@ import '../responsive.dart';
 import '../widgets.dart';
 import 'adhkar_screen.dart';
 import 'reader_screen.dart';
+import '../i18n.dart';
 
 /// الصفحة الرئيسية: تقدم الورد اليومي + المهام.
 class HomeScreen extends StatefulWidget {
@@ -59,7 +60,7 @@ class _HomeScreenState extends State<HomeScreen> {
     m.showSnackBar(SnackBar(
       content: Text(msg),
       action: action,
-      duration: const Duration(seconds: 3),
+      duration: Duration(seconds: 3),
     ));
   }
 
@@ -70,7 +71,7 @@ class _HomeScreenState extends State<HomeScreen> {
     _tasks.insert(0, {'id': DateTime.now().microsecondsSinceEpoch, 't': t, 'd': false});
     taskC.clear();
     _saveTasks();
-    _snack('تمت إضافة المهمة');
+    _snack(tr('تمت إضافة المهمة'));
     return true;
   }
 
@@ -79,9 +80,9 @@ class _HomeScreenState extends State<HomeScreen> {
     if (i < 0) return;
     _tasks.removeAt(i);
     _saveTasks();
-    _snack('تم حذف المهمة',
+    _snack(tr('تم حذف المهمة'),
         action: SnackBarAction(
-          label: 'تراجع',
+          label: tr('تراجع'),
           onPressed: () {
             _tasks.insert(i.clamp(0, _tasks.length), t);
             _saveTasks();
@@ -96,7 +97,7 @@ class _HomeScreenState extends State<HomeScreen> {
       isScrollControlled: true,
       showDragHandle: true,
       backgroundColor: cardColor(context),
-      shape: const RoundedRectangleBorder(
+      shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (ctx) => Padding(
@@ -106,8 +107,8 @@ class _HomeScreenState extends State<HomeScreen> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('مهمة جديدة', style: Theme.of(ctx).textTheme.titleMedium),
-            const SizedBox(height: 16),
+            Text(tr('مهمة جديدة'), style: Theme.of(ctx).textTheme.titleMedium),
+            SizedBox(height: 16),
             TextField(
               controller: c,
               autofocus: true,
@@ -116,15 +117,15 @@ class _HomeScreenState extends State<HomeScreen> {
               onSubmitted: (_) {
                 if (_addTask(c.text)) Navigator.of(ctx).pop();
               },
-              decoration: const InputDecoration(hintText: 'ماذا تريد أن تنجز؟', counterText: ''),
+              decoration: InputDecoration(hintText: tr('ماذا تريد أن تنجز؟'), counterText: ''),
             ),
-            const SizedBox(height: 16),
+            SizedBox(height: 16),
             FilledButton(
-              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+              style: FilledButton.styleFrom(minimumSize: Size.fromHeight(52)),
               onPressed: () {
                 if (_addTask(c.text)) Navigator.of(ctx).pop();
               },
-              child: const Text('إضافة'),
+              child: Text(tr('إضافة')),
             ),
           ],
         ),
@@ -161,11 +162,11 @@ class _HomeScreenState extends State<HomeScreen> {
     if (ppd == null) {
       return Panel(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text('وردك اليومي', style: tt.titleMedium),
-          const SizedBox(height: 8),
-          const Text('اختر عدد الصفحات التي تريد قراءتها كل يوم لنتابع تقدمك.'),
-          const SizedBox(height: 12),
-          FilledButton(onPressed: widget.onGoAccount, child: const Text('حدد وردك')),
+          Text(tr('وردك اليومي'), style: tt.titleMedium),
+          SizedBox(height: 8),
+          Text(tr('اختر عدد الصفحات التي تريد قراءتها كل يوم لنتابع تقدمك.')),
+          SizedBox(height: 12),
+          FilledButton(onPressed: widget.onGoAccount, child: Text(tr('حدد وردك'))),
         ]),
       );
     }
@@ -181,23 +182,23 @@ class _HomeScreenState extends State<HomeScreen> {
       return Panel(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(children: [
-            Expanded(child: Text('وردك اليوم', style: tt.titleMedium)),
+            Expanded(child: Text(tr('وردك اليوم'), style: tt.titleMedium)),
             Icon(done ? Icons.check_circle : Icons.radio_button_unchecked,
                 size: 22, color: done ? cs.primary : cs.outline),
           ]),
-          const SizedBox(height: 6),
+          SizedBox(height: 6),
           Text(
-            active ? 'صفحة ${arNum(pl.from)} إلى ${arNum(pl.to)}' : 'لا يوجد ورد اليوم',
+            active ? trf('صفحة {0} إلى {1}', [arNum(pl.from), arNum(pl.to)]) : tr('لا يوجد ورد اليوم'),
             style: tt.titleLarge?.copyWith(color: cs.primary, fontWeight: FontWeight.w800),
           ),
-          const SizedBox(height: 14),
+          SizedBox(height: 14),
           Semantics(
-            label: 'أنجزت ${arNum(pct)} بالمئة من الختمة',
+            label: trf('أنجزت {0} بالمئة من الختمة', [arNum(pct)]),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(8),
               child: TweenAnimationBuilder<double>(
                 tween: Tween(begin: 0, end: frac),
-                duration: const Duration(milliseconds: 600),
+                duration: Duration(milliseconds: 600),
                 curve: Curves.easeOutCubic,
                 builder: (_, v, __) => LinearProgressIndicator(
                   value: v,
@@ -207,17 +208,17 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
           ),
-          const SizedBox(height: 8),
+          SizedBox(height: 8),
           Row(children: [
-            Text('${arNum(pagesRead)} من ٦٠٤ صفحة · ${arNum(pct)}٪',
+            Text(trf('{0} من ٦٠٤ صفحة · {1}٪', [arNum(pagesRead), arNum(pct)]),
                 style: TextStyle(color: cs.onSurfaceVariant, fontSize: 13)),
-            const Spacer(),
+            Spacer(),
             Icon(Icons.local_fire_department_outlined, size: 18, color: cs.secondary),
-            const SizedBox(width: 4),
-            Text(arNum(_streak()), style: const TextStyle(fontWeight: FontWeight.bold)),
+            SizedBox(width: 4),
+            Text(arNum(_streak()), style: TextStyle(fontWeight: FontWeight.bold)),
           ]),
           if (active) ...[
-            const SizedBox(height: 16),
+            SizedBox(height: 16),
             FilledButton.icon(
               onPressed: () async {
                 await Navigator.of(context).push(MaterialPageRoute(
@@ -232,8 +233,8 @@ class _HomeScreenState extends State<HomeScreen> {
                 if (mounted) setState(() {});
               },
               icon: Icon(done ? Icons.check : Icons.menu_book),
-              label: Text(done ? 'راجع وردك' : 'اقرأ وردك'),
-              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+              label: Text(done ? tr('راجع وردك') : tr('اقرأ وردك')),
+              style: FilledButton.styleFrom(minimumSize: Size.fromHeight(52)),
             ),
           ],
         ]),
@@ -241,11 +242,11 @@ class _HomeScreenState extends State<HomeScreen> {
     }
     return Panel(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text('تقدمك في وردك', style: tt.titleMedium),
-        const SizedBox(height: 16),
+        Text(tr('تقدمك في وردك'), style: tt.titleMedium),
+        SizedBox(height: 16),
         Row(children: [
           Semantics(
-            label: 'أنجزت ${arNum(pct)} بالمئة من الختمة',
+            label: trf('أنجزت {0} بالمئة من الختمة', [arNum(pct)]),
             child: SizedBox(
               width: 104,
               height: 104,
@@ -260,40 +261,40 @@ class _HomeScreenState extends State<HomeScreen> {
                     backgroundColor: cs.primaryContainer,
                   ),
                 ),
-                Text('${arNum(pct)}٪',
+                Text(trf('{0}٪', [arNum(pct)]),
                     style: tt.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
               ]),
             ),
           ),
-          const SizedBox(width: 20),
+          SizedBox(width: 20),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('ورد اليوم', style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
-              const SizedBox(height: 4),
+              Text(tr('ورد اليوم'), style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
+              SizedBox(height: 4),
               Text(
-                active ? 'صفحة ${arNum(pl.from)} إلى ${arNum(pl.to)}' : 'لا يوجد ورد اليوم',
+                active ? trf('صفحة {0} إلى {1}', [arNum(pl.from), arNum(pl.to)]) : tr('لا يوجد ورد اليوم'),
                 style: tt.titleMedium?.copyWith(color: cs.primary, fontWeight: FontWeight.bold),
               ),
-              const SizedBox(height: 8),
+              SizedBox(height: 8),
               Row(children: [
                 Icon(done ? Icons.check_circle : Icons.radio_button_unchecked,
                     size: 20, color: done ? cs.primary : cs.outline),
-                const SizedBox(width: 6),
-                Text(done ? 'أنهيت وردك اليوم' : 'لم تنهِ ورد اليوم بعد'),
+                SizedBox(width: 6),
+                Text(done ? tr('أنهيت وردك اليوم') : tr('لم تنهِ ورد اليوم بعد')),
               ]),
             ]),
           ),
         ]),
-        const SizedBox(height: 16),
+        SizedBox(height: 16),
         Row(children: [
-          _stat(Icons.local_fire_department_outlined, arNum(_streak()), 'أيام متتالية'),
-          const SizedBox(width: 8),
-          _stat(Icons.event_available_outlined, arNum(daysDone), 'أيام الإنجاز'),
-          const SizedBox(width: 8),
-          _stat(Icons.auto_stories_outlined, arNum(pagesRead), 'صفحة مقروءة'),
+          _stat(Icons.local_fire_department_outlined, arNum(_streak()), tr('أيام متتالية')),
+          SizedBox(width: 8),
+          _stat(Icons.event_available_outlined, arNum(daysDone), tr('أيام الإنجاز')),
+          SizedBox(width: 8),
+          _stat(Icons.auto_stories_outlined, arNum(pagesRead), tr('صفحة مقروءة')),
         ]),
         if (active) ...[
-          const SizedBox(height: 16),
+          SizedBox(height: 16),
           FilledButton.icon(
             onPressed: () async {
               await Navigator.of(context).push(MaterialPageRoute(
@@ -308,8 +309,8 @@ class _HomeScreenState extends State<HomeScreen> {
               if (mounted) setState(() {});
             },
             icon: Icon(done ? Icons.check : Icons.menu_book),
-            label: Text(done ? 'راجع وردك' : 'اقرأ وردك'),
-            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+            label: Text(done ? tr('راجع وردك') : tr('اقرأ وردك')),
+            style: FilledButton.styleFrom(minimumSize: Size.fromHeight(52)),
           ),
         ],
       ]),
@@ -320,16 +321,16 @@ class _HomeScreenState extends State<HomeScreen> {
     final cs = Theme.of(context).colorScheme;
     return Expanded(
       child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 6),
+        padding: EdgeInsets.symmetric(vertical: 16, horizontal: 6),
         decoration: BoxDecoration(
           color: cs.primaryContainer.withOpacity(0.6),
           borderRadius: BorderRadius.circular(14),
         ),
         child: Column(children: [
           Icon(icon, size: 22, color: cs.primary),
-          const SizedBox(height: 4),
-          Text(value, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-          Text(label, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12)),
+          SizedBox(height: 4),
+          Text(value, style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+          Text(label, textAlign: TextAlign.center, style: TextStyle(fontSize: 12)),
         ]),
       ),
     );
@@ -337,7 +338,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _donate() async {
     final ok = await launchUrl(Uri.parse('https://ehsan.sa/'), mode: LaunchMode.externalApplication);
-    if (!ok && mounted) _snack('تعذّر فتح منصة إحسان');
+    if (!ok && mounted) _snack(tr('تعذّر فتح منصة إحسان'));
   }
 
   Widget _donateCard() {
@@ -355,17 +356,17 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           child: Icon(Icons.volunteer_activism_outlined, color: cs.secondary),
         ),
-        const SizedBox(width: 14),
+        SizedBox(width: 14),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('تبرّع عبر منصة إحسان', style: tt.titleMedium),
-            const SizedBox(height: 2),
-            Text('المنصة الوطنية للعمل الخيري',
+            Text(tr('تبرّع عبر منصة إحسان'), style: tt.titleMedium),
+            SizedBox(height: 2),
+            Text(tr('المنصة الوطنية للعمل الخيري'),
                 style: TextStyle(color: cs.onSurfaceVariant, fontSize: 13)),
           ]),
         ),
-        const SizedBox(width: 8),
-        FilledButton(onPressed: _donate, child: const Text('تبرّع')),
+        SizedBox(width: 8),
+        FilledButton(onPressed: _donate, child: Text(tr('تبرّع'))),
       ]),
     );
   }
@@ -378,53 +379,53 @@ class _HomeScreenState extends State<HomeScreen> {
     return Panel(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
-          Expanded(child: Text('المهام', style: tt.titleMedium)),
+          Expanded(child: Text(tr('المهام'), style: tt.titleMedium)),
           if (_tasks.isNotEmpty)
             Padding(
-              padding: const EdgeInsetsDirectional.only(end: 8),
-              child: Text('${arNum(doneN)} من ${arNum(_tasks.length)}',
+              padding: EdgeInsetsDirectional.only(end: 8),
+              child: Text(trf('{0} من {1}', [arNum(doneN), arNum(_tasks.length)]),
                   style: TextStyle(color: cs.onSurfaceVariant)),
             ),
           if (!wide)
             IconButton.filled(
-              tooltip: 'إضافة مهمة',
+              tooltip: tr('إضافة مهمة'),
               onPressed: _openAddSheet,
-              icon: const Icon(Icons.add),
+              icon: Icon(Icons.add),
             ),
         ]),
         if (wide) ...[
-          const SizedBox(height: 12),
+          SizedBox(height: 12),
           Row(children: [
             Expanded(
               child: TextField(
                 controller: taskC,
                 maxLength: 80,
                 onSubmitted: (_) => _addTask(),
-                decoration: const InputDecoration(hintText: 'أضف مهمة', counterText: ''),
+                decoration: InputDecoration(hintText: tr('أضف مهمة'), counterText: ''),
               ),
             ),
-            const SizedBox(width: 8),
+            SizedBox(width: 8),
             IconButton.filled(
-              tooltip: 'إضافة',
+              tooltip: tr('إضافة'),
               onPressed: () => _addTask(),
-              icon: const Icon(Icons.add),
+              icon: Icon(Icons.add),
             ),
           ]),
         ],
         AnimatedSize(
-          duration: const Duration(milliseconds: 220),
+          duration: Duration(milliseconds: 220),
           curve: Curves.easeOut,
           alignment: Alignment.topCenter,
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             if (_tasks.isEmpty)
               Padding(
-                padding: const EdgeInsets.only(top: 16),
+                padding: EdgeInsets.only(top: 16),
                 child: Text(
-                  wide ? 'لا توجد مهام. أضف أول مهمة.' : 'لا توجد مهام. اضغط + لإضافة أول مهمة.',
+                  wide ? tr('لا توجد مهام. أضف أول مهمة.') : tr('لا توجد مهام. اضغط + لإضافة أول مهمة.'),
                   style: TextStyle(color: cs.onSurfaceVariant),
                 ),
               ),
-            const SizedBox(height: 4),
+            SizedBox(height: 4),
             for (final t in _tasks)
               _TaskRow(
                 key: ValueKey(t['id']),
@@ -444,7 +445,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     _tasks.removeWhere((t) => t['d'] == true);
                     _saveTasks();
                   },
-                  child: const Text('حذف المنجزة'),
+                  child: Text(tr('حذف المنجزة')),
                 ),
               ),
           ]),
@@ -461,14 +462,14 @@ class _HomeScreenState extends State<HomeScreen> {
         maxWidth: 760,
         twoColumn: true,
         children: [
-          if (!wide) const ThemeSwitchRow(),
+          if (!wide) ThemeSwitchRow(),
           _tasksCard(), // أعلى اليمين
           _wirdCard(),
         ],
         footer: [
-          const AdhkarTopics(),
+          AdhkarTopics(),
           _donateCard(),
-          const MottoCard(),
+          MottoCard(),
         ],
       ),
     );
@@ -493,7 +494,7 @@ class _TaskRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsets.only(top: 6),
+      padding: EdgeInsets.only(top: 6),
       child: Material(
         color: done ? cs.primaryContainer.withOpacity(0.45) : Colors.transparent,
         borderRadius: BorderRadius.circular(14),
@@ -501,7 +502,7 @@ class _TaskRow extends StatelessWidget {
           borderRadius: BorderRadius.circular(14),
           onTap: () => onToggle(!done),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             child: Row(children: [
               Checkbox(
                 value: done,
@@ -510,7 +511,7 @@ class _TaskRow extends StatelessWidget {
               ),
               Expanded(
                 child: AnimatedDefaultTextStyle(
-                  duration: const Duration(milliseconds: 200),
+                  duration: Duration(milliseconds: 200),
                   style: TextStyle(
                     fontFamily: 'Tajawal',
                     fontSize: 16,
@@ -521,8 +522,8 @@ class _TaskRow extends StatelessWidget {
                 ),
               ),
               IconButton(
-                tooltip: 'حذف',
-                icon: const Icon(Icons.delete_outline),
+                tooltip: tr('حذف'),
+                icon: Icon(Icons.delete_outline),
                 onPressed: onDelete,
               ),
             ]),

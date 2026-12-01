@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import 'data.dart';
 import 'responsive.dart';
+import 'i18n.dart';
 
 /// صفحة بعرض أقصى مريح. في الشاشات العريضة تُوزَّع البطاقات على عمودين
 /// (أول [span] عناصر تبقى بعرض كامل فوق الأعمدة).
@@ -86,14 +87,14 @@ class BannerBox extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: cs.tertiaryContainer,
         borderRadius: BorderRadius.circular(14),
       ),
       child: Row(children: [
         Icon(Icons.notifications_active_outlined, color: cs.onTertiaryContainer),
-        const SizedBox(width: 10),
+        SizedBox(width: 10),
         Expanded(
           child: Text(
             text,
@@ -123,10 +124,10 @@ class _PanelState extends State<Panel> {
       onEnter: (_) => setState(() => hover = true),
       onExit: (_) => setState(() => hover = false),
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
+        duration: Duration(milliseconds: 200),
         curve: Curves.easeOut,
         transform: Matrix4.translationValues(0, hover ? -2 : 0, 0),
-        padding: const EdgeInsets.all(24),
+        padding: EdgeInsets.all(24),
         decoration: BoxDecoration(
           color: cardColor(context),
           borderRadius: BorderRadius.circular(isWide(context) ? 16 : 20),
@@ -165,7 +166,7 @@ class Brand extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Semantics(
-      label: 'شعار الرفيق الصالح',
+      label: tr('شعار الرفيق الصالح'),
       image: true,
       child: ClipRRect(
         borderRadius: BorderRadius.circular(size * 0.26),
@@ -184,7 +185,7 @@ class MottoCard extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     if (!isWide(context)) {
       return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+        padding: EdgeInsets.symmetric(horizontal: 20, vertical: 14),
         decoration: BoxDecoration(
           color: cs.secondaryContainer,
           borderRadius: BorderRadius.circular(18),
@@ -192,7 +193,7 @@ class MottoCard extends StatelessWidget {
         child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
           Flexible(
             child: Text(
-              motto,
+              tr(motto),
               textAlign: TextAlign.center,
               style: GoogleFonts.amiri(
                 fontSize: 18,
@@ -206,14 +207,14 @@ class MottoCard extends StatelessWidget {
       );
     }
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+      padding: EdgeInsets.symmetric(horizontal: 24, vertical: 24),
       decoration: BoxDecoration(
         color: cs.secondaryContainer,
         borderRadius: BorderRadius.circular(16),
       ),
       child: Column(children: [
         Text(
-          motto,
+          tr(motto),
           textAlign: TextAlign.center,
           style: GoogleFonts.amiri(
             fontSize: 22,
@@ -242,7 +243,7 @@ class DotsRow extends StatelessWidget {
           Container(
             width: 9,
             height: 9,
-            margin: const EdgeInsets.only(left: 4),
+            margin: EdgeInsets.only(left: 4),
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               color: s == 'on' ? cs.primary : Colors.transparent,
@@ -279,7 +280,7 @@ class LoadingView extends StatefulWidget {
 class _LoadingViewState extends State<LoadingView> with SingleTickerProviderStateMixin {
   late final AnimationController c = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 1400),
+    duration: Duration(milliseconds: 1400),
   )..repeat(reverse: true);
 
   @override
@@ -305,21 +306,21 @@ class _LoadingViewState extends State<LoadingView> with SingleTickerProviderStat
     final visual = pulse;
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: 1),
-      duration: const Duration(milliseconds: 350),
+      duration: Duration(milliseconds: 350),
       curve: Curves.easeOut,
       builder: (_, v, child) => Opacity(opacity: v, child: child),
       child: Semantics(
-        label: widget.message ?? 'جاري التحميل',
+        label: widget.message ?? tr('جاري التحميل'),
         liveRegion: true,
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           visual,
           if (widget.message != null) ...[
-            const SizedBox(height: 16),
+            SizedBox(height: 16),
             Text(widget.message!, style: TextStyle(color: cs.onSurfaceVariant, fontSize: 15)),
           ],
           if (widget.showMotto) ...[
-            const SizedBox(height: 20),
-            Text(motto,
+            SizedBox(height: 20),
+            Text(tr(motto),
                 textAlign: TextAlign.center,
                 style: GoogleFonts.amiri(
                     fontSize: 20, fontWeight: FontWeight.bold, color: cs.primary)),
@@ -344,7 +345,7 @@ class BootSplash extends StatelessWidget {
       backgroundColor: bg,
       body: Center(
         child: Semantics(
-          label: 'جاري التحميل',
+          label: tr('جاري التحميل'),
           liveRegion: true,
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             Image.asset(
@@ -352,11 +353,11 @@ class BootSplash extends StatelessWidget {
               width: gifW,
               fit: BoxFit.contain,
               gaplessPlayback: true,
-              errorBuilder: (_, __, ___) => const LoadingView(size: 104),
+              errorBuilder: (_, __, ___) => LoadingView(size: 104),
             ),
-            const SizedBox(height: 12),
+            SizedBox(height: 12),
             Text(
-              motto,
+              tr(motto),
               textAlign: TextAlign.center,
               style: GoogleFonts.amiri(
                 fontSize: 20,
@@ -404,10 +405,10 @@ class _LiftTileState extends State<LiftTile> {
       }),
       child: AnimatedScale(
         scale: down ? 0.98 : 1,
-        duration: const Duration(milliseconds: 120),
+        duration: Duration(milliseconds: 120),
         curve: Curves.easeOut,
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
+          duration: Duration(milliseconds: 200),
           curve: Curves.easeOut,
           transform: Matrix4.translationValues(0, hover ? -4 : 0, 0),
           decoration: BoxDecoration(

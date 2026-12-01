@@ -11,13 +11,14 @@ import '../quran_source.dart';
 import '../recitation.dart';
 import '../surahs.dart';
 import '../widgets.dart';
+import '../i18n.dart';
 
 // ألوان القراءة: ورق بني فاتح هادئ وحبر بني غامق، وفي الوضع الداكن ورق داكن دافئ وحبر فاتح.
 bool _readerDark = false;
-Color get _paper => _readerDark ? const Color(0xFF1C1915) : const Color(0xFFF1E4CC);
-Color get _ink => _readerDark ? const Color(0xFFE9DFCB) : const Color(0xFF3E2C1C);
-Color get _accent => _readerDark ? const Color(0xFFCFA968) : const Color(0xFF7A5A32);
-Color get _band => _readerDark ? const Color(0xFF2B251D) : const Color(0xFFE4D2B0);
+Color get _paper => _readerDark ? Color(0xFF1C1915) : Color(0xFFF1E4CC);
+Color get _ink => _readerDark ? Color(0xFFE9DFCB) : Color(0xFF3E2C1C);
+Color get _accent => _readerDark ? Color(0xFFCFA968) : Color(0xFF7A5A32);
+Color get _band => _readerDark ? Color(0xFF2B251D) : Color(0xFFE4D2B0);
 
 const _basmala = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ';
 
@@ -108,7 +109,7 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
     final ok = await rec.playFrom(r);
     if (!ok && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text('تعذّر تشغيل التلاوة. تأكد من الاتصال بالإنترنت.'),
+        content: Text(tr('تعذّر تشغيل التلاوة. تأكد من الاتصال بالإنترنت.')),
       ));
     }
   }
@@ -150,12 +151,12 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
       final go = await showDialog<bool>(
         context: context,
         builder: (c) => AlertDialog(
-          title: Text('وضع التركيز'),
+          title: Text(tr('وضع التركيز')),
           content: Text(
-              'لكتم الإشعارات أثناء القراءة، اسمح لتطبيق الرفيق الصالح بالوصول إلى «عدم الإزعاج» من الإعدادات، ثم ارجع للتطبيق.'),
+              tr('لكتم الإشعارات أثناء القراءة، اسمح لتطبيق الرفيق الصالح بالوصول إلى «عدم الإزعاج» من الإعدادات، ثم ارجع للتطبيق.')),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(c, false), child: Text('بدون كتم')),
-            FilledButton(onPressed: () => Navigator.pop(c, true), child: Text('فتح الإعدادات')),
+            TextButton(onPressed: () => Navigator.pop(c, false), child: Text(tr('بدون كتم'))),
+            FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(tr('فتح الإعدادات'))),
           ],
         ),
       );
@@ -169,8 +170,8 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
     });
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text(ok
-          ? 'وضع التركيز مفعّل. الإشعارات مكتومة حتى تنهي وردك.'
-          : 'وضع التركيز مفعّل.'),
+          ? tr('وضع التركيز مفعّل. الإشعارات مكتومة حتى تنهي وردك.')
+          : tr('وضع التركيز مفعّل.')),
     ));
   }
 
@@ -188,11 +189,11 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
     final leave = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: Text('أنت في وضع التركيز'),
-        content: Text('هل تريد إيقاف وضع التركيز والخروج من القراءة؟'),
+        title: Text(tr('أنت في وضع التركيز')),
+        content: Text(tr('هل تريد إيقاف وضع التركيز والخروج من القراءة؟')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: Text('أكمل القراءة')),
-          FilledButton(onPressed: () => Navigator.pop(c, true), child: Text('إيقاف والخروج')),
+          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(tr('أكمل القراءة'))),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(tr('إيقاف والخروج'))),
         ],
       ),
     );
@@ -288,7 +289,7 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
     }
     flush();
 
-    final credit = local ? localQuranCredit : 'نص المصحف من alquran.cloud';
+    final credit = local ? localQuranCredit : tr('نص المصحف من alquran.cloud');
     return Center(
       child: ConstrainedBox(
         constraints: BoxConstraints(maxWidth: 760),
@@ -310,12 +311,12 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
         Center(
           child: InkWell(
             borderRadius: BorderRadius.circular(8),
-            onTap: () => openContactEmail(subject: 'خطأ في نص المصحف - صفحة $page'),
+            onTap: () => openContactEmail(subject: trf('خطأ في نص المصحف - صفحة {0}', [page])),
             child: Padding(
               padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               child: Text.rich(
                 TextSpan(children: [
-                  TextSpan(text: 'إن رأيت أي خطأ إملائي فنرجو التواصل عبر البريد: '),
+                  TextSpan(text: tr('إن رأيت أي خطأ إملائي فنرجو التواصل عبر البريد: ')),
                   TextSpan(
                     text: contactEmail,
                     style: TextStyle(decoration: TextDecoration.underline),
@@ -359,22 +360,22 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
       ),
       child: Scaffold(
         appBar: AppBar(
-          title: Text('صفحة ${arNum(page)}'),
+          title: Text(trf('صفحة {0}', [arNum(page)])),
           actions: [
             IconButton(
-              tooltip: focus ? 'إيقاف وضع التركيز' : 'وضع التركيز',
+              tooltip: focus ? tr('إيقاف وضع التركيز') : tr('وضع التركيز'),
               isSelected: focus,
               onPressed: focus ? _stopFocus : _startFocus,
               icon: Icon(Icons.do_not_disturb_off_outlined),
               selectedIcon: Icon(Icons.do_not_disturb_on, color: _accent),
             ),
             IconButton(
-              tooltip: 'تصغير الخط',
+              tooltip: tr('تصغير الخط'),
               onPressed: () => _size(-2),
               icon: Icon(Icons.text_decrease),
             ),
             IconButton(
-              tooltip: 'تكبير الخط',
+              tooltip: tr('تكبير الخط'),
               onPressed: () => _size(2),
               icon: Icon(Icons.text_increase),
             ),
@@ -403,14 +404,14 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
                           SizedBox(width: 8),
                           Expanded(
                             child: Text(
-                              muted ? 'وضع التركيز · الإشعارات مكتومة' : 'وضع التركيز',
+                              muted ? tr('وضع التركيز · الإشعارات مكتومة') : tr('وضع التركيز'),
                               style: TextStyle(color: _ink, fontWeight: FontWeight.w600),
                             ),
                           ),
                           TextButton(
                             onPressed: _stopFocus,
                             style: TextButton.styleFrom(foregroundColor: _accent),
-                            child: Text('إيقاف'),
+                            child: Text(tr('إيقاف')),
                           ),
                         ]),
                       ),
@@ -420,7 +421,7 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
                   future: future,
                   builder: (context, snap) {
                     if (snap.connectionState != ConnectionState.done) {
-                      return Center(child: LoadingView(size: 64, message: 'نحمّل الصفحة'));
+                      return Center(child: LoadingView(size: 64, message: tr('نحمّل الصفحة')));
                     }
                     if (snap.hasError || snap.data == null || snap.data!.isEmpty) {
                       return Center(
@@ -429,14 +430,14 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Text('ما قدرنا نحمّل الصفحة. تأكد من الاتصال بالإنترنت.',
+                              Text(tr('ما قدرنا نحمّل الصفحة. تأكد من الاتصال بالإنترنت.'),
                                   textAlign: TextAlign.center,
                                   style: TextStyle(color: _ink)),
                               SizedBox(height: 12),
                               FilledButton(
                                 style: FilledButton.styleFrom(backgroundColor: _accent),
                                 onPressed: () => _go(page),
-                                child: Text('إعادة المحاولة'),
+                                child: Text(tr('إعادة المحاولة')),
                               ),
                             ],
                           ),
@@ -469,7 +470,7 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
                       ? Padding(
                           padding: EdgeInsets.only(top: 4, bottom: 2),
                           child: Text(
-                            'اضغط على أي آية لسماعها بصوت ${reciterName(rec.reciter)}',
+                            trf('اضغط على أي آية لسماعها بصوت {0}', [tr(reciterName(rec.reciter))]),
                             style: TextStyle(color: _ink.withOpacity(0.6), fontSize: 12),
                           ),
                         )
@@ -482,21 +483,21 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
                             SizedBox(width: 8),
                             Expanded(
                               child: Text(
-                                '${reciterName(rec.reciter)} · الآية ${arNum(cur.n)}',
+                                trf('{0} · الآية {1}', [tr(reciterName(rec.reciter)), arNum(cur.n)]),
                                 style: TextStyle(color: _ink, fontWeight: FontWeight.w600),
                               ),
                             ),
                             ValueListenableBuilder<bool>(
                               valueListenable: rec.playing,
                               builder: (_, pl, __) => IconButton(
-                                tooltip: pl ? 'إيقاف مؤقت' : 'تشغيل',
+                                tooltip: pl ? tr('إيقاف مؤقت') : tr('تشغيل'),
                                 color: _ink,
                                 onPressed: rec.toggle,
                                 icon: Icon(pl ? Icons.pause_circle : Icons.play_circle),
                               ),
                             ),
                             IconButton(
-                              tooltip: 'إيقاف التلاوة',
+                              tooltip: tr('إيقاف التلاوة'),
                               color: _ink,
                               onPressed: rec.stop,
                               icon: Icon(Icons.stop_circle_outlined),
@@ -515,13 +516,13 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
                         style: OutlinedButton.styleFrom(
                             foregroundColor: _ink, side: BorderSide(color: _accent)),
                         onPressed: isFirst ? null : () => _go(page - 1),
-                        child: Text('السابق'),
+                        child: Text(tr('السابق')),
                       ),
                     ),
                     Padding(
                       padding: EdgeInsets.symmetric(horizontal: 12),
                       child: Text(
-                        free ? '${arNum(page)} / ٦٠٤' : '${arNum(index)} من ${arNum(total)}',
+                        free ? trf('{0} / ٦٠٤', [arNum(page)]) : trf('{0} من {1}', [arNum(index), arNum(total)]),
                         style: TextStyle(color: _ink),
                       ),
                     ),
@@ -534,12 +535,12 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
                                 if (focus) await _stopFocus();
                                 if (context.mounted) Navigator.of(context).pop();
                               },
-                              child: Text(widget.alreadyDone ? 'إغلاق' : 'أنهيت وردي'),
+                              child: Text(widget.alreadyDone ? tr('إغلاق') : tr('أنهيت وردي')),
                             )
                           : FilledButton(
                               style: FilledButton.styleFrom(backgroundColor: _accent),
                               onPressed: isLast ? null : () => _go(page + 1),
-                              child: Text('التالي'),
+                              child: Text(tr('التالي')),
                             ),
                     ),
                   ],

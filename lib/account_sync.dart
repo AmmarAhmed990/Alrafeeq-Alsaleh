@@ -8,6 +8,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'appearance.dart';
 import 'notifier.dart';
+import 'i18n.dart';
 
 /// ما يُحفظ في حساب المستخدم على Supabase (جدول profiles).
 const _syncKeys = [
@@ -64,7 +65,7 @@ class AccountSync {
       authError.value = '$e';
       accountTick.value++;
     });
-    _timer ??= Timer.periodic(const Duration(seconds: 20), (_) => push());
+    _timer ??= Timer.periodic(Duration(seconds: 20), (_) => push());
     if (signedIn) pull();
   }
 
@@ -122,8 +123,8 @@ class AccountSync {
         final merged = <String, dynamic>{...local, ...remote};
         // أيام الإنجاز: نجمع الاثنين
         final days = <String>{
-          ...((local['pw_done'] as List?) ?? const []).map((e) => '$e'),
-          ...((remote['pw_done'] as List?) ?? const []).map((e) => '$e'),
+          ...((local['pw_done'] as List?) ?? []).map((e) => '$e'),
+          ...((remote['pw_done'] as List?) ?? []).map((e) => '$e'),
         };
         if (days.isNotEmpty) merged['pw_done'] = days.toList()..sort();
         // المهام: نجمع حسب المعرّف

@@ -6,6 +6,7 @@ import '../appearance.dart';
 import '../data.dart';
 import '../responsive.dart';
 import '../widgets.dart';
+import '../i18n.dart';
 
 class LandingScreen extends StatefulWidget {
   final SharedPreferences prefs;
@@ -49,8 +50,8 @@ class _LandingScreenState extends State<LandingScreen> {
     final d = await showDatePicker(
       context: context,
       initialDate: start,
-      firstDate: now.subtract(const Duration(days: 365)),
-      lastDate: now.add(const Duration(days: 365 * 2)),
+      firstDate: now.subtract(Duration(days: 365)),
+      lastDate: now.add(Duration(days: 365 * 2)),
     );
     if (d != null) setState(() => start = d);
   }
@@ -59,11 +60,11 @@ class _LandingScreenState extends State<LandingScreen> {
     final v = int.tryParse(ppdC.text.trim());
     final me = clip(meC.text.trim(), 24);
     if (me.isEmpty) {
-      _snack('اكتب اسمك');
+      _snack(tr('اكتب اسمك'));
       return;
     }
     if (v == null || v < 1 || v > 604) {
-      _snack('اكتب عدد صفحات صحيح بين ١ و ٦٠٤');
+      _snack(tr('اكتب عدد صفحات صحيح بين ١ و ٦٠٤'));
       return;
     }
     setState(() => busy = true);
@@ -74,7 +75,7 @@ class _LandingScreenState extends State<LandingScreen> {
     try {
       await sb.from('groups').insert({
         'code': code,
-        'name': groupName.isEmpty ? 'ختمة القروب' : groupName,
+        'name': groupName.isEmpty ? tr('ختمة القروب') : groupName,
         'pages_per_day': v,
         'start_date': dateKey(start),
         'total_pages': 604,
@@ -88,14 +89,14 @@ class _LandingScreenState extends State<LandingScreen> {
       widget.onOpen(code);
     } catch (e) {
       if (mounted) setState(() => busy = false);
-      _snack('ما انشأ القروب. تأكد إنك شغّلت schema.sql في Supabase.');
+      _snack(tr('ما انشأ القروب. تأكد إنك شغّلت schema.sql في Supabase.'));
     }
   }
 
   void _join() {
     final code = parseCode(codeC.text);
     if (code == null) {
-      _snack('الرمز غير صحيح');
+      _snack(tr('الرمز غير صحيح'));
       return;
     }
     widget.onOpen(code);
@@ -109,72 +110,72 @@ class _LandingScreenState extends State<LandingScreen> {
     final days = () {
       final v = int.tryParse(ppdC.text.trim());
       if (v == null || v < 1 || v > 604) return '';
-      return 'تخلص الختمة في ${arNum((604 / v).ceil())} يوم (المصحف ٦٠٤ صفحة)';
+      return trf('تخلص الختمة في {0} يوم (المصحف ٦٠٤ صفحة)', [arNum((604 / v).ceil())]);
     }();
 
     return Scaffold(
       body: PageColumn(children: [
-        if (!isWide(context)) const ThemeSwitchRow(),
-        const SizedBox(height: 8),
+        if (!isWide(context)) ThemeSwitchRow(),
+        SizedBox(height: 8),
         Column(children: [
-          const Brand(size: 72),
-          const SizedBox(height: 12),
-          Text('الرفيق الصالح',
+          Brand(size: 72),
+          SizedBox(height: 12),
+          Text(tr('الرفيق الصالح'),
               style: tt.headlineMedium?.copyWith(fontWeight: FontWeight.bold)),
-          const SizedBox(height: 2),
-          Text('ختمة جماعية مع أصحابك', style: sub),
+          SizedBox(height: 2),
+          Text(tr('ختمة جماعية مع أصحابك'), style: sub),
         ]),
-        const MottoCard(),
+        MottoCard(),
         Panel(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('ابدأ ختمة جديدة', style: tt.titleMedium),
-              const SizedBox(height: 14),
+              Text(tr('ابدأ ختمة جديدة'), style: tt.titleMedium),
+              SizedBox(height: 14),
               TextField(
                 controller: nameC,
                 maxLength: 40,
-                decoration: const InputDecoration(
-                  labelText: 'اسم القروب',
-                  hintText: 'مثلاً: ختمة الشباب',
+                decoration: InputDecoration(
+                  labelText: tr('اسم القروب'),
+                  hintText: tr('مثلاً: ختمة الشباب'),
                   counterText: '',
                 ),
               ),
-              const SizedBox(height: 12),
+              SizedBox(height: 12),
               TextField(
                 controller: ppdC,
                 keyboardType: TextInputType.number,
                 onChanged: (_) => setState(() {}),
-                decoration: const InputDecoration(
-                  labelText: 'الصفحات في اليوم',
+                decoration: InputDecoration(
+                  labelText: tr('الصفحات في اليوم'),
                 ),
               ),
               if (days.isNotEmpty)
                 Padding(
-                  padding: const EdgeInsets.only(top: 6),
+                  padding: EdgeInsets.only(top: 6),
                   child: Text(days, style: sub),
                 ),
-              const SizedBox(height: 12),
+              SizedBox(height: 12),
               OutlinedButton.icon(
                 onPressed: _pickDate,
-                icon: const Icon(Icons.event),
-                label: Text('تاريخ البداية: ${longDate(dateKey(start))}'),
-                style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+                icon: Icon(Icons.event),
+                label: Text(trf('تاريخ البداية: {0}', [longDate(dateKey(start))])),
+                style: OutlinedButton.styleFrom(minimumSize: Size.fromHeight(52)),
               ),
-              const SizedBox(height: 12),
+              SizedBox(height: 12),
               TextField(
                 controller: meC,
                 maxLength: 24,
-                decoration: const InputDecoration(
-                  labelText: 'اسمك في القروب',
+                decoration: InputDecoration(
+                  labelText: tr('اسمك في القروب'),
                   counterText: '',
                 ),
               ),
-              const SizedBox(height: 16),
+              SizedBox(height: 16),
               FilledButton(
                 onPressed: busy ? null : _create,
-                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
-                child: const Text('ابدأ الختمة'),
+                style: FilledButton.styleFrom(minimumSize: Size.fromHeight(52)),
+                child: Text(tr('ابدأ الختمة')),
               ),
             ],
           ),
@@ -183,21 +184,21 @@ class _LandingScreenState extends State<LandingScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('عندك رمز أو رابط قروب؟', style: tt.titleMedium),
-              const SizedBox(height: 14),
+              Text(tr('عندك رمز أو رابط قروب؟'), style: tt.titleMedium),
+              SizedBox(height: 14),
               TextField(
                 controller: codeC,
                 textDirection: TextDirection.ltr,
                 autocorrect: false,
-                decoration: const InputDecoration(
-                  labelText: 'الصق الرابط أو الرمز',
+                decoration: InputDecoration(
+                  labelText: tr('الصق الرابط أو الرمز'),
                 ),
               ),
-              const SizedBox(height: 12),
+              SizedBox(height: 12),
               OutlinedButton(
                 onPressed: _join,
-                style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
-                child: const Text('افتح القروب'),
+                style: OutlinedButton.styleFrom(minimumSize: Size.fromHeight(52)),
+                child: Text(tr('افتح القروب')),
               ),
             ],
           ),

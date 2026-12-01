@@ -11,6 +11,7 @@ import '../notifier.dart';
 import '../responsive.dart';
 import '../widgets.dart';
 import 'reader_screen.dart';
+import '../i18n.dart';
 
 /// حسابي: تسجيل الدخول بـ Google لحفظ التقدم، ثم الإعدادات الشخصية.
 class AccountScreen extends StatefulWidget {
@@ -48,7 +49,7 @@ class _AccountScreenState extends State<AccountScreen> {
     try {
       await AccountSync.google();
     } catch (e) {
-      _snack('تعذّر بدء تسجيل الدخول بـ Google. تأكد من تفعيله في Supabase.');
+      _snack(tr('تعذّر بدء تسجيل الدخول بـ Google. تأكد من تفعيله في Supabase.'));
     }
   }
 
@@ -56,11 +57,11 @@ class _AccountScreenState extends State<AccountScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: const Text('تسجيل الخروج'),
-        content: const Text('تقدمك محفوظ في حسابك، وسيُمسح من هذا الجهاز حتى تسجّل الدخول مرة أخرى.'),
+        title: Text(tr('تسجيل الخروج')),
+        content: Text(tr('تقدمك محفوظ في حسابك، وسيُمسح من هذا الجهاز حتى تسجّل الدخول مرة أخرى.')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('إلغاء')),
-          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('تسجيل الخروج')),
+          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(tr('إلغاء'))),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(tr('تسجيل الخروج'))),
         ],
       ),
     );
@@ -71,15 +72,15 @@ class _AccountScreenState extends State<AccountScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: const Text('حذف حسابي وبياناتي'),
-        content: const Text(
-            'سيُحذف حسابك نهائياً مع وردك ومهامك وإعداداتك، وعضويتك وإنجازك في المجموعات، والمجموعات التي أنشأتها. لا يمكن التراجع عن هذا.'),
+        title: Text(tr('حذف حسابي وبياناتي')),
+        content: Text(
+            tr('سيُحذف حسابك نهائياً مع وردك ومهامك وإعداداتك، وعضويتك وإنجازك في المجموعات، والمجموعات التي أنشأتها. لا يمكن التراجع عن هذا.')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('إلغاء')),
+          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(tr('إلغاء'))),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: Theme.of(c).colorScheme.error),
             onPressed: () => Navigator.pop(c, true),
-            child: const Text('حذف نهائي'),
+            child: Text(tr('حذف نهائي')),
           ),
         ],
       ),
@@ -87,16 +88,16 @@ class _AccountScreenState extends State<AccountScreen> {
     if (ok != true) return;
     try {
       await AccountSync.deleteAccount();
-      _snack('تم حذف حسابك وبياناتك.');
+      _snack(tr('تم حذف حسابك وبياناتك.'));
     } catch (_) {
-      _snack('تعذّر حذف الحساب. تأكد من الاتصال وحاول مرة أخرى.');
+      _snack(tr('تعذّر حذف الحساب. تأكد من الاتصال وحاول مرة أخرى.'));
     }
   }
 
   Widget _contactCard() {
     final cs = Theme.of(context).colorScheme;
     return LiftTile(
-      onTap: () => openContactEmail(subject: 'تطبيق الرفيق الصالح'),
+      onTap: () => openContactEmail(subject: tr('تطبيق الرفيق الصالح')),
       child: Row(children: [
         Container(
           width: 44,
@@ -104,11 +105,11 @@ class _AccountScreenState extends State<AccountScreen> {
           decoration: BoxDecoration(color: cs.primaryContainer, borderRadius: BorderRadius.circular(12)),
           child: Icon(Icons.mail_outline, color: cs.primary),
         ),
-        const SizedBox(width: 14),
+        SizedBox(width: 14),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('تواصل معنا', style: Theme.of(context).textTheme.titleMedium),
-            const SizedBox(height: 2),
+            Text(tr('تواصل معنا'), style: Theme.of(context).textTheme.titleMedium),
+            SizedBox(height: 2),
             Text(contactEmail,
                 textDirection: TextDirection.ltr,
                 style: TextStyle(color: cs.onSurfaceVariant)),
@@ -127,13 +128,13 @@ class _AccountScreenState extends State<AccountScreen> {
         );
     return Column(children: [
       Wrap(alignment: WrapAlignment.center, spacing: 8, children: [
-        TextButton(onPressed: () => open('privacy.html'), child: const Text('سياسة الخصوصية')),
-        TextButton(onPressed: () => open('terms.html'), child: const Text('شروط الاستخدام')),
+        TextButton(onPressed: () => open('privacy.html'), child: Text(tr('سياسة الخصوصية'))),
+        TextButton(onPressed: () => open('terms.html'), child: Text(tr('شروط الاستخدام'))),
       ]),
       TextButton(
         onPressed: _deleteAccount,
         style: TextButton.styleFrom(foregroundColor: cs.error),
-        child: const Text('حذف حسابي وبياناتي'),
+        child: Text(tr('حذف حسابي وبياناتي')),
       ),
     ]);
   }
@@ -151,40 +152,40 @@ class _AccountScreenState extends State<AccountScreen> {
                 backgroundColor: cs.primaryContainer,
                 child: Icon(Icons.verified_user, color: cs.primary),
               ),
-              const SizedBox(width: 14),
+              SizedBox(width: 14),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('تقدمك محفوظ في حسابك', style: tt.titleMedium),
-                  const SizedBox(height: 2),
+                  Text(tr('تقدمك محفوظ في حسابك'), style: tt.titleMedium),
+                  SizedBox(height: 2),
                   Text(AccountSync.identityLabel,
                       textDirection: TextDirection.ltr,
                       style: TextStyle(color: cs.onSurfaceVariant)),
                 ]),
               ),
-              TextButton(onPressed: _signOut, child: const Text('خروج')),
+              TextButton(onPressed: _signOut, child: Text(tr('خروج'))),
             ]),
           );
         }
         return Panel(
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text('احفظ تقدمك', style: tt.titleMedium),
-            const SizedBox(height: 4),
-            Text('سجّل دخولك ليُحفظ وردك ومهامك وإعداداتك، وتستعيدها على أي جهاز.',
+            Text(tr('احفظ تقدمك'), style: tt.titleMedium),
+            SizedBox(height: 4),
+            Text(tr('سجّل دخولك ليُحفظ وردك ومهامك وإعداداتك، وتستعيدها على أي جهاز.'),
                 style: TextStyle(color: cs.onSurfaceVariant)),
-            const SizedBox(height: 16),
+            SizedBox(height: 16),
             OutlinedButton.icon(
               onPressed: _google,
-              icon: const Icon(Icons.account_circle_outlined),
-              label: const Text('المتابعة بحساب Google'),
-              style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+              icon: Icon(Icons.account_circle_outlined),
+              label: Text(tr('المتابعة بحساب Google')),
+              style: OutlinedButton.styleFrom(minimumSize: Size.fromHeight(52)),
             ),
             ValueListenableBuilder<String?>(
               valueListenable: AccountSync.authError,
               builder: (_, e, __) => e == null
-                  ? const SizedBox.shrink()
+                  ? SizedBox.shrink()
                   : Padding(
-                      padding: const EdgeInsets.only(top: 10),
-                      child: Text('لم يكتمل تسجيل الدخول. حاول مرة أخرى.',
+                      padding: EdgeInsets.only(top: 10),
+                      child: Text(tr('لم يكتمل تسجيل الدخول. حاول مرة أخرى.'),
                           style: TextStyle(color: cs.error)),
                     ),
             ),
@@ -251,8 +252,8 @@ class _AccountScreenState extends State<AccountScreen> {
           alignment: AlignmentDirectional.centerStart,
           child: OutlinedButton.icon(
             onPressed: () => _pickTime(hKey, mKey, dh),
-            icon: const Icon(Icons.schedule),
-            label: Text('الوقت: ${fmtTime(context, h, m)}'),
+            icon: Icon(Icons.schedule),
+            label: Text(trf('الوقت: {0}', [fmtTime(context, h, m)])),
           ),
         ),
     ]);
@@ -264,19 +265,19 @@ class _AccountScreenState extends State<AccountScreen> {
     final v = ppd;
     Widget body;
     if (v == null) {
-      body = const Text('اختر كم صفحة تقرأ كل يوم، ويحسب لك التطبيق ورد اليوم.');
+      body = Text(tr('اختر كم صفحة تقرأ كل يوم، ويحسب لك التطبيق ورد اليوم.'));
     } else {
       final pl = planFor(
           {'startDate': p.getString('pw_start') ?? todayKey, 'pagesPerDay': v, 'totalPages': 604},
           todayKey);
       if (pl == null || pl.state == PlanState.finished) {
-        body = const Text('أكملت ختمتك الشخصية. تقبل الله منك. ابدأ من جديد بإعادة اختيار العدد.');
+        body = Text(tr('أكملت ختمتك الشخصية. تقبل الله منك. ابدأ من جديد بإعادة اختيار العدد.'));
       } else {
         body = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text('ورد اليوم: صفحة ${arNum(pl.from)} إلى ${arNum(pl.to)}',
+          Text(trf('ورد اليوم: صفحة {0} إلى {1}', [arNum(pl.from), arNum(pl.to)]),
               style: TextStyle(color: cs.primary, fontWeight: FontWeight.bold, fontSize: 16)),
-          Text('اليوم ${arNum(pl.idx + 1)} من ${arNum(pl.days)}'),
-          const SizedBox(height: 10),
+          Text(trf('اليوم {0} من {1}', [arNum(pl.idx + 1), arNum(pl.days)])),
+          SizedBox(height: 10),
           FilledButton.icon(
             onPressed: () => Navigator.of(context).push(MaterialPageRoute(
               builder: (_) => ReaderScreen(
@@ -288,30 +289,30 @@ class _AccountScreenState extends State<AccountScreen> {
               ),
             )),
             icon: Icon(doneToday ? Icons.check_circle : Icons.menu_book),
-            label: Text(doneToday ? 'أنهيت وردك اليوم' : 'اقرأ وردك'),
+            label: Text(doneToday ? tr('أنهيت وردك اليوم') : tr('اقرأ وردك')),
           ),
         ]);
       }
     }
     return Panel(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text('وردي الشخصي', style: tt.titleMedium),
-        const SizedBox(height: 10),
+        Text(tr('وردي الشخصي'), style: tt.titleMedium),
+        SizedBox(height: 10),
         body,
-        const SizedBox(height: 10),
+        SizedBox(height: 10),
         Row(children: [
-          const Text('الصفحات في اليوم: '),
+          Text(tr('الصفحات في اليوم: ')),
           DropdownButton<int>(
             value: v != null && [1, 2, 3, 4, 5, 6, 8, 10, 15, 20].contains(v) ? v : null,
-            hint: Text(v == null ? 'اختر' : arNum(v)),
+            hint: Text(v == null ? tr('اختر') : arNum(v)),
             items: [for (final n in [1, 2, 3, 4, 5, 6, 8, 10, 15, 20]) DropdownMenuItem(value: n, child: Text(arNum(n)))],
             onChanged: (n) async {
               await p.setString('pw_start', todayKey);
               await _setPpd(n);
             },
           ),
-          const Spacer(),
-          if (v != null) TextButton(onPressed: () => _setPpd(null), child: const Text('إيقاف')),
+          Spacer(),
+          if (v != null) TextButton(onPressed: () => _setPpd(null), child: Text(tr('إيقاف'))),
         ]),
       ]),
     );
@@ -321,23 +322,23 @@ class _AccountScreenState extends State<AccountScreen> {
     final tt = Theme.of(context).textTheme;
     return Panel(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text('التذكيرات', style: tt.titleMedium),
-        const SizedBox(height: 4),
-        _timeRow('تذكير بالورد اليومي', NKey.wirdOn, NKey.wirdH, NKey.wirdM, 20),
-        _timeRow('تذكير بسورة الملك', NKey.mulkOn, NKey.mulkH, NKey.mulkM, 21),
+        Text(tr('التذكيرات'), style: tt.titleMedium),
+        SizedBox(height: 4),
+        _timeRow(tr('تذكير بالورد اليومي'), NKey.wirdOn, NKey.wirdH, NKey.wirdM, 20),
+        _timeRow(tr('تذكير بسورة الملك'), NKey.mulkOn, NKey.mulkH, NKey.mulkM, 21),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
-          title: const Text('أذكار الصباح (٧ صباحاً)'),
+          title: Text(tr('أذكار الصباح (٧ صباحاً)')),
           value: p.getBool(NKey.amOn) ?? true,
           onChanged: (v) => _toggleNotif(NKey.amOn, v),
         ),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
-          title: const Text('أذكار المساء (٧ مساءً)'),
+          title: Text(tr('أذكار المساء (٧ مساءً)')),
           value: p.getBool(NKey.pmOn) ?? true,
           onChanged: (v) => _toggleNotif(NKey.pmOn, v),
         ),
-        Text('قد يتأخر التنبيه دقائق حسب توفير البطارية في جوالك.',
+        Text(tr('قد يتأخر التنبيه دقائق حسب توفير البطارية في جوالك.'),
             style: Theme.of(context).textTheme.bodySmall),
       ]),
     );
@@ -357,14 +358,14 @@ class _AccountScreenState extends State<AccountScreen> {
     final last = widget.prefs.getInt('lastpage');
     return Scaffold(
       appBar: isWide(context) ? null : AppBar(
-              title: const Text('حسابي'),
-              actions: const [ThemeSwitch(), SizedBox(width: 12)],
+              title: Text(tr('حسابي')),
+              actions: [LangSwitch(), SizedBox(width: 8), ThemeSwitch(), SizedBox(width: 12)],
             ),
       body: PageColumn(twoColumn: true, span: 1, children: [
         _authCard(),
         Panel(
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text('حجم خط القرآن', style: tt.titleMedium),
+            Text(tr('حجم خط القرآن'), style: tt.titleMedium),
             Slider(
               min: 18,
               max: 40,
@@ -387,20 +388,20 @@ class _AccountScreenState extends State<AccountScreen> {
         if (last != null)
           Panel(
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Text('آخر قراءة', style: tt.titleMedium),
-              const SizedBox(height: 8),
-              Text('صفحة ${arNum(last)}'),
-              const SizedBox(height: 12),
+              Text(tr('آخر قراءة'), style: tt.titleMedium),
+              SizedBox(height: 8),
+              Text(trf('صفحة {0}', [arNum(last)])),
+              SizedBox(height: 12),
               FilledButton(
                 onPressed: () => Navigator.of(context).push(MaterialPageRoute(
                   builder: (_) => ReaderScreen(initialPage: last, prefs: widget.prefs),
                 )),
-                child: const Text('أكمل القراءة'),
+                child: Text(tr('أكمل القراءة')),
               ),
             ]),
           ),
         _contactCard(),
-        const MottoCard(),
+        MottoCard(),
         _legal(),
       ]),
     );

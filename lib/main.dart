@@ -10,35 +10,37 @@ import 'data.dart';
 import 'notifier.dart';
 import 'widgets.dart';
 import 'screens/home_shell.dart';
+import 'i18n.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Supabase.initialize(url: supabaseUrl, anonKey: supabaseKey);
   await loadThemeMode();
-  runApp(const App());
+  await loadLang();
+  runApp(App());
 }
 
 ThemeData _theme(Brightness b) {
   final light = b == Brightness.light;
-  var cs = ColorScheme.fromSeed(seedColor: const Color(0xFF2D6A4F), brightness: b);
+  var cs = ColorScheme.fromSeed(seedColor: Color(0xFF2D6A4F), brightness: b);
   if (light) {
     cs = cs.copyWith(
-      primary: const Color(0xFF2D6A4F),
+      primary: Color(0xFF2D6A4F),
       onPrimary: Colors.white,
-      primaryContainer: const Color(0xFFE4EFE8),
-      onPrimaryContainer: const Color(0xFF1B4332),
-      secondary: const Color(0xFFA9842F),
-      secondaryContainer: const Color(0xFFF4ECD8),
-      onSecondaryContainer: const Color(0xFF4A3B12),
-      surface: const Color(0xFFFAF9F6),
-      outlineVariant: const Color(0xFFE8E4DA),
+      primaryContainer: Color(0xFFE4EFE8),
+      onPrimaryContainer: Color(0xFF1B4332),
+      secondary: Color(0xFFA9842F),
+      secondaryContainer: Color(0xFFF4ECD8),
+      onSecondaryContainer: Color(0xFF4A3B12),
+      surface: Color(0xFFFAF9F6),
+      outlineVariant: Color(0xFFE8E4DA),
     );
   }
   final base = ThemeData(
     useMaterial3: true,
     colorScheme: cs,
     fontFamily: 'Tajawal',
-    scaffoldBackgroundColor: light ? const Color(0xFFFAF9F6) : null,
+    scaffoldBackgroundColor: light ? Color(0xFFFAF9F6) : null,
   );
   final tt = base.textTheme;
   return base.copyWith(
@@ -62,7 +64,7 @@ ThemeData _theme(Brightness b) {
       backgroundColor: light ? Colors.white : null,
       surfaceTintColor: Colors.transparent,
       indicatorColor: cs.primaryContainer,
-      indicatorShape: const StadiumBorder(),
+      indicatorShape: StadiumBorder(),
       iconTheme: WidgetStateProperty.resolveWith((st) => IconThemeData(
             color: st.contains(WidgetState.selected) ? cs.primary : cs.onSurfaceVariant,
           )),
@@ -74,8 +76,8 @@ ThemeData _theme(Brightness b) {
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: light ? const Color(0xFFF3F1EA) : cs.surfaceContainerHighest,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      fillColor: light ? Color(0xFFF3F1EA) : cs.surfaceContainerHighest,
+      contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
         borderSide: BorderSide.none,
@@ -91,23 +93,23 @@ ThemeData _theme(Brightness b) {
     ),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
-      backgroundColor: const Color(0xFF1B4332),
-      contentTextStyle: const TextStyle(fontFamily: 'Tajawal', color: Colors.white, fontSize: 15),
-      actionTextColor: const Color(0xFFE8D9A8),
+      backgroundColor: Color(0xFF1B4332),
+      contentTextStyle: TextStyle(fontFamily: 'Tajawal', color: Colors.white, fontSize: 15),
+      actionTextColor: Color(0xFFE8D9A8),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        textStyle: const TextStyle(fontFamily: 'Tajawal', fontWeight: FontWeight.w700, fontSize: 15),
+        textStyle: TextStyle(fontFamily: 'Tajawal', fontWeight: FontWeight.w700, fontSize: 15),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        animationDuration: const Duration(milliseconds: 200),
+        animationDuration: Duration(milliseconds: 200),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
-        textStyle: const TextStyle(fontFamily: 'Tajawal', fontWeight: FontWeight.w700, fontSize: 15),
+        textStyle: TextStyle(fontFamily: 'Tajawal', fontWeight: FontWeight.w700, fontSize: 15),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        animationDuration: const Duration(milliseconds: 200),
+        animationDuration: Duration(milliseconds: 200),
       ),
     ),
   );
@@ -118,18 +120,21 @@ class App extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder<ThemeMode>(
+    return ValueListenableBuilder<String>(
+      valueListenable: appLang,
+      builder: (_, lang, __) => ValueListenableBuilder<ThemeMode>(
       valueListenable: appThemeMode,
       builder: (_, mode, __) => MaterialApp(
-      title: 'الرفيق الصالح',
+      title: tr('الرفيق الصالح'),
       debugShowCheckedModeBanner: false,
-      locale: const Locale('ar'),
-      supportedLocales: const [Locale('ar')],
+      locale: Locale(lang),
+      supportedLocales: [Locale('ar'), Locale('en')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       theme: _theme(Brightness.light),
       darkTheme: _theme(Brightness.dark),
       themeMode: mode,
-      home: const Root(),
+      home: Root(),
+    ),
     ),
     );
   }
@@ -155,7 +160,7 @@ class _RootState extends State<Root> {
   }
 
   Future<void> _boot() async {
-    final minShow = Future.delayed(const Duration(milliseconds: 1600));
+    final minShow = Future.delayed(Duration(milliseconds: 1600));
     final p = await SharedPreferences.getInstance();
     await Notifier.apply(p);
     if (!(p.getBool('n_asked') ?? false)) {
@@ -187,14 +192,14 @@ class _RootState extends State<Root> {
   Widget build(BuildContext context) {
     // تلاشي ناعم من شاشة التحميل إلى التطبيق.
     return AnimatedSwitcher(
-      duration: const Duration(milliseconds: 450),
+      duration: Duration(milliseconds: 450),
       switchInCurve: Curves.easeOut,
       switchOutCurve: Curves.easeIn,
       child: !ready
-          ? const BootSplash(key: ValueKey('boot'))
+          ? BootSplash(key: ValueKey('boot'))
           // لو فشل الدخول نفتح بدون مجموعة.
           : HomeShell(
-              key: const ValueKey('app'),
+              key: ValueKey('app-${appLang.value}'),
               prefs: prefs!,
               initialCode: signedIn ? start : null,
             ),

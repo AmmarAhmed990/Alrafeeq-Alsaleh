@@ -6,6 +6,7 @@ import '../data.dart';
 import '../responsive.dart';
 import '../surahs.dart';
 import 'reader_screen.dart';
+import '../i18n.dart';
 
 class SurahsScreen extends StatefulWidget {
   final SharedPreferences prefs;
@@ -29,8 +30,8 @@ class _SurahsScreenState extends State<SurahsScreen> {
       TextField(
         onChanged: (v) => setState(() => q = v),
         decoration: InputDecoration(
-          prefixIcon: const Icon(Icons.search),
-          hintText: 'ابحث عن سورة',
+          prefixIcon: Icon(Icons.search),
+          hintText: tr('ابحث عن سورة'),
           filled: true,
           fillColor: cardColor(context),
           border: OutlineInputBorder(
@@ -40,12 +41,12 @@ class _SurahsScreenState extends State<SurahsScreen> {
         ),
       ),
       if (last != null && q.isEmpty) ...[
-        const SizedBox(height: 12),
+        SizedBox(height: 12),
         FilledButton.tonalIcon(
           onPressed: () => _open(last),
-          icon: const Icon(Icons.bookmark),
-          label: Text('أكمل من حيث وقفت (صفحة ${arNum(last)})'),
-          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+          icon: Icon(Icons.bookmark),
+          label: Text(trf('أكمل من حيث وقفت (صفحة {0})', [arNum(last)])),
+          style: FilledButton.styleFrom(minimumSize: Size.fromHeight(52)),
         ),
       ],
     ]);
@@ -63,13 +64,13 @@ class _SurahsScreenState extends State<SurahsScreen> {
 
     return Scaffold(
       appBar: wide ? null : AppBar(
-              title: const Text('سور القرآن'),
-              actions: const [ThemeSwitch(), SizedBox(width: 12)],
+              title: Text(tr('سور القرآن')),
+              actions: [LangSwitch(), SizedBox(width: 8), ThemeSwitch(), SizedBox(width: 12)],
             ),
       body: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: kContentMax),
+          constraints: BoxConstraints(maxWidth: kContentMax),
           child: CustomScrollView(
             slivers: [
               SliverPadding(
@@ -77,15 +78,15 @@ class _SurahsScreenState extends State<SurahsScreen> {
                 sliver: SliverToBoxAdapter(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                     if (wide) ...[
-                      Text('سور القرآن',
+                      Text(tr('سور القرآن'),
                           style: Theme.of(context)
                               .textTheme
                               .headlineSmall
                               ?.copyWith(fontWeight: FontWeight.bold)),
-                      const SizedBox(height: 16),
+                      SizedBox(height: 16),
                     ],
                     ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 560),
+                      constraints: BoxConstraints(maxWidth: 560),
                       child: _tools(context, last),
                     ),
                   ]),
@@ -138,7 +139,7 @@ class _SurahCardState extends State<_SurahCard> {
       onExit: (_) => setState(() => hover = false),
       cursor: SystemMouseCursors.click,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
+        duration: Duration(milliseconds: 180),
         curve: Curves.easeOut,
         transform: Matrix4.translationValues(0, hover ? -2 : 0, 0),
         decoration: BoxDecoration(
@@ -153,7 +154,7 @@ class _SurahCardState extends State<_SurahCard> {
             borderRadius: BorderRadius.circular(16),
             onTap: widget.onTap,
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              padding: EdgeInsets.symmetric(horizontal: 16),
               child: Row(children: [
                 Container(
                   width: 40,
@@ -172,15 +173,15 @@ class _SurahCardState extends State<_SurahCard> {
                     ),
                   ),
                 ),
-                const SizedBox(width: 14),
+                SizedBox(width: 14),
                 Expanded(
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('سورة ${surahNames[i]}',
-                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-                      Text('صفحة ${arNum(surahStartPage[i])}',
+                      Text(trf('سورة {0}', [surahName(i, surahNames[i])]),
+                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                      Text(trf('صفحة {0}', [arNum(surahStartPage[i])]),
                           style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant)),
                     ],
                   ),

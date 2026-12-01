@@ -3,6 +3,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
+import 'i18n.dart';
 
 /// أرقام التنبيهات.
 class NId {
@@ -33,7 +34,7 @@ class Notifier {
         }
       }
       tz.setLocalLocation(loc);
-      await _plugin.initialize(const InitializationSettings(
+      await _plugin.initialize(InitializationSettings(
         android: AndroidInitializationSettings('@mipmap/ic_launcher'),
       ));
       _ready = true;
@@ -56,7 +57,7 @@ class Notifier {
   static tz.TZDateTime _next(int h, int m) {
     final now = tz.TZDateTime.now(tz.local);
     var d = tz.TZDateTime(tz.local, now.year, now.month, now.day, h, m);
-    if (!d.isAfter(now)) d = d.add(const Duration(days: 1));
+    if (!d.isAfter(now)) d = d.add(Duration(days: 1));
     return d;
   }
 
@@ -66,11 +67,11 @@ class Notifier {
       title,
       body,
       _next(h, m),
-      const NotificationDetails(
+      NotificationDetails(
         android: AndroidNotificationDetails(
           'reminders',
-          'التذكيرات',
-          channelDescription: 'تذكير الورد والأذكار وسورة الملك',
+          tr('التذكيرات'),
+          channelDescription: tr('تذكير الورد والأذكار وسورة الملك'),
           importance: Importance.high,
           priority: Priority.high,
         ),
@@ -87,18 +88,18 @@ class Notifier {
     try {
       await _plugin.cancelAll();
       if (p.getBool(NKey.wirdOn) ?? false) {
-        await _daily(NId.wird, 'وردك اليومي', 'حان وقت وردك. أحب الأعمال إلى الله أدومها وإن قلّ.',
+        await _daily(NId.wird, tr('وردك اليومي'), tr('حان وقت وردك. أحب الأعمال إلى الله أدومها وإن قلّ.'),
             p.getInt(NKey.wirdH) ?? 20, p.getInt(NKey.wirdM) ?? 0);
       }
       if (p.getBool(NKey.mulkOn) ?? false) {
-        await _daily(NId.mulk, 'سورة الملك', 'لا تنسَ قراءة سورة الملك.',
+        await _daily(NId.mulk, tr('سورة الملك'), tr('لا تنسَ قراءة سورة الملك.'),
             p.getInt(NKey.mulkH) ?? 21, p.getInt(NKey.mulkM) ?? 0);
       }
       if (p.getBool(NKey.amOn) ?? true) {
-        await _daily(NId.morning, 'أذكار الصباح', 'حان وقت أذكار الصباح.', 7, 0);
+        await _daily(NId.morning, tr('أذكار الصباح'), tr('حان وقت أذكار الصباح.'), 7, 0);
       }
       if (p.getBool(NKey.pmOn) ?? true) {
-        await _daily(NId.evening, 'أذكار المساء', 'حان وقت أذكار المساء.', 19, 0);
+        await _daily(NId.evening, tr('أذكار المساء'), tr('حان وقت أذكار المساء.'), 19, 0);
       }
     } catch (_) {}
   }

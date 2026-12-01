@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'notifier.dart';
+import 'i18n.dart';
+
 /// الوضع الفاتح أو الداكن. الافتراضي فاتح، واختيار المستخدم يُحفظ على الجهاز.
 final ValueNotifier<ThemeMode> appThemeMode = ValueNotifier(ThemeMode.light);
 
@@ -40,7 +43,7 @@ class ThemeSwitch extends StatelessWidget {
               borderRadius: BorderRadius.circular(20),
               onTap: () => setThemeMode(isDark ? ThemeMode.dark : ThemeMode.light),
               child: AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
+                duration: Duration(milliseconds: 200),
                 curve: Curves.easeOut,
                 width: 40,
                 height: 36,
@@ -58,14 +61,14 @@ class ThemeSwitch extends StatelessWidget {
         }
 
         return Container(
-          padding: const EdgeInsets.all(3),
+          padding: EdgeInsets.all(3),
           decoration: BoxDecoration(
             color: cs.surfaceContainerHighest.withOpacity(0.7),
             borderRadius: BorderRadius.circular(23),
           ),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
-            opt(false, Icons.light_mode_outlined, 'الوضع الفاتح'),
-            opt(true, Icons.dark_mode_outlined, 'الوضع الداكن'),
+            opt(false, Icons.light_mode_outlined, tr('الوضع الفاتح')),
+            opt(true, Icons.dark_mode_outlined, tr('الوضع الداكن')),
           ]),
         );
       },
@@ -79,5 +82,78 @@ class ThemeSwitchRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      const Align(alignment: AlignmentDirectional.centerEnd, child: ThemeSwitch());
+      Align(
+        alignment: AlignmentDirectional.centerEnd,
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          LangSwitch(),
+          SizedBox(width: 8),
+          ThemeSwitch(),
+        ]),
+      );
+}
+
+/// مفتاح اللغة بخيارين: العربية والإنجليزية.
+class LangSwitch extends StatelessWidget {
+  const LangSwitch({super.key});
+
+  Future<void> _set(String l) async {
+    await setLang(l);
+    try {
+      final p = await SharedPreferences.getInstance();
+      await Notifier.apply(p); // نصوص التذكيرات باللغة الجديدة
+    } catch (_) {}
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return ValueListenableBuilder<String>(
+      valueListenable: appLang,
+      builder: (_, lang, __) {
+        Widget opt(String code, String label, String semantic) {
+          final sel = lang == code;
+          return Semantics(
+            button: true,
+            selected: sel,
+            label: semantic,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(20),
+              onTap: () => _set(code),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                curve: Curves.easeOut,
+                width: 40,
+                height: 36,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: sel ? cs.primary : Colors.transparent,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: sel ? cs.onPrimary : cs.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            ),
+          );
+        }
+
+        return Container(
+          padding: const EdgeInsets.all(3),
+          decoration: BoxDecoration(
+            color: cs.surfaceContainerHighest.withOpacity(0.7),
+            borderRadius: BorderRadius.circular(23),
+          ),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            opt('ar', 'ع', 'العربية'),
+            opt('en', 'EN', 'English'),
+          ]),
+        );
+      },
+    );
+  }
 }

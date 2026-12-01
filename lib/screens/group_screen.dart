@@ -12,6 +12,7 @@ import '../data.dart';
 import '../responsive.dart';
 import '../widgets.dart';
 import 'reader_screen.dart';
+import '../i18n.dart';
 
 typedef Json = Map<String, dynamic>;
 
@@ -85,8 +86,8 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
 
     _load();
     // احتياط: تحديث دوري إذا انقطع البث المباشر
-    pollTimer = Timer.periodic(const Duration(seconds: 20), (_) => _load());
-    dayTimer = Timer.periodic(const Duration(seconds: 30), (_) => _checkDay());
+    pollTimer = Timer.periodic(Duration(seconds: 20), (_) => _load());
+    dayTimer = Timer.periodic(Duration(seconds: 30), (_) => _checkDay());
   }
 
   @override
@@ -121,7 +122,7 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
 
   void _scheduleLoad() {
     debounce?.cancel();
-    debounce = Timer(const Duration(milliseconds: 250), _load);
+    debounce = Timer(Duration(milliseconds: 250), _load);
   }
 
   // ---------- تحميل البيانات ----------
@@ -220,7 +221,7 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
     } catch (e) {
       if (mounted) {
         setState(() {
-          err = 'تعذر تحميل البيانات. تأكد من الاتصال بالإنترنت.';
+          err = tr('تعذر تحميل البيانات. تأكد من الاتصال بالإنترنت.');
           loaded = true;
         });
       }
@@ -257,9 +258,9 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
 
   String nameOf(String id) {
     for (final m in members) {
-      if (m['id'] == id) return (m['name'] as String?) ?? 'أحد الأعضاء';
+      if (m['id'] == id) return (m['name'] as String?) ?? tr('أحد الأعضاء');
     }
-    return 'أحد الأعضاء';
+    return tr('أحد الأعضاء');
   }
 
   int completedDays(Json m, Plan p) {
@@ -289,7 +290,7 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
     if (joining || group == null && allowed == null || !loaded || me != null) return;
     if (allowed == null && !isOwner) return;
     joining = true;
-    final name = (allowed?['name'] as String?) ?? widget.prefs.getString('name') ?? 'المضيف';
+    final name = (allowed?['name'] as String?) ?? widget.prefs.getString('name') ?? tr('المضيف');
     sb.from('members').insert({
       'group_code': widget.code,
       'user_id': uid,
@@ -323,7 +324,7 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
           onConflict: 'group_code,user_id,day',
           ignoreDuplicates: true,
         );
-        _snack('تقبل الله، تم تسجيل وردك');
+        _snack(tr('تقبل الله، تم تسجيل وردك'));
       } else {
         await sb
             .from('completions')
@@ -333,7 +334,7 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
             .eq('day', today);
       }
     } catch (_) {
-      _snack('ما انحفظ. جرّب مرة ثانية.');
+      _snack(tr('ما انحفظ. جرّب مرة ثانية.'));
     }
     _load();
   }
@@ -345,17 +346,17 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
         onConflict: 'group_code,from_id,to_id,day',
         ignoreDuplicates: true,
       );
-      _snack('أرسلت تذكير ل${m['name'] ?? 'العضو'}');
+      _snack(trf('أرسلت تذكير ل{0}', [m['name'] ?? tr('العضو')]));
       _load();
     } catch (_) {
-      _snack('ما انرسل التذكير');
+      _snack(tr('ما انرسل التذكير'));
     }
   }
 
   Future<void> _requestJoin() async {
     final name = clip(joinNameC.text.trim(), 24);
     if (name.isEmpty) {
-      _snack('اكتب اسمك');
+      _snack(tr('اكتب اسمك'));
       return;
     }
     try {
@@ -364,10 +365,10 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
         onConflict: 'group_code,user_id',
       );
       await widget.prefs.setString('name', name);
-      _snack('أرسلنا طلبك للمضيف');
+      _snack(tr('أرسلنا طلبك للمضيف'));
       _load();
     } catch (_) {
-      _snack('ما انرسل الطلب. جرّب مرة ثانية.');
+      _snack(tr('ما انرسل الطلب. جرّب مرة ثانية.'));
     }
   }
 
@@ -376,14 +377,14 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
       await sb.from('requests').delete().eq('group_code', widget.code).eq('user_id', uid);
       _load();
     } catch (_) {
-      _snack('ما انلغى الطلب');
+      _snack(tr('ما انلغى الطلب'));
     }
   }
 
   Future<void> _approve(Json r) async {
     try {
       await sb.from('allowed').upsert(
-        {'group_code': widget.code, 'user_id': r['id'], 'name': r['name'] ?? 'عضو'},
+        {'group_code': widget.code, 'user_id': r['id'], 'name': r['name'] ?? tr('عضو')},
         onConflict: 'group_code,user_id',
       );
       await sb
@@ -391,10 +392,10 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
           .delete()
           .eq('group_code', widget.code)
           .eq('user_id', r['id'] as String);
-      _snack('تمت الموافقة على ${r['name'] ?? 'العضو'}');
+      _snack(trf('تمت الموافقة على {0}', [r['name'] ?? tr('العضو')]));
       _load();
     } catch (_) {
-      _snack('ما قدرنا نوافق. جرّب مرة ثانية.');
+      _snack(tr('ما قدرنا نوافق. جرّب مرة ثانية.'));
     }
   }
 
@@ -407,7 +408,7 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
           .eq('user_id', r['id'] as String);
       _load();
     } catch (_) {
-      _snack('ما قدرنا نرفض الطلب');
+      _snack(tr('ما قدرنا نرفض الطلب'));
     }
   }
 
@@ -416,7 +417,7 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
     if (kickConfirm != id) {
       setState(() => kickConfirm = id);
       kickTimer?.cancel();
-      kickTimer = Timer(const Duration(seconds: 4), () {
+      kickTimer = Timer(Duration(seconds: 4), () {
         if (mounted) setState(() => kickConfirm = null);
       });
       return;
@@ -428,30 +429,30 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
       await sb.from('allowed').delete().eq('group_code', widget.code).eq('user_id', id);
       await sb.from('members').delete().eq('group_code', widget.code).eq('user_id', id);
       await sb.from('completions').delete().eq('group_code', widget.code).eq('user_id', id);
-      _snack('تمت إزالة ${m['name'] ?? 'العضو'}');
+      _snack(trf('تمت إزالة {0}', [m['name'] ?? tr('العضو')]));
       _load();
     } catch (_) {
-      _snack('ما قدرنا نزيله. جرّب مرة ثانية.');
+      _snack(tr('ما قدرنا نزيله. جرّب مرة ثانية.'));
     }
   }
 
   Future<void> _saveSettings() async {
     final v = int.tryParse(setPpdC.text.trim());
     if (v == null || v < 1 || v > 604) {
-      _snack('اكتب عدد صفحات صحيح بين ١ و ٦٠٤');
+      _snack(tr('اكتب عدد صفحات صحيح بين ١ و ٦٠٤'));
       return;
     }
     final n = clip(setNameC.text.trim(), 40);
     try {
       await sb.from('groups').update({
-        'name': n.isEmpty ? 'ختمة القروب' : n,
+        'name': n.isEmpty ? tr('ختمة القروب') : n,
         'pages_per_day': v,
         'start_date': setStart,
       }).eq('code', widget.code);
-      _snack('تم الحفظ');
+      _snack(tr('تم الحفظ'));
       _load();
     } catch (_) {
-      _snack('ما قدرنا نحفظ الإعدادات');
+      _snack(tr('ما قدرنا نحفظ الإعدادات'));
     }
   }
 
@@ -460,16 +461,16 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
     final d = await showDatePicker(
       context: context,
       initialDate: parseKey(setStart),
-      firstDate: now.subtract(const Duration(days: 365)),
-      lastDate: now.add(const Duration(days: 365 * 2)),
+      firstDate: now.subtract(Duration(days: 365)),
+      lastDate: now.add(Duration(days: 365 * 2)),
     );
     if (d != null) setState(() => setStart = dateKey(d));
   }
 
   String get _inviteText {
     final b = StringBuffer(
-        'انضم لختمتنا «${info?['name'] ?? 'ختمة القروب'}» على تطبيق الرفيق الصالح.\nالرمز: ${widget.code}');
-    if (webUrl.isNotEmpty) b.write('\nأو افتح: $webUrl/?g=${widget.code}');
+        trf('انضم لختمتنا «{0}» على تطبيق الرفيق الصالح.\nالرمز: {1}', [info?['name'] ?? tr('ختمة القروب'), widget.code]));
+    if (webUrl.isNotEmpty) b.write(trf('\nأو افتح: {0}/?g={1}', [webUrl, widget.code]));
     return b.toString();
   }
 
@@ -477,15 +478,15 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
     final uri = Uri.parse('https://wa.me/?text=${Uri.encodeComponent(_inviteText)}');
     try {
       final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
-      if (!ok) _snack('ما انفتح واتساب. انسخ الدعوة وأرسلها يدوياً.');
+      if (!ok) _snack(tr('ما انفتح واتساب. انسخ الدعوة وأرسلها يدوياً.'));
     } catch (_) {
-      _snack('ما انفتح واتساب. انسخ الدعوة وأرسلها يدوياً.');
+      _snack(tr('ما انفتح واتساب. انسخ الدعوة وأرسلها يدوياً.'));
     }
   }
 
   Future<void> _copyInvite() async {
     await Clipboard.setData(ClipboardData(text: _inviteText));
-    _snack('نُسخت الدعوة');
+    _snack(tr('نُسخت الدعوة'));
   }
 
   // ---------- الواجهة ----------
@@ -524,11 +525,11 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
       SegmentedButton<int>(
         showSelectedIcon: false,
         segments: [
-          const ButtonSegment(value: 0, label: Text('اليوم'), icon: Icon(Icons.today)),
+          ButtonSegment(value: 0, label: Text(tr('اليوم')), icon: Icon(Icons.today)),
           ButtonSegment(
             value: 1,
-            label: Text(pending > 0 ? 'القروب (${arNum(pending)})' : 'القروب'),
-            icon: const Icon(Icons.groups),
+            label: Text(pending > 0 ? trf('القروب ({0})', [arNum(pending)]) : tr('القروب')),
+            icon: Icon(Icons.groups),
           ),
         ],
         selected: {tab},
@@ -543,7 +544,7 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
       if (nb != null) parts.add(nb);
       final jb = _joinCard();
       if (jb != null) parts.add(jb);
-      parts.add(const MottoCard());
+      parts.add(MottoCard());
     } else {
       if (me != null || isOwner) parts.add(_shareCard());
       final hb = _hostCard();
@@ -553,7 +554,7 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
       parts.add(Center(
         child: TextButton(
           onPressed: widget.onLeave,
-          child: const Text('الخروج من هذا القروب على هذا الجهاز'),
+          child: Text(tr('الخروج من هذا القروب على هذا الجهاز')),
         ),
       ));
     }
@@ -562,12 +563,12 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
       appBar: isWide(context)
           ? null
           : AppBar(
-              title: Text((info?['name'] as String?) ?? 'الرفيق الصالح'),
-              actions: const [ThemeSwitch(), SizedBox(width: 12)],
+              title: Text((info?['name'] as String?) ?? tr('الرفيق الصالح')),
+              actions: [LangSwitch(), SizedBox(width: 8), ThemeSwitch(), SizedBox(width: 12)],
             ),
       body: PageColumn(children: [
         if (isWide(context))
-          Text((info?['name'] as String?) ?? 'الرفيق الصالح',
+          Text((info?['name'] as String?) ?? tr('الرفيق الصالح'),
               style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
         ...parts,
       ]),
@@ -584,10 +585,10 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
     final sub = _subStyle(context);
 
     if (!loaded) {
-      return const Panel(
+      return Panel(
         child: Padding(
           padding: EdgeInsets.symmetric(vertical: 12),
-          child: Center(child: LoadingView(size: 56, message: 'نحمّل الختمة')),
+          child: Center(child: LoadingView(size: 56, message: tr('نحمّل الختمة'))),
         ),
       );
     }
@@ -596,40 +597,40 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('ما لقينا هذا القروب', style: tt.titleMedium),
-            const SizedBox(height: 8),
-            Text('تأكد من الرمز، أو ابدأ ختمة جديدة.', style: sub),
-            const SizedBox(height: 12),
-            FilledButton(onPressed: widget.onLeave, child: const Text('الرجوع للبداية')),
+            Text(tr('ما لقينا هذا القروب'), style: tt.titleMedium),
+            SizedBox(height: 8),
+            Text(tr('تأكد من الرمز، أو ابدأ ختمة جديدة.'), style: sub),
+            SizedBox(height: 12),
+            FilledButton(onPressed: widget.onLeave, child: Text(tr('الرجوع للبداية'))),
           ],
         ),
       );
     }
     final p = planFor(info, today);
-    if (p == null) return Panel(child: Text('إعدادات الختمة ناقصة.', style: sub));
+    if (p == null) return Panel(child: Text(tr('إعدادات الختمة ناقصة.'), style: sub));
 
     if (p.state == PlanState.before) {
       return Panel(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(longDate(today), style: sub),
-          const SizedBox(height: 8),
-          Text('تبدأ الختمة', style: sub),
+          SizedBox(height: 8),
+          Text(tr('تبدأ الختمة'), style: sub),
           Text(longDate(info!['startDate'] as String),
               style: tt.headlineMedium?.copyWith(color: cs.primary, fontWeight: FontWeight.bold)),
-          const SizedBox(height: 4),
-          Text('الورد اليومي ${arNum(p.ppd)} ${pagesWord(p.ppd)}', style: sub),
+          SizedBox(height: 4),
+          Text(trf('الورد اليومي {0} {1}', [arNum(p.ppd), pagesWord(p.ppd)]), style: sub),
         ]),
       );
     }
     if (p.state == PlanState.finished) {
       return Panel(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('اكتملت الختمة', style: tt.titleMedium),
-          const SizedBox(height: 8),
-          Text('تقبل الله منا ومنكم',
+          Text(tr('اكتملت الختمة'), style: tt.titleMedium),
+          SizedBox(height: 8),
+          Text(tr('تقبل الله منا ومنكم'),
               style: tt.headlineMedium?.copyWith(color: cs.primary, fontWeight: FontWeight.bold)),
-          const SizedBox(height: 4),
-          Text('خلصتوا ${arNum(p.total)} صفحة خلال ${arNum(p.days)} يوم.', style: sub),
+          SizedBox(height: 4),
+          Text(trf('خلصتوا {0} صفحة خلال {1} يوم.', [arNum(p.total), arNum(p.days)]), style: sub),
         ]),
       );
     }
@@ -646,74 +647,74 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
     if (mine == null) {
       action = Text(
         myRequest != null
-            ? 'طلبك وصل للمضيف. انتظر الموافقة.'
-            : 'اطلب الانضمام من الأسفل، والمضيف يوافق عليك.',
+            ? tr('طلبك وصل للمضيف. انتظر الموافقة.')
+            : tr('اطلب الانضمام من الأسفل، والمضيف يوافق عليك.'),
         style: sub,
       );
     } else {
       action = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         FilledButton.icon(
           onPressed: () => _openReader(p, done),
-          icon: const Icon(Icons.menu_book),
-          label: const Text('اقرأ وردك'),
+          icon: Icon(Icons.menu_book),
+          label: Text(tr('اقرأ وردك')),
           style: FilledButton.styleFrom(
-            minimumSize: const Size.fromHeight(56),
+            minimumSize: Size.fromHeight(56),
             textStyle: tt.titleMedium?.copyWith(fontWeight: FontWeight.w600),
           ),
         ),
-        const SizedBox(height: 10),
+        SizedBox(height: 10),
         if (done)
           FilledButton.tonalIcon(
             onPressed: _toggleDone,
-            icon: const Icon(Icons.check_circle),
-            label: const Text('أنهيت ورد اليوم · اضغط للتراجع'),
-            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+            icon: Icon(Icons.check_circle),
+            label: Text(tr('أنهيت ورد اليوم · اضغط للتراجع')),
+            style: FilledButton.styleFrom(minimumSize: Size.fromHeight(52)),
           )
         else
           OutlinedButton.icon(
             onPressed: _toggleDone,
-            icon: const Icon(Icons.check),
-            label: const Text('أنهيت وردي'),
-            style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+            icon: Icon(Icons.check),
+            label: Text(tr('أنهيت وردي')),
+            style: OutlinedButton.styleFrom(minimumSize: Size.fromHeight(52)),
           ),
       ]);
     }
 
     return Panel(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text('ورد اليوم · ${longDate(today)}', style: sub),
-        const SizedBox(height: 4),
+        Text(trf('ورد اليوم · {0}', [longDate(today)]), style: sub),
+        SizedBox(height: 4),
         Row(
           crossAxisAlignment: CrossAxisAlignment.baseline,
           textBaseline: TextBaseline.alphabetic,
           children: [
             Text(rangeText,
                 style: tt.displayMedium?.copyWith(color: cs.primary, fontWeight: FontWeight.bold)),
-            const SizedBox(width: 8),
-            Text(p.from == p.to ? 'صفحة' : 'صفحات',
+            SizedBox(width: 8),
+            Text(p.from == p.to ? tr('صفحة') : tr('صفحات'),
                 style: tt.titleMedium?.copyWith(color: cs.onSurfaceVariant)),
           ],
         ),
-        Text('اليوم ${arNum(p.idx + 1)} من ${arNum(p.days)} · ${arNum(n)} ${pagesWord(n)}',
+        Text(trf('اليوم {0} من {1} · {2} {3}', [arNum(p.idx + 1), arNum(p.days), arNum(n), pagesWord(n)]),
             style: sub),
         if (streakN > 0) ...[
-          const SizedBox(height: 8),
+          SizedBox(height: 8),
           Row(children: [
             Icon(Icons.local_fire_department, size: 20, color: cs.primary),
-            const SizedBox(width: 4),
-            Text('${arNum(streakN)} ${streakN == 1 ? 'يوم' : 'أيام'} متتالية',
+            SizedBox(width: 4),
+            Text(trf('{0} {1} متتالية', [arNum(streakN), streakN == 1 ? tr('يوم') : tr('أيام')]),
                 style: TextStyle(color: cs.primary, fontWeight: FontWeight.w600)),
           ]),
         ],
-        const SizedBox(height: 16),
+        SizedBox(height: 16),
         action,
         if (count > 0) ...[
-          const SizedBox(height: 16),
+          SizedBox(height: 16),
           Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-            Text('أنهوا ورد اليوم', style: sub),
-            Text('${arNum(finished)} من ${arNum(count)}', style: sub),
+            Text(tr('أنهوا ورد اليوم'), style: sub),
+            Text(trf('{0} من {1}', [arNum(finished), arNum(count)]), style: sub),
           ]),
-          const SizedBox(height: 6),
+          SizedBox(height: 6),
           ClipRRect(
             borderRadius: BorderRadius.circular(99),
             child: LinearProgressIndicator(value: finished / count, minHeight: 8),
@@ -737,7 +738,7 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
       }
     }
     if (names.isEmpty) return null;
-    return BannerBox('${names.join('، ')} ${names.length > 1 ? 'يذكرونك' : 'يذكرك'}: يلا ورد اليوم');
+    return BannerBox(trf('{0} {1}: يلا ورد اليوم', [names.join(tr('، ')), names.length > 1 ? tr('يذكرونك') : tr('يذكرك')]));
   }
 
   Widget? _joinCard() {
@@ -748,38 +749,38 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
     final sub = _subStyle(context);
 
     if (allowed != null) {
-      return Panel(child: Text('تمت الموافقة، جاري انضمامك…', style: sub));
+      return Panel(child: Text(tr('تمت الموافقة، جاري انضمامك…'), style: sub));
     }
     if (myRequest != null) {
       return Panel(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text('بانتظار موافقة المضيف', style: tt.titleMedium),
-          const SizedBox(height: 8),
-          Text('وصل طلبك. أول ما يوافق عليك تدخل القروب مباشرة.', style: sub),
-          const SizedBox(height: 12),
-          OutlinedButton(onPressed: _cancelRequest, child: const Text('إلغاء الطلب')),
+          Text(tr('بانتظار موافقة المضيف'), style: tt.titleMedium),
+          SizedBox(height: 8),
+          Text(tr('وصل طلبك. أول ما يوافق عليك تدخل القروب مباشرة.'), style: sub),
+          SizedBox(height: 12),
+          OutlinedButton(onPressed: _cancelRequest, child: Text(tr('إلغاء الطلب'))),
         ]),
       );
     }
     return Panel(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text('انضم للختمة', style: tt.titleMedium),
-        const SizedBox(height: 4),
-        Text('المضيف يوافق على كل عضو جديد.', style: sub),
-        const SizedBox(height: 14),
+        Text(tr('انضم للختمة'), style: tt.titleMedium),
+        SizedBox(height: 4),
+        Text(tr('المضيف يوافق على كل عضو جديد.'), style: sub),
+        SizedBox(height: 14),
         TextField(
           controller: joinNameC,
           maxLength: 24,
-          decoration: const InputDecoration(
-            labelText: 'الاسم اللي يظهر لأصحابك',
+          decoration: InputDecoration(
+            labelText: tr('الاسم اللي يظهر لأصحابك'),
             counterText: '',
           ),
         ),
-        const SizedBox(height: 12),
+        SizedBox(height: 12),
         FilledButton(
           onPressed: _requestJoin,
-          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
-          child: const Text('اطلب الانضمام'),
+          style: FilledButton.styleFrom(minimumSize: Size.fromHeight(52)),
+          child: Text(tr('اطلب الانضمام')),
         ),
       ]),
     );
@@ -789,30 +790,30 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
     final tt = Theme.of(context).textTheme;
     return Panel(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text('ادعُ أصحابك', style: tt.titleMedium),
-        const SizedBox(height: 4),
-        Text('اللي يكتب الرمز أو يفتح الرابط يرسل طلب انضمام، والمضيف يوافق عليه.',
+        Text(tr('ادعُ أصحابك'), style: tt.titleMedium),
+        SizedBox(height: 4),
+        Text(tr('اللي يكتب الرمز أو يفتح الرابط يرسل طلب انضمام، والمضيف يوافق عليه.'),
             style: _subStyle(context)),
-        const SizedBox(height: 10),
+        SizedBox(height: 10),
         Directionality(
           textDirection: TextDirection.ltr,
-          child: SelectableText('الرمز: ${widget.code}', style: tt.titleMedium),
+          child: SelectableText(trf('الرمز: {0}', [widget.code]), style: tt.titleMedium),
         ),
-        const SizedBox(height: 12),
+        SizedBox(height: 12),
         Row(children: [
           Expanded(
             child: FilledButton.icon(
               onPressed: _shareWhatsApp,
-              icon: const Icon(Icons.send),
-              label: const Text('واتساب'),
+              icon: Icon(Icons.send),
+              label: Text(tr('واتساب')),
             ),
           ),
-          const SizedBox(width: 10),
+          SizedBox(width: 10),
           Expanded(
             child: OutlinedButton.icon(
               onPressed: _copyInvite,
-              icon: const Icon(Icons.copy),
-              label: const Text('نسخ الدعوة'),
+              icon: Icon(Icons.copy),
+              label: Text(tr('نسخ الدعوة')),
             ),
           ),
         ]),
@@ -829,21 +830,21 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
     return Panel(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          Text('طلبات الانضمام', style: tt.titleMedium),
+          Text(tr('طلبات الانضمام'), style: tt.titleMedium),
           Text(arNum(reqs.length), style: _subStyle(context)),
         ]),
-        const SizedBox(height: 8),
+        SizedBox(height: 8),
         for (final r in reqs)
           Padding(
-            padding: const EdgeInsets.symmetric(vertical: 6),
+            padding: EdgeInsets.symmetric(vertical: 6),
             child: Row(children: [
               Expanded(
-                child: Text((r['name'] as String?) ?? 'عضو جديد',
+                child: Text((r['name'] as String?) ?? tr('عضو جديد'),
                     style: tt.bodyLarge?.copyWith(fontWeight: FontWeight.w600)),
               ),
-              FilledButton(onPressed: () => _approve(r), child: const Text('قبول')),
-              const SizedBox(width: 6),
-              TextButton(onPressed: () => _decline(r), child: const Text('رفض')),
+              FilledButton(onPressed: () => _approve(r), child: Text(tr('قبول'))),
+              SizedBox(width: 6),
+              TextButton(onPressed: () => _decline(r), child: Text(tr('رفض'))),
             ]),
           ),
       ]),
@@ -885,7 +886,7 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
       final isMe = id == uid;
       final isHost = id == ownerId;
       final done = active && doneOn(m, today);
-      final name = (m['name'] as String?) ?? 'عضو';
+      final name = (m['name'] as String?) ?? tr('عضو');
       final initial = name.isEmpty ? '؟' : String.fromCharCode(name.runes.first);
 
       final actions = <Widget>[];
@@ -893,16 +894,16 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
         if (done) {
           actions.add(Row(mainAxisSize: MainAxisSize.min, children: [
             Icon(Icons.check_circle, size: 20, color: cs.primary),
-            const SizedBox(width: 4),
-            Text('أنهى', style: TextStyle(color: cs.primary, fontWeight: FontWeight.w600)),
+            SizedBox(width: 4),
+            Text(tr('أنهى'), style: TextStyle(color: cs.primary, fontWeight: FontWeight.w600)),
           ]));
         } else if (isMe) {
-          actions.add(Text('ما أنهيت', style: sub));
+          actions.add(Text(tr('ما أنهيت'), style: sub));
         } else if (isMember) {
           final sent = nudges.any((x) => x['from'] == uid && x['to'] == id);
           actions.add(OutlinedButton(
             onPressed: sent ? null : () => _nudge(m),
-            child: Text(sent ? 'تم التذكير' : 'ذكّره'),
+            child: Text(sent ? tr('تم التذكير') : tr('ذكّره')),
           ));
         }
       }
@@ -911,35 +912,35 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
         actions.add(TextButton(
           onPressed: () => _removeMember(m),
           style: TextButton.styleFrom(foregroundColor: armed ? cs.error : cs.onSurfaceVariant),
-          child: Text(armed ? 'تأكيد الإزالة' : 'إزالة'),
+          child: Text(armed ? tr('تأكيد الإزالة') : tr('إزالة')),
         ));
       }
 
       final cd = p != null && p.state != PlanState.before ? completedDays(m, p) : 0;
       rows.add(Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         child: Row(children: [
           CircleAvatar(
             backgroundColor: done ? cs.primary : cs.primaryContainer,
             foregroundColor: done ? cs.onPrimary : cs.onPrimaryContainer,
             child: Text(initial),
           ),
-          const SizedBox(width: 12),
+          SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text.rich(TextSpan(children: [
                 TextSpan(text: name, style: tt.bodyLarge?.copyWith(fontWeight: FontWeight.w600)),
-                if (isMe) TextSpan(text: '  (أنت)', style: sub),
-                if (isHost) TextSpan(text: '  المضيف', style: sub),
+                if (isMe) TextSpan(text: tr('  (أنت)'), style: sub),
+                if (isHost) TextSpan(text: tr('  المضيف'), style: sub),
               ])),
               if (p != null && p.state != PlanState.before) ...[
-                const SizedBox(height: 4),
+                SizedBox(height: 4),
                 Row(children: [
                   DotsRow(_dotStates(m)),
-                  const SizedBox(width: 10),
-                  Text('${arNum(cd)} ${cd == 1 ? 'يوم' : 'أيام'}', style: sub),
+                  SizedBox(width: 10),
+                  Text('${arNum(cd)} ${cd == 1 ? tr('يوم') : tr('أيام')}', style: sub),
                 ]),
-                const SizedBox(height: 6),
+                SizedBox(height: 6),
                 Row(children: [
                   Expanded(
                     child: ClipRRect(
@@ -950,8 +951,8 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
                       ),
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  Text('${arNum((cd * 100 / p.days).round())}٪', style: sub),
+                  SizedBox(width: 8),
+                  Text(trf('{0}٪', [arNum((cd * 100 / p.days).round())]), style: sub),
                 ]),
               ],
             ]),
@@ -964,17 +965,17 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
 
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4),
+        padding: EdgeInsets.symmetric(horizontal: 4),
         child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          Text('الأعضاء', style: tt.titleSmall),
+          Text(tr('الأعضاء'), style: tt.titleSmall),
           Text(arNum(members.length), style: sub),
         ]),
       ),
-      const SizedBox(height: 8),
+      SizedBox(height: 8),
       SoftCard(
         child: Column(children: [
           for (var i = 0; i < rows.length; i++) ...[
-            if (i > 0) const Divider(height: 1),
+            if (i > 0) Divider(height: 1),
             rows[i],
           ],
         ]),
@@ -986,52 +987,52 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
     final days = () {
       final v = int.tryParse(setPpdC.text.trim());
       if (v == null || v < 1 || v > 604) return '';
-      return 'تخلص الختمة في ${arNum((604 / v).ceil())} يوم';
+      return trf('تخلص الختمة في {0} يوم', [arNum((604 / v).ceil())]);
     }();
     return SoftCard(
         child: ExpansionTile(
-        title: const Text('إعدادات الختمة (للمضيف)'),
-        shape: const Border(),
-        collapsedShape: const Border(),
-        childrenPadding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+        title: Text(tr('إعدادات الختمة (للمضيف)')),
+        shape: Border(),
+        collapsedShape: Border(),
+        childrenPadding: EdgeInsets.fromLTRB(20, 0, 20, 20),
         children: [
           TextField(
             controller: setNameC,
             maxLength: 40,
-            decoration: const InputDecoration(
-              labelText: 'اسم القروب',
+            decoration: InputDecoration(
+              labelText: tr('اسم القروب'),
               counterText: '',
             ),
           ),
-          const SizedBox(height: 12),
+          SizedBox(height: 12),
           TextField(
             controller: setPpdC,
             keyboardType: TextInputType.number,
             onChanged: (_) => setState(() {}),
-            decoration: const InputDecoration(
-              labelText: 'الصفحات في اليوم',
+            decoration: InputDecoration(
+              labelText: tr('الصفحات في اليوم'),
             ),
           ),
           if (days.isNotEmpty)
             Align(
               alignment: AlignmentDirectional.centerStart,
               child: Padding(
-                padding: const EdgeInsets.only(top: 6),
+                padding: EdgeInsets.only(top: 6),
                 child: Text(days, style: _subStyle(context)),
               ),
             ),
-          const SizedBox(height: 12),
+          SizedBox(height: 12),
           OutlinedButton.icon(
             onPressed: _pickStart,
-            icon: const Icon(Icons.event),
-            label: Text('تاريخ البداية: ${longDate(setStart)}'),
-            style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+            icon: Icon(Icons.event),
+            label: Text(trf('تاريخ البداية: {0}', [longDate(setStart)])),
+            style: OutlinedButton.styleFrom(minimumSize: Size.fromHeight(52)),
           ),
-          const SizedBox(height: 16),
+          SizedBox(height: 16),
           FilledButton(
             onPressed: _saveSettings,
-            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
-            child: const Text('حفظ الإعدادات'),
+            style: FilledButton.styleFrom(minimumSize: Size.fromHeight(52)),
+            child: Text(tr('حفظ الإعدادات')),
           ),
         ],
       ),

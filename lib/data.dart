@@ -1,12 +1,15 @@
 import 'dart:math';
 
+import 'i18n.dart';
+
 const motto = 'أحب الأعمال إلى الله أدومها وإن قلّ';
 
 const _digits = '٠١٢٣٤٥٦٧٨٩';
 
 /// أرقام عربية (٠١٢٣٤٥٦٧٨٩)
-String arNum(num n) =>
-    n.toString().replaceAllMapped(RegExp(r'\d'), (m) => _digits[int.parse(m[0]!)]);
+String arNum(num n) => isEn
+    ? n.toString()
+    : n.toString().replaceAllMapped(RegExp(r'\d'), (m) => _digits[int.parse(m[0]!)]);
 
 String pad2(int n) => n.toString().padLeft(2, '0');
 
@@ -29,7 +32,9 @@ String addDays(String k, int n) {
   return dateKey(DateTime(d.year, d.month, d.day + n));
 }
 
-String pagesWord(int n) => n == 1
+String pagesWord(int n) => isEn
+    ? (n == 1 ? 'page' : 'pages')
+    : n == 1
     ? 'صفحة'
     : n == 2
         ? 'صفحتان'
@@ -45,6 +50,7 @@ const _months = [
 
 String longDate(String k) {
   final d = parseKey(k);
+  if (isEn) return '${tr(_weekdays[d.weekday - 1])}, ${tr(_months[d.month - 1])} ${d.day}';
   return '${_weekdays[d.weekday - 1]} ${arNum(d.day)} ${_months[d.month - 1]}';
 }
 
