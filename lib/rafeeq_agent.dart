@@ -167,6 +167,8 @@ class RafeeqAgent {
 
   Map<String, dynamic> context(List<String> introShown) => {
         'today': today,
+        'local_time': '${pad2(DateTime.now().hour)}:${pad2(DateTime.now().minute)}',
+        'timezone_offset_hours': DateTime.now().timeZoneOffset.inMinutes / 60,
         'weekday': DateTime.now().weekday,
         'hijri_today': hijriToday(),
         'tasks': [
