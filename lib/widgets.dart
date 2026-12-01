@@ -357,7 +357,7 @@ class BootSplash extends StatelessWidget {
             ),
             SizedBox(height: 12),
             Text(
-              tr(motto),
+              tr('الرفيق الصالح'),
               textAlign: TextAlign.center,
               style: GoogleFonts.amiri(
                 fontSize: 20,
