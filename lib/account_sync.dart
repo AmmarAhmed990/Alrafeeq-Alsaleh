@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:app_links/app_links.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart' show ThemeMode;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -58,15 +59,49 @@ class AccountSync {
       if ((s.event == AuthChangeEvent.signedIn || s.event == AuthChangeEvent.userUpdated) &&
           signedIn) {
         authError.value = null;
+        await _p?.setBool('google_known', true); // هذا الجهاز دخل بحساب من قبل
         await pull();
       }
       accountTick.value++;
     }, onError: (Object e) {
-      authError.value = '$e';
+      if (!_fallbackIfAlreadyLinked('$e')) authError.value = '$e';
       accountTick.value++;
     });
     _timer ??= Timer.periodic(Duration(seconds: 20), (_) => push());
     if (signedIn) pull();
+    // رجوع من Google برسالة خطأ «الحساب مربوط بمستخدم آخر»: ندخل على ذلك الحساب مباشرة
+    if (kIsWeb) {
+      _fallbackIfAlreadyLinked(Uri.base.toString());
+    } else {
+      try {
+        final links = AppLinks();
+        links.getInitialLink().then((u) {
+          if (u != null) _fallbackIfAlreadyLinked(u.toString());
+        });
+        _linkSub ??= links.uriLinkStream.listen((u) => _fallbackIfAlreadyLinked(u.toString()));
+      } catch (_) {}
+    }
+  }
+
+  static StreamSubscription<Uri>? _linkSub;
+  static DateTime? _lastFallback;
+
+  /// ربط حساب Google يفشل إذا كان الحساب مسجّلاً من قبل (على جهاز آخر أو قبل تسجيل الخروج).
+  /// وقتها ندخل على الحساب الموجود بدل الربط. يرجع true إذا تعامل مع الخطأ.
+  static bool _fallbackIfAlreadyLinked(String raw) {
+    String s;
+    try {
+      s = Uri.decodeFull(raw).toLowerCase();
+    } catch (_) {
+      s = raw.toLowerCase();
+    }
+    if (!(s.contains('identity_already_exists') || s.contains('already linked'))) return false;
+    if (signedIn) return true;
+    final now = DateTime.now();
+    if (_lastFallback != null && now.difference(_lastFallback!).inSeconds < 60) return true;
+    _lastFallback = now;
+    google(linkFirst: false);
+    return true;
   }
 
   static Map<String, Object?> _collect(SharedPreferences p) => {
@@ -170,7 +205,8 @@ class AccountSync {
   static Future<void> google({bool linkFirst = true}) async {
     authError.value = null;
     final u = user;
-    if (linkFirst && u != null && u.isAnonymous) {
+    final known = _p?.getBool('google_known') ?? false;
+    if (linkFirst && !known && u != null && u.isAnonymous) {
       try {
         await _sb.auth.linkIdentity(OAuthProvider.google, redirectTo: redirect);
         return;

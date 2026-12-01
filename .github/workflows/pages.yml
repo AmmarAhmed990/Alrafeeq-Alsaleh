@@ -33,7 +33,7 @@ jobs:
           set -euo pipefail
           flutter create --org com.alrafeeq --project-name alrafeeq_alsaleh --platforms web webapp
           cd webapp
-          flutter pub add supabase_flutter shared_preferences url_launcher http google_fonts timezone "flutter_local_notifications:^19.0.0" "audioplayers:^6.0.0" hijri
+          flutter pub add supabase_flutter shared_preferences url_launcher http google_fonts timezone "flutter_local_notifications:^19.0.0" "audioplayers:^6.0.0" hijri app_links
           flutter pub add flutter_localizations --sdk=flutter
           flutter pub add dev:flutter_launcher_icons
           rm -rf lib
