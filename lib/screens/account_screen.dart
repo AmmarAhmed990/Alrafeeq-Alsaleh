@@ -94,6 +94,46 @@ class _AccountScreenState extends State<AccountScreen> {
     }
   }
 
+  Widget _sourcesCard() {
+    final cs = Theme.of(context).colorScheme;
+    final tt = Theme.of(context).textTheme;
+    Widget item(IconData icon, String title, String sub, {String? url}) => InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: url == null
+              ? null
+              : () => launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Icon(icon, size: 20, color: cs.primary),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
+                  Text(sub, style: TextStyle(color: cs.onSurfaceVariant, fontSize: 13)),
+                ]),
+              ),
+              if (url != null) Icon(Icons.open_in_new, size: 16, color: cs.onSurfaceVariant),
+            ]),
+          ),
+        );
+    return Panel(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text(tr('المصادر والمراجع'), style: tt.titleMedium),
+        const SizedBox(height: 8),
+        item(Icons.menu_book_outlined, tr('نص القرآن الكريم'), tr('alquran.cloud · الرسم العثماني'),
+            url: 'https://alquran.cloud'),
+        item(Icons.graphic_eq, tr('التلاوة'), tr('الشيخ علي جابر · quran.com'), url: 'https://quran.com'),
+        item(Icons.auto_stories_outlined, tr('الأذكار والأدعية'),
+            tr('حصن المسلم للشيخ سعيد بن علي القحطاني')),
+        item(Icons.library_books_outlined, tr('كتب الحديث'),
+            tr('صحيح البخاري، صحيح مسلم، سنن أبي داود، سنن الترمذي، سنن النسائي، سنن ابن ماجه، المستدرك للحاكم')),
+        item(Icons.calendar_month_outlined, tr('التاريخ الهجري'), tr('تقويم أم القرى')),
+        item(Icons.smart_toy_outlined, tr('المساعد رفيق'), tr('Google Gemini')),
+      ]),
+    );
+  }
+
   Widget _contactCard() {
     final cs = Theme.of(context).colorScheme;
     return LiftTile(
@@ -397,6 +437,7 @@ class _AccountScreenState extends State<AccountScreen> {
               ),
             ]),
           ),
+        _sourcesCard(),
         _contactCard(),
         MottoCard(),
         _legal(),

@@ -289,7 +289,6 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
     }
     flush();
 
-    final credit = local ? localQuranCredit : tr('نص المصحف من alquran.cloud');
     return Center(
       child: ConstrainedBox(
         constraints: BoxConstraints(maxWidth: 760),
@@ -297,37 +296,6 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
       padding: EdgeInsets.fromLTRB(20, 8, 20, 24),
       children: [
         ...children,
-        if (credit.isNotEmpty) ...[
-          SizedBox(height: 16),
-          Center(
-            child: Text(credit,
-                style: Theme.of(context)
-                    .textTheme
-                    .bodySmall
-                    ?.copyWith(color: _ink.withOpacity(0.6))),
-          ),
-        ],
-        SizedBox(height: 6),
-        Center(
-          child: InkWell(
-            borderRadius: BorderRadius.circular(8),
-            onTap: () => openContactEmail(subject: trf('خطأ في نص المصحف - صفحة {0}', [page])),
-            child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              child: Text.rich(
-                TextSpan(children: [
-                  TextSpan(text: tr('إن رأيت أي خطأ إملائي فنرجو التواصل عبر البريد: ')),
-                  TextSpan(
-                    text: contactEmail,
-                    style: TextStyle(decoration: TextDecoration.underline),
-                  ),
-                ]),
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 11.5, color: _ink.withOpacity(0.55)),
-              ),
-            ),
-          ),
-        ),
       ],
     ),
       ),
