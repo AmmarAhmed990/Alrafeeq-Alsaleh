@@ -2,7 +2,7 @@
 
 "أحب الأعمال إلى الله أدومها وإن قلّ"
 
-Group Quran-completion reminder. The host creates a group and a daily portion (for example 4 pages). Everyone reads, taps "I finished", and gets a check mark. Friends who have not finished can be nudged. The Quran can be read inside the app. No Firebase.
+Group Quran-completion reminder. The host creates a group and a daily portion (for example 4 pages). Everyone reads, taps "I finished", and gets a check mark. Friends who have not finished can be nudged. The Quran can be read inside the app.
 
 ## 1. Supabase (once)
 
