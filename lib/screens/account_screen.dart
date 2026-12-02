@@ -117,10 +117,16 @@ class _AccountScreenState extends State<AccountScreen> {
             ]),
           ),
         );
+    // مطوية: تظهر المصادر عند الضغط فقط
     return Panel(
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text(tr('المصادر والمراجع'), style: tt.titleMedium),
-        const SizedBox(height: 8),
+      child: Theme(
+        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+        child: ExpansionTile(
+          tilePadding: EdgeInsets.zero,
+          childrenPadding: const EdgeInsets.only(bottom: 4),
+          leading: Icon(Icons.info_outline, color: cs.primary),
+          title: Text(tr('المصادر والمراجع'), style: tt.titleMedium),
+          children: [
         item(Icons.menu_book_outlined, tr('نص القرآن الكريم'), tr('alquran.cloud · الرسم العثماني'),
             url: 'https://alquran.cloud'),
         item(Icons.graphic_eq, tr('التلاوة'), tr('الشيخ علي جابر · quran.com'), url: 'https://quran.com'),
@@ -128,9 +134,9 @@ class _AccountScreenState extends State<AccountScreen> {
             tr('حصن المسلم للشيخ سعيد بن علي القحطاني')),
         item(Icons.library_books_outlined, tr('كتب الحديث'),
             tr('صحيح البخاري، صحيح مسلم، سنن أبي داود، سنن الترمذي، سنن النسائي، سنن ابن ماجه، المستدرك للحاكم')),
-        item(Icons.calendar_month_outlined, tr('التاريخ الهجري'), tr('تقويم أم القرى')),
-        item(Icons.smart_toy_outlined, tr('المساعد رفيق'), tr('Google Gemini')),
-      ]),
+          ],
+        ),
+      ),
     );
   }
 
@@ -439,7 +445,6 @@ class _AccountScreenState extends State<AccountScreen> {
           ),
         _sourcesCard(),
         _contactCard(),
-        MottoCard(),
         _legal(),
       ]),
     );
