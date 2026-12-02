@@ -207,12 +207,22 @@ class _RafeeqScreenState extends State<RafeeqScreen> {
     history.add({'role': 'user', 'content': t});
 
     // حلقة الأدوات: نكرر حتى ينتهي رفيق من الرد (بحد أقصى ٦ خطوات)
+    final base = history.length - 1; // موضع رسالة المستخدم
+    var retried = false;
     for (var step = 0; step < 6; step++) {
       final r = await agent.send(history, introShown);
       if (!mounted) return;
       if (r.remaining != null) remaining = r.remaining;
       if (r.error != null) {
-        history.removeLast();
+        // محاولة ثانية صامتة قبل إظهار أي خطأ
+        if (!retried && const ['busy', 'ai_error', 'network'].contains(r.error)) {
+          retried = true;
+          await Future.delayed(const Duration(milliseconds: 1200));
+          if (!mounted) return;
+          step--;
+          continue;
+        }
+        history.removeRange(base, history.length);
         setState(() {
           busy = false;
           _rafeeq(_errorText(r.error!));

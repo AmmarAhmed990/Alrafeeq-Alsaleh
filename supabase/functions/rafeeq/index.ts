@@ -7,7 +7,8 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
 const MODEL = Deno.env.get("RAFEEQ_MODEL") ?? "claude-sonnet-5-5";
-const GEMINI_MODEL = Deno.env.get("GEMINI_MODEL") ?? "gemini-flash-latest";
+// الأخف أولاً: أسرع وأقل ازدحاماً. ثم Flash العادي احتياطاً.
+const GEMINI_MODEL = Deno.env.get("GEMINI_MODEL") ?? "gemini-flash-lite-latest";
 const LIMIT = 30;
 
 const cors = {
@@ -162,24 +163,38 @@ function toGemini(messages: Any[]) {
   return contents;
 }
 
-const GEMINI_FALLBACKS = ["gemini-flash-lite-latest"];
+const GEMINI_FALLBACKS = ["gemini-flash-latest", "gemini-flash-lite-latest"];
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /// يرسل لـ Gemini، ويعيد المحاولة عند الضغط (503/429/500) ثم يجرب نموذجاً احتياطياً.
-async function geminiFetch(key: string, payload: string) {
+async function geminiFetch(key: string, body: Any) {
   const models = [GEMINI_MODEL, ...GEMINI_FALLBACKS.filter((m) => m !== GEMINI_MODEL)];
   let last: Response | null = null;
+  let thinking = true; // تفكير قليل = رد أسرع
   for (const model of models) {
     for (let attempt = 0; attempt < 2; attempt++) {
+      const payload = thinking
+        ? { ...body, generationConfig: { ...body.generationConfig, thinkingConfig: { thinkingLevel: "low" } } }
+        : body;
       const r = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
-        { method: "POST", headers: { "x-goog-api-key": key, "content-type": "application/json" }, body: payload },
+        {
+          method: "POST",
+          headers: { "x-goog-api-key": key, "content-type": "application/json" },
+          body: JSON.stringify(payload),
+        },
       );
       if (r.ok) return r;
       last = r;
+      const t = (await r.text()).slice(0, 400);
+      console.error("gemini", model, r.status, t);
+      if (r.status === 400 && thinking && /thinking/i.test(t)) {
+        thinking = false; // النموذج لا يدعم ضبط التفكير: نعيد بدونه
+        attempt--;
+        continue;
+      }
       if (![429, 500, 503].includes(r.status)) return r;
-      console.error("gemini", model, r.status, (await r.text()).slice(0, 300));
-      await sleep(700 * (attempt + 1));
+      if (attempt === 0) await sleep(400);
     }
   }
   return last!;
@@ -188,7 +203,7 @@ async function geminiFetch(key: string, payload: string) {
 async function callGemini(key: string, system: string, messages: Any[]) {
   const r = await geminiFetch(
     key,
-    JSON.stringify({
+    {
       systemInstruction: { parts: [{ text: system }] },
       contents: toGemini(messages),
       tools: [{
@@ -199,10 +214,9 @@ async function callGemini(key: string, system: string, messages: Any[]) {
         })),
       }],
       generationConfig: { maxOutputTokens: 1024 },
-    }),
+    },
   );
   if (!r.ok) {
-    if (!r.bodyUsed) console.error("gemini", r.status, await r.text());
     return { error: [429, 500, 503].includes(r.status) ? "busy" : "ai_error" };
   }
   const data = await r.json();
@@ -289,7 +303,10 @@ Deno.serve(async (req) => {
   const system = systemPrompt(lang, body.context ?? {}, remaining);
   if (geminiKey) {
     const g = await callGemini(geminiKey, system, messages);
-    if ("error" in g) return json({ error: g.error }, 502);
+    if ("error" in g) {
+      if (isUserTurn) await admin.from("ai_usage").upsert({ user_id: user.id, day, count: used - 1 });
+      return json({ error: g.error }, 502);
+    }
     return json({ ...g, remaining, limit: LIMIT });
   }
 
@@ -314,6 +331,7 @@ Deno.serve(async (req) => {
   });
   if (!r.ok) {
     console.error("anthropic", r.status, await r.text());
+    if (isUserTurn) await admin.from("ai_usage").upsert({ user_id: user.id, day, count: used - 1 });
     return json({ error: "ai_error", status: r.status }, 502);
   }
   const out = await r.json();
