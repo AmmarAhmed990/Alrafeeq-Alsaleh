@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -432,4 +434,93 @@ class _LiftTileState extends State<LiftTile> {
       ),
     );
   }
+}
+
+/// حلقة مقسَّمة بعدد المهام: كل مهمة منجزة تملأ جزءاً منها حتى تكتمل الدائرة.
+class TaskRing extends StatelessWidget {
+  final int total;
+  final int done;
+  final double size;
+  const TaskRing({super.key, required this.total, required this.done, this.size = 96});
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final tt = Theme.of(context).textTheme;
+    final complete = total > 0 && done >= total;
+    return Semantics(
+      label: trf('أنجزت {0} من {1} مهام', [arNum(done), arNum(total)]),
+      child: SizedBox(
+        width: size,
+        height: size,
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(end: done.toDouble()),
+          duration: Duration(milliseconds: 500),
+          curve: Curves.easeOutCubic,
+          builder: (_, v, __) => CustomPaint(
+            painter: _TaskRingPainter(
+              total: total,
+              filled: v,
+              stroke: size / 9,
+              track: cs.primaryContainer,
+              fill: cs.primary,
+            ),
+            child: Center(
+              child: AnimatedSwitcher(
+                duration: Duration(milliseconds: 250),
+                child: complete
+                    ? Icon(Icons.check_rounded, key: ValueKey('ok'), size: size * 0.42, color: cs.primary)
+                    : Text(
+                        '${arNum(done)}/${arNum(total)}',
+                        key: ValueKey('n'),
+                        style: tt.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                      ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _TaskRingPainter extends CustomPainter {
+  final int total;
+  final double filled;
+  final double stroke;
+  final Color track;
+  final Color fill;
+  _TaskRingPainter({
+    required this.total,
+    required this.filled,
+    required this.stroke,
+    required this.track,
+    required this.fill,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (total <= 0) return;
+    final rect = Rect.fromLTWH(stroke / 2, stroke / 2, size.width - stroke, size.height - stroke);
+    final seg = 2 * math.pi / total;
+    // فراغ بين الأجزاء، ويختفي إذا كثرت المهام حتى لا تصير الأجزاء نقاطاً.
+    final gap = total == 1 || total > 40 ? 0.0 : math.min(0.14, seg * 0.22);
+    final sweep = seg - gap;
+    final base = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = stroke
+      ..strokeCap = StrokeCap.butt;
+    final trackP = Paint.from(base)..color = track;
+    final fillP = Paint.from(base)..color = fill;
+    for (var i = 0; i < total; i++) {
+      final start = -math.pi / 2 + i * seg + gap / 2;
+      canvas.drawArc(rect, start, sweep, false, trackP);
+      final f = (filled - i).clamp(0.0, 1.0);
+      if (f > 0) canvas.drawArc(rect, start, sweep * f, false, fillP);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_TaskRingPainter o) =>
+      o.total != total || o.filled != filled || o.stroke != stroke || o.track != track || o.fill != fill;
 }

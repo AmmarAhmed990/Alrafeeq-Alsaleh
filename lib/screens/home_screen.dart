@@ -380,12 +380,6 @@ class _HomeScreenState extends State<HomeScreen> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
           Expanded(child: Text(tr('المهام'), style: tt.titleMedium)),
-          if (_tasks.isNotEmpty)
-            Padding(
-              padding: EdgeInsetsDirectional.only(end: 8),
-              child: Text(trf('{0} من {1}', [arNum(doneN), arNum(_tasks.length)]),
-                  style: TextStyle(color: cs.onSurfaceVariant)),
-            ),
           if (!wide)
             IconButton.filled(
               tooltip: tr('إضافة مهمة'),
@@ -424,6 +418,27 @@ class _HomeScreenState extends State<HomeScreen> {
                   wide ? tr('لا توجد مهام. أضف أول مهمة.') : tr('لا توجد مهام. اضغط + لإضافة أول مهمة.'),
                   style: TextStyle(color: cs.onSurfaceVariant),
                 ),
+              ),
+            if (_tasks.isNotEmpty)
+              Padding(
+                padding: EdgeInsets.only(top: 16, bottom: 8),
+                child: Row(children: [
+                  TaskRing(total: _tasks.length, done: doneN),
+                  SizedBox(width: 16),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(trf('{0} من {1}', [arNum(doneN), arNum(_tasks.length)]),
+                          style: tt.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
+                      SizedBox(height: 4),
+                      Text(
+                        doneN >= _tasks.length
+                            ? tr('أحسنت! أنجزت كل مهامك')
+                            : trf('بقي {0} مهام', [arNum(_tasks.length - doneN)]),
+                        style: TextStyle(color: doneN >= _tasks.length ? cs.primary : cs.onSurfaceVariant),
+                      ),
+                    ]),
+                  ),
+                ]),
               ),
             SizedBox(height: 4),
             for (final t in _tasks)
