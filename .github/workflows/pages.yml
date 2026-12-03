@@ -1,9 +1,8 @@
 name: Deploy web app
 
 on:
+  # يدوي فقط: GitHub Pages لا يعمل مع المستودع الخاص في الخطة المجانية. النشر الآن عبر netlify.yml.
   workflow_dispatch:
-  push:
-    branches: [main]
 
 permissions:
   contents: read

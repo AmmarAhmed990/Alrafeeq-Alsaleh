@@ -38,11 +38,12 @@
 - **الذكاء الاصطناعي:** دالة `rafeeq` تستخدم Gemini إذا وُجد `GEMINI_API_KEY`، وإلا Claude عبر `ANTHROPIC_API_KEY`. المفاتيح في Supabase Edge Function secrets فقط، ولا تُكتب في الكود ولا في المحادثة.
 - **CI:** GitHub Actions.
   - `build-apk.yml` يبني APK وينشره في release باسم `latest`.
-  - `pages.yml` يبني نسخة الويب وينشرها على GitHub Pages مع `web_static/*.html`.
+  - `netlify.yml` يبني نسخة الويب وينشرها على Netlify (`alrafeeq-alsaleh.netlify.app`) مع `web_static/*.html` عند كل push إلى main. يحتاج secret باسم `NETLIFY_AUTH_TOKEN`.
+  - `pages.yml` (GitHub Pages) صار يدوياً فقط، لأن المستودع خاص والخطة مجانية.
 
 ## هيكل الملفات
 
-لا يوجد `pubspec.yaml` ولا مجلدا `android/` و`web/` في المستودع. الـ CI يشغّل `flutter create` ثم `flutter pub add` ثم ينسخ `lib/` و`assets/`، ويطبّق `tools/patch_*.py`. أي حزمة جديدة تُضاف في سطر `flutter pub add` في **كلا** ملفي workflow.
+لا يوجد `pubspec.yaml` ولا مجلدا `android/` و`web/` في المستودع. الـ CI يشغّل `flutter create` ثم `flutter pub add` ثم ينسخ `lib/` و`assets/`، ويطبّق `tools/patch_*.py`. أي حزمة جديدة تُضاف في سطر `flutter pub add` في **كل** ملفات workflow الثلاثة.
 
 ```
 lib/
@@ -92,7 +93,7 @@ setup.ps1                            بناء محلي على ويندوز
 - **Git:**
   - الرفع بـ `git -c push.negotiate=true push origin HEAD:main`.
   - لا تُضف سطور `Co-Authored-By` أو أي إشارة للذكاء الاصطناعي في الـ commits.
-  - المستودع قد يصبح خاصاً.
+  - المستودع خاص. تنزيل الـ APK من الـ release يحتاج تسجيل الدخول في GitHub.
 
 ## ما خلصناه
 

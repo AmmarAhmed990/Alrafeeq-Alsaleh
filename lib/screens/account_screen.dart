@@ -169,7 +169,7 @@ class _AccountScreenState extends State<AccountScreen> {
   Widget _legal() {
     final cs = Theme.of(context).colorScheme;
     void open(String page) => launchUrl(
-          Uri.parse('https://ammarahmed990.github.io/Alrafeeq-Alsaleh/$page'),
+          Uri.parse('$webUrl/$page'),
           mode: LaunchMode.externalApplication,
         );
     return Column(children: [

@@ -1,0 +1,85 @@
+name: Deploy web app to Netlify
+
+# يبني نسخة الويب وينشرها على Netlify. يعمل مع المستودع الخاص.
+# يحتاج secret باسم NETLIFY_AUTH_TOKEN (Personal access token من Netlify).
+# اسم الموقع من المتغير NETLIFY_SITE_NAME، والافتراضي alrafeeq-alsaleh،
+# ويُنشأ الموقع تلقائياً في أول تشغيل إذا لم يكن موجوداً.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: netlify
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+      SITE_NAME: ${{ vars.NETLIFY_SITE_NAME || 'alrafeeq-alsaleh' }}
+    steps:
+      - name: Check Netlify token
+        run: |
+          if [ -z "$NETLIFY_AUTH_TOKEN" ]; then
+            echo "::error::Missing secret NETLIFY_AUTH_TOKEN. Add it in Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Build the Flutter web app
+        shell: bash
+        run: |
+          set -euo pipefail
+          flutter create --org com.alrafeeq --project-name alrafeeq_alsaleh --platforms web webapp
+          cd webapp
+          flutter pub add supabase_flutter shared_preferences url_launcher http google_fonts timezone "flutter_local_notifications:^19.0.0" "audioplayers:^6.0.0" hijri app_links
+          flutter pub add flutter_localizations --sdk=flutter
+          flutter pub add dev:flutter_launcher_icons
+          rm -rf lib
+          cp -r ../lib lib
+          mkdir -p assets/quran assets/icon
+          cp ../assets/quran/pages.json assets/quran/pages.json
+          cp ../assets/icon/*.png assets/icon/
+          mkdir -p assets/loading && cp ../assets/loading/* assets/loading/
+          printf '%s\n' 'flutter_launcher_icons:' '  android: false' '  ios: false' '  image_path: "assets/icon/icon.png"' '  web:' '    generate: true' '    image_path: "assets/icon/icon.png"' '    background_color: "#0E6B4E"' '    theme_color: "#0E6B4E"' > flutter_launcher_icons.yaml
+          mkdir -p assets/fonts
+          for w in Regular Medium Bold; do curl -fsSL --retry 3 -o assets/fonts/Tajawal-$w.ttf "https://raw.githubusercontent.com/google/fonts/main/ofl/tajawal/Tajawal-$w.ttf" || true; done
+          python3 ../tools/patch_pubspec.py pubspec.yaml
+          sed -i 's|<title>[^<]*</title>|<title>الرفيق الصالح</title>|' web/index.html
+          sed -i 's|<html[^>]*>|<html lang="ar" dir="rtl">|' web/index.html
+          dart run flutter_launcher_icons
+          flutter build web --release --base-href /
+          cp ../web_static/*.html build/web/
+
+      - name: Find or create the Netlify site
+        id: site
+        run: |
+          set -euo pipefail
+          api=https://api.netlify.com/api/v1
+          auth="Authorization: Bearer $NETLIFY_AUTH_TOKEN"
+          id=$(curl -fsS -H "$auth" "$api/sites?name=$SITE_NAME&filter=all" \
+            | jq -r --arg n "$SITE_NAME" '[.[] | select(.name == $n)][0].id // empty')
+          if [ -z "$id" ]; then
+            id=$(curl -fsS -X POST -H "$auth" -H "Content-Type: application/json" \
+              -d "{\"name\":\"$SITE_NAME\"}" "$api/sites" | jq -r .id)
+            echo "Created site $SITE_NAME"
+          fi
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Deploy
+        run: npx --yes netlify-cli@latest deploy --dir webapp/build/web --prod --no-build --site "${{ steps.site.outputs.id }}" --message "${{ github.sha }}"
