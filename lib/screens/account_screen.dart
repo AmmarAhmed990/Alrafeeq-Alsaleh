@@ -132,7 +132,7 @@ class _AccountScreenState extends State<AccountScreen> {
             url: 'https://alquran.cloud'),
         item(Icons.graphic_eq, tr('التلاوة'), tr('الشيخ علي جابر · quran.com'), url: 'https://quran.com'),
         item(Icons.lightbulb_outline, tr('التفسير'),
-            tr('التفسير الميسر (مجمع الملك فهد لطباعة المصحف الشريف)، وتفسير السعدي «تيسير الكريم الرحمن»، وتفسير ابن كثير «تفسير القرآن العظيم»، ومختصر تفسير ابن كثير بالإنجليزية (دار السلام) · عبر quran.com'),
+            tr('التفسير الميسر · نخبة من العلماء · مجمع الملك فهد لطباعة المصحف الشريف'),
             url: 'https://quran.com'),
         item(Icons.auto_stories_outlined, tr('الأذكار والأدعية'),
             tr('حصن المسلم للشيخ سعيد بن علي القحطاني')),

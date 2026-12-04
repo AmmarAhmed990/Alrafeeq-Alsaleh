@@ -146,7 +146,7 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
     );
     if (!mounted) return;
     if (choice == 'play') await _playAyah(r);
-    if (choice == 'tafsir') await showTafsir(context, widget.prefs, r.sn, r.n);
+    if (choice == 'tafsir') await showTafsir(context, r.sn, r.n);
   }
 
   Future<void> _playAyah(AyahRef r) async {

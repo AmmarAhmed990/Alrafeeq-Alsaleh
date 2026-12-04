@@ -60,7 +60,7 @@ lib/
   quran_source.dart    QuranRepo / QuranAyah: نص الصفحات
   surahs.dart          أسماء السور وصفحة بداية كل سورة
   adhkar.dart          AdhkarCategory / Dhikr مع المصادر
-  tafsir.dart          تفسير الآية من api.quran.com: الميسر (16)، السعدي (91)، ابن كثير (14)، Ibn Kathir Abridged (169)
+  tafsir.dart          تفسير الآية بالعربية فقط من مصدر واحد: التفسير الميسر (مجمع الملك فهد)، api.quran.com tafsir 16
   rafeeq_agent.dart    RafeeqAgent: سياق المستخدم، تنفيذ الأدوات، الاتصال بالدالة
   contact.dart         فتح Gmail للتواصل
   responsive.dart      نقاط القطع للويب
