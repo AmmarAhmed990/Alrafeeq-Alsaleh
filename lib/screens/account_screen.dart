@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -364,6 +365,44 @@ class _AccountScreenState extends State<AccountScreen> {
     );
   }
 
+  /// منبه الحوقلة: تشغيل/إيقاف، واختيار التكرار.
+  Widget _hawqala() {
+    final on = p.getBool(NKey.hqOn) ?? false;
+    final every = p.getInt(NKey.hqEvery) ?? 3;
+    String label(int h) => switch (h) {
+          1 => tr('كل ساعة'),
+          24 => tr('كل ٢٤ ساعة'),
+          _ => trf('كل {0} ساعات', [arNum(h)]),
+        };
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      SwitchListTile(
+        contentPadding: EdgeInsets.zero,
+        title: Text(tr('منبه الحوقلة')),
+        subtitle: Text(tr('تذكير بقول: لا حول ولا قوة إلا بالله')),
+        value: on,
+        onChanged: (v) => _toggleNotif(NKey.hqOn, v),
+      ),
+      if (on) ...[
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          for (final h in hawqalaIntervals)
+            ChoiceChip(
+              label: Text(label(h)),
+              selected: every == h,
+              onSelected: (_) async {
+                await p.setInt(NKey.hqEvery, h);
+                await Notifier.apply(p);
+                if (mounted) setState(() {});
+              },
+            ),
+        ]),
+        SizedBox(height: 6),
+        Text(tr('لا يصل التذكير في ساعات النوم (من ١٢ ليلاً إلى ٧ صباحاً).'),
+            style: Theme.of(context).textTheme.bodySmall),
+        SizedBox(height: 8),
+      ],
+    ]);
+  }
+
   Widget _reminders() {
     final tt = Theme.of(context).textTheme;
     return Panel(
@@ -374,6 +413,8 @@ class _AccountScreenState extends State<AccountScreen> {
         _timeRow(tr('تذكير بسورة الملك'), NKey.mulkOn, NKey.mulkH, NKey.mulkM, 21),
         _timeRow(tr('أذكار الصباح'), NKey.amOn, NKey.amH, NKey.amM, 7, defOn: true),
         _timeRow(tr('أذكار المساء'), NKey.pmOn, NKey.pmH, NKey.pmM, 19, defOn: true),
+        _timeRow(tr('تذكير بصلاة الوتر'), NKey.witrOn, NKey.witrH, NKey.witrM, 22),
+        _hawqala(),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
           title: Text(tr('تنبيهات السنن والمواسم')),
@@ -422,7 +463,7 @@ class _AccountScreenState extends State<AccountScreen> {
             ),
             Center(
               child: Text('بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ',
-                  style: TextStyle(fontSize: font, fontFamily: 'serif')),
+                  style: GoogleFonts.amiriQuran(fontSize: font, height: 1.9)),
             ),
           ]),
         ),

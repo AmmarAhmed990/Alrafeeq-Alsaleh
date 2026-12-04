@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -9,7 +10,10 @@ import '../appearance.dart';
 import '../data.dart';
 import '../responsive.dart';
 import '../widgets.dart';
+import '../adhkar.dart';
+import '../surahs.dart';
 import 'adhkar_screen.dart';
+import 'rafeeq_screen.dart';
 import 'reader_screen.dart';
 import '../i18n.dart';
 
@@ -433,7 +437,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       Text(
                         doneN >= _tasks.length
                             ? tr('أحسنت! أنجزت كل مهامك')
-                            : trf('بقي {0} مهام', [arNum(_tasks.length - doneN)]),
+                            : tasksLeftText(_tasks.length - doneN),
                         style: TextStyle(color: doneN >= _tasks.length ? cs.primary : cs.onSurfaceVariant),
                       ),
                     ]),
@@ -477,9 +481,12 @@ class _HomeScreenState extends State<HomeScreen> {
       body: PageColumn(
         maxWidth: 760,
         twoColumn: true,
+        span: wide ? 2 : 0,
         children: [
           if (!wide) ThemeSwitchRow(),
-          _tasksCard(), // أعلى اليمين
+          RafeeqBanner(prefs: p),
+          TimeCard(prefs: p),
+          _tasksCard(),
           _wirdCard(),
         ],
         footer: [
@@ -488,6 +495,113 @@ class _HomeScreenState extends State<HomeScreen> {
           MottoCard(),
         ],
       ),
+    );
+  }
+}
+
+/// «بقي … مهام» بصيغة العدد العربية الصحيحة.
+String tasksLeftText(int n) {
+  if (n == 1) return tr('بقيت مهمة واحدة');
+  if (n == 2) return tr('بقيت مهمتان');
+  if (n <= 10) return trf('بقي {0} مهام', [arNum(n)]);
+  return trf('بقي {0} مهمة', [arNum(n)]);
+}
+
+/// البطاقة الرئيسية حسب وقت اليوم: أذكار الصباح، أذكار المساء،
+/// سورة الكهف ليلة الجمعة ويومها، أذكار النوم والوتر ليلاً، ومواصلة القراءة ظهراً.
+class TimeCard extends StatelessWidget {
+  final SharedPreferences prefs;
+  const TimeCard({super.key, required this.prefs});
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final now = DateTime.now();
+    final h = now.hour;
+    final kahf = (now.weekday == DateTime.thursday && h >= 18) ||
+        (now.weekday == DateTime.friday && h < 18);
+
+    late final IconData icon;
+    late final String title, sub, action;
+    late final VoidCallback onTap;
+    void openAdhkar(AdhkarCategory c) => Navigator.of(context).push(MaterialPageRoute(
+          builder: (_) => AdhkarScreen(category: c),
+        ));
+    void openPage(int page) => Navigator.of(context).push(MaterialPageRoute(
+          builder: (_) => ReaderScreen(initialPage: page, prefs: prefs),
+        ));
+
+    if (kahf) {
+      icon = Icons.auto_stories_outlined;
+      title = tr('سورة الكهف');
+      sub = now.weekday == DateTime.thursday
+          ? tr('ليلة الجمعة: نوّر ما بين الجمعتين بقراءة سورة الكهف.')
+          : tr('يوم الجمعة: نوّر ما بين الجمعتين بقراءة سورة الكهف.');
+      action = tr('اقرأ الكهف');
+      onTap = () => openPage(surahStartPage[17]);
+    } else if (h >= 4 && h < 12) {
+      icon = Icons.wb_sunny_outlined;
+      title = tr('أذكار الصباح');
+      sub = tr('ابدأ يومك بذكر الله، ففيها حفظ وطمأنينة.');
+      action = tr('ابدأ الأذكار');
+      onTap = () => openAdhkar(morningAdhkar);
+    } else if (h >= 15 && h < 21) {
+      icon = Icons.nights_stay_outlined;
+      title = tr('أذكار المساء');
+      sub = tr('اختم نهارك بذكر الله.');
+      action = tr('ابدأ الأذكار');
+      onTap = () => openAdhkar(eveningAdhkar);
+    } else if (h >= 21 || h < 4) {
+      icon = Icons.bedtime_outlined;
+      title = tr('أذكار النوم والوتر');
+      sub = tr('اجعل آخر يومك ذكراً، ولا تنسَ صلاة الوتر.');
+      action = tr('أذكار النوم');
+      onTap = () => openAdhkar(sleepAdhkar);
+    } else {
+      final last = prefs.getInt('lastpage');
+      icon = Icons.menu_book_outlined;
+      title = tr('وقفة مع القرآن');
+      sub = last != null
+          ? trf('أكمل من حيث وقفت (صفحة {0})', [arNum(last)])
+          : tr('اقرأ صفحة واحدة الآن، فالقليل الدائم خير.');
+      action = tr('اقرأ');
+      onTap = () => openPage(last ?? 1);
+    }
+
+    return LiftTile(
+      onTap: onTap,
+      color: cs.secondaryContainer,
+      padding: EdgeInsets.symmetric(horizontal: 22, vertical: 22),
+      child: Row(children: [
+        Container(
+          width: 52,
+          height: 52,
+          decoration: BoxDecoration(
+            color: cardColor(context).withOpacity(0.7),
+            shape: BoxShape.circle,
+          ),
+          child: Icon(icon, color: cs.secondary, size: 26),
+        ),
+        SizedBox(width: 16),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(title,
+                style: GoogleFonts.amiri(
+                  fontSize: 22,
+                  height: 1.4,
+                  fontWeight: FontWeight.bold,
+                  color: cs.onSecondaryContainer,
+                )),
+            SizedBox(height: 2),
+            Text(sub, style: TextStyle(color: cs.onSecondaryContainer.withOpacity(0.8), fontSize: 14)),
+          ]),
+        ),
+        SizedBox(width: 8),
+        Row(mainAxisSize: MainAxisSize.min, children: [
+          if (isWide(context)) Text(action, style: TextStyle(color: cs.secondary, fontWeight: FontWeight.w700)),
+          Icon(Icons.chevron_right, color: cs.secondary, semanticLabel: action),
+        ]),
+      ]),
     );
   }
 }

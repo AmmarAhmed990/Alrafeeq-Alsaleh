@@ -32,15 +32,35 @@ ThemeData _theme(Brightness b) {
       secondary: Color(0xFFA9842F),
       secondaryContainer: Color(0xFFF4ECD8),
       onSecondaryContainer: Color(0xFF4A3B12),
-      surface: Color(0xFFFAF9F6),
-      outlineVariant: Color(0xFFE8E4DA),
+      surface: Color(0xFFFBF7EE),
+      surfaceContainerHighest: Color(0xFFEFE9DB),
+      outlineVariant: Color(0xFFE8E0CF),
+    );
+  } else {
+    // رمادي داكن دافئ بدل الأسود الحاد.
+    cs = cs.copyWith(
+      primary: Color(0xFF8CC7A8),
+      onPrimary: Color(0xFF0F2A1E),
+      primaryContainer: Color(0xFF2F3A33),
+      onPrimaryContainer: Color(0xFFD6EADD),
+      secondary: Color(0xFFD9BC7A),
+      secondaryContainer: Color(0xFF3A3326),
+      onSecondaryContainer: Color(0xFFF1E3C2),
+      surface: Color(0xFF1E1D1B),
+      onSurface: Color(0xFFE8E4DC),
+      onSurfaceVariant: Color(0xFFB9B3A8),
+      surfaceContainerLow: Color(0xFF282725),
+      surfaceContainer: Color(0xFF2C2B28),
+      surfaceContainerHighest: Color(0xFF353330),
+      outline: Color(0xFF7E786E),
+      outlineVariant: Color(0xFF3D3B37),
     );
   }
   final base = ThemeData(
     useMaterial3: true,
     colorScheme: cs,
     fontFamily: 'Tajawal',
-    scaffoldBackgroundColor: light ? Color(0xFFFAF9F6) : null,
+    scaffoldBackgroundColor: light ? Color(0xFFFBF7EE) : Color(0xFF1E1D1B),
   );
   final tt = base.textTheme;
   return base.copyWith(
@@ -56,12 +76,12 @@ ThemeData _theme(Brightness b) {
     appBarTheme: AppBarTheme(
       centerTitle: false,
       scrolledUnderElevation: 0,
-      backgroundColor: light ? Colors.white : null,
+      backgroundColor: light ? Color(0xFFFFFCF5) : Color(0xFF282725),
       surfaceTintColor: Colors.transparent,
     ),
     navigationBarTheme: NavigationBarThemeData(
       height: 68,
-      backgroundColor: light ? Colors.white : null,
+      backgroundColor: light ? Color(0xFFFFFCF5) : Color(0xFF282725),
       surfaceTintColor: Colors.transparent,
       indicatorColor: cs.primaryContainer,
       indicatorShape: StadiumBorder(),
@@ -76,7 +96,7 @@ ThemeData _theme(Brightness b) {
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: light ? Color(0xFFF3F1EA) : cs.surfaceContainerHighest,
+      fillColor: light ? Color(0xFFF3EDDF) : cs.surfaceContainerHighest,
       contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
@@ -98,6 +118,9 @@ ThemeData _theme(Brightness b) {
       actionTextColor: Color(0xFFE8D9A8),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
     ),
+    pageTransitionsTheme: PageTransitionsTheme(builders: {
+      for (final p in TargetPlatform.values) p: FadeForwardsPageTransitionsBuilder(),
+    }),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         textStyle: TextStyle(fontFamily: 'Tajawal', fontWeight: FontWeight.w700, fontSize: 15),

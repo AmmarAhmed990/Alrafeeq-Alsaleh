@@ -29,46 +29,64 @@ class RafeeqAvatar extends StatelessWidget {
   }
 }
 
-/// الزر العائم لفتح رفيق.
-class RafeeqButton extends StatefulWidget {
+/// شريط رفيق المختصر أعلى الرئيسية: ترحيب وتذكير بسطر واحد، والضغط يفتح المحادثة.
+class RafeeqBanner extends StatelessWidget {
   final SharedPreferences prefs;
-  const RafeeqButton({super.key, required this.prefs});
+  const RafeeqBanner({super.key, required this.prefs});
 
-  @override
-  State<RafeeqButton> createState() => _RafeeqButtonState();
-}
+  String _greeting() {
+    final h = DateTime.now().hour;
+    return h >= 4 && h < 12 ? tr('صباح الخير') : tr('مساء الخير');
+  }
 
-class _RafeeqButtonState extends State<RafeeqButton> {
-  bool hover = false;
+  /// رسالة اليوم بدون ذكاء اصطناعي: انقطاع عن الورد، ثم مناسبة الغد، ثم ورد اليوم.
+  String _message() {
+    final agent = RafeeqAgent(prefs);
+    if (agent.missedTwoDays) {
+      return tr('اشتقنا لك! صفحة واحدة اليوم تعيدك للطريق.');
+    }
+    final t = tomorrowSeasons();
+    if (t.isNotEmpty) return tr(t.first.body);
+    final w = agent.wird;
+    if (w['pages_per_day'] != null && w['done_today'] != true) {
+      return tr('وردك اليوم ينتظرك. هل نبدأ؟');
+    }
+    return tr('كيف أقدر أساعدك اليوم؟');
+  }
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    return Tooltip(
-      message: tr('تحدث مع رفيق'),
-      child: MouseRegion(
-        cursor: SystemMouseCursors.click,
-        onEnter: (_) => setState(() => hover = true),
-        onExit: (_) => setState(() => hover = false),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          curve: Curves.easeOut,
-          transform: Matrix4.translationValues(0, hover ? -4 : 0, 0),
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            border: Border.all(color: cs.primary, width: 3),
-            boxShadow: softShadow(hover: true),
-          ),
-          child: Material(
-            shape: const CircleBorder(),
-            clipBehavior: Clip.antiAlias,
-            color: Colors.white,
-            child: InkWell(
-              onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                builder: (_) => RafeeqScreen(prefs: widget.prefs),
-              )),
-              child: const RafeeqAvatar(size: 58),
-            ),
+    void open() => Navigator.of(context).push(MaterialPageRoute(
+          builder: (_) => RafeeqScreen(prefs: prefs),
+        ));
+    return Semantics(
+      button: true,
+      label: tr('تحدث مع رفيق'),
+      child: Material(
+        color: cs.primaryContainer.withOpacity(0.55),
+        borderRadius: BorderRadius.circular(40),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(40),
+          onTap: open,
+          child: Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(8, 8, 14, 8),
+            child: Row(children: [
+              const RafeeqAvatar(size: 40),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(trf('{0}، أنا رفيق', [_greeting()]),
+                      style: TextStyle(fontWeight: FontWeight.w700, color: cs.onPrimaryContainer)),
+                  Text(_message(),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 13, color: cs.onPrimaryContainer.withOpacity(0.8))),
+                ]),
+              ),
+              const SizedBox(width: 8),
+              Icon(Icons.chat_bubble_outline, size: 20, color: cs.primary),
+            ]),
           ),
         ),
       ),

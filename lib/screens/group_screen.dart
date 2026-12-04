@@ -544,7 +544,6 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
       if (nb != null) parts.add(nb);
       final jb = _joinCard();
       if (jb != null) parts.add(jb);
-      parts.add(MottoCard());
     } else {
       if (me != null || isOwner) parts.add(_shareCard());
       final hb = _hostCard();
@@ -564,12 +563,27 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
           ? null
           : AppBar(
               title: Text((info?['name'] as String?) ?? tr('الرفيق الصالح')),
-              actions: [LangSwitch(), SizedBox(width: 8), ThemeSwitch(), SizedBox(width: 12)],
+              actions: [
+                LangSwitch(),
+                SizedBox(width: 8),
+                ThemeSwitch(),
+                IconButton(
+                  tooltip: tr('ما هي الختمة الجماعية؟'),
+                  onPressed: () => showKhatmaInfo(context),
+                  icon: Icon(Icons.help_outline),
+                ),
+                SizedBox(width: 4),
+              ],
             ),
       body: PageColumn(children: [
         if (isWide(context))
-          Text((info?['name'] as String?) ?? tr('الرفيق الصالح'),
-              style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
+          Row(children: [
+            Expanded(
+              child: Text((info?['name'] as String?) ?? tr('الرفيق الصالح'),
+                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
+            ),
+            KhatmaInfoChip(),
+          ]),
         ...parts,
       ]),
     );

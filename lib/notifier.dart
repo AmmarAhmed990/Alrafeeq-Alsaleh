@@ -8,8 +8,9 @@ import 'seasons.dart';
 
 /// أرقام التنبيهات.
 class NId {
-  static const wird = 1, mulk = 2, morning = 3, evening = 4, comeback = 5, monday = 6, thursday = 7;
+  static const wird = 1, mulk = 2, morning = 3, evening = 4, comeback = 5, monday = 6, thursday = 7, witr = 8;
   static const seasonBase = 100; // ١٠٠ فما فوق: الأيام البيض وعشر ذي الحجة
+  static const hawqalaBase = 200; // ٢٠٠ + الساعة: منبه الحوقلة
 }
 
 /// مفاتيح الإعدادات في prefs.
@@ -19,6 +20,23 @@ class NKey {
   static const amOn = 'n_am_on', amH = 'n_am_h', amM = 'n_am_m';
   static const pmOn = 'n_pm_on', pmH = 'n_pm_h', pmM = 'n_pm_m';
   static const sunnahOn = 'n_sunnah_on';
+  static const witrOn = 'n_witr_on', witrH = 'n_witr_h', witrM = 'n_witr_m';
+  static const hqOn = 'n_hq_on', hqEvery = 'n_hq_every';
+}
+
+/// خيارات منبه الحوقلة بالساعات.
+const hawqalaIntervals = [1, 3, 6, 12, 24];
+
+/// ساعات منبه الحوقلة خلال اليوم: تبدأ ٩ صباحاً وتتكرر كل [every] ساعة،
+/// ولا تصل في ساعات النوم (من ١٢ ليلاً إلى ٧ صباحاً).
+List<int> hawqalaHours(int every) {
+  final e = hawqalaIntervals.contains(every) ? every : 3;
+  final out = <int>{};
+  for (var k = 0; k < 24; k += e) {
+    final h = (9 + k) % 24;
+    if (h >= 7) out.add(h);
+  }
+  return out.toList()..sort();
 }
 
 class Notifier {
@@ -135,6 +153,16 @@ class Notifier {
       if (p.getBool(NKey.pmOn) ?? true) {
         await _daily(NId.evening, tr('أذكار المساء'), tr('حان وقت أذكار المساء.'),
             p.getInt(NKey.pmH) ?? 19, p.getInt(NKey.pmM) ?? 0);
+      }
+      if (p.getBool(NKey.witrOn) ?? false) {
+        await _daily(NId.witr, tr('صلاة الوتر'), tr('لا تنسَ صلاة الوتر قبل أن تنام، ولو ركعة واحدة.'),
+            p.getInt(NKey.witrH) ?? 22, p.getInt(NKey.witrM) ?? 0);
+      }
+      if (p.getBool(NKey.hqOn) ?? false) {
+        for (final h in hawqalaHours(p.getInt(NKey.hqEvery) ?? 3)) {
+          await _daily(NId.hawqalaBase + h, tr('لا حول ولا قوة إلا بالله'),
+              tr('كنز من كنوز الجنة. قلها الآن.'), h, 0);
+        }
       }
       // السنن والمواسم: تنبيه في الليلة السابقة الساعة ٨ مساءً
       if (p.getBool(NKey.sunnahOn) ?? true) {

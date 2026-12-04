@@ -22,8 +22,13 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
 
   void _tap(int i) {
     if (left[i] == 0) return;
-    HapticFeedback.selectionClick();
     setState(() => left[i]--);
+    if (left[i] == 0) {
+      HapticFeedback.mediumImpact();
+      if (left.every((x) => x == 0)) HapticFeedback.heavyImpact();
+    } else {
+      HapticFeedback.selectionClick();
+    }
   }
 
   void _reset() => setState(() => left = [for (final d in widget.category.items) d.count]);
@@ -59,14 +64,33 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
           style: TextStyle(color: cs.onSurfaceVariant),
         ),
         for (var i = 0; i < items.length; i++) _card(i, items[i]),
-        if (done == items.length)
-          Center(
-            child: Padding(
-              padding: EdgeInsets.symmetric(vertical: 8),
-              child: Text(tr('تقبّل الله منك'),
-                  style: TextStyle(color: cs.primary, fontWeight: FontWeight.bold, fontSize: 18)),
-            ),
+        AnimatedSwitcher(
+          duration: Duration(milliseconds: 450),
+          switchInCurve: Curves.easeOutBack,
+          transitionBuilder: (child, a) => FadeTransition(
+            opacity: a,
+            child: ScaleTransition(scale: Tween(begin: 0.85, end: 1.0).animate(a), child: child),
           ),
+          child: done == items.length && items.isNotEmpty
+              ? Center(
+                  key: ValueKey('done'),
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(vertical: 12),
+                    child: Column(children: [
+                      Container(
+                        width: 64,
+                        height: 64,
+                        decoration: BoxDecoration(color: cs.primaryContainer, shape: BoxShape.circle),
+                        child: Icon(Icons.check_rounded, size: 36, color: cs.primary),
+                      ),
+                      SizedBox(height: 10),
+                      Text(tr('تقبّل الله منك'),
+                          style: TextStyle(color: cs.primary, fontWeight: FontWeight.bold, fontSize: 18)),
+                    ]),
+                  ),
+                )
+              : SizedBox.shrink(key: ValueKey('wait')),
+        ),
       ]),
     );
   }
@@ -95,24 +119,7 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
               child: Text(trSource(d.source),
                   style: TextStyle(color: cs.onSurfaceVariant, fontSize: 12.5)),
             ),
-            AnimatedContainer(
-              duration: Duration(milliseconds: 200),
-              padding: EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-              decoration: BoxDecoration(
-                color: finished ? cs.primary : cs.primaryContainer,
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: finished
-                  ? Icon(Icons.check, size: 18, color: cs.onPrimary)
-                  : Text(
-                      d.count == 1 ? tr('مرة') : '${arNum(left[i])} / ${arNum(d.count)}',
-                      style: TextStyle(
-                        color: cs.onPrimaryContainer,
-                        fontWeight: FontWeight.bold,
-                        fontFeatures: [FontFeature.tabularFigures()],
-                      ),
-                    ),
-            ),
+            _CountRing(total: d.count, left: left[i]),
           ]),
         ]),
       ),
@@ -176,5 +183,73 @@ class AdhkarTopics extends StatelessWidget {
         },
       ),
     ]);
+  }
+}
+
+/// عدّاد التسبيح: حلقة تمتلئ بهدوء مع كل ضغطة، ثم علامة صح عند الاكتمال.
+class _CountRing extends StatelessWidget {
+  final int total, left;
+  const _CountRing({required this.total, required this.left});
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final finished = left == 0;
+    final frac = total == 0 ? 1.0 : (total - left) / total;
+    const size = 54.0;
+    return Semantics(
+      label: finished ? tr('اكتمل') : trf('بقي {0} من {1}', [arNum(left), arNum(total)]),
+      child: AnimatedScale(
+        // نبضة خفيفة عند الاكتمال
+        scale: finished ? 1.08 : 1,
+        duration: Duration(milliseconds: 260),
+        curve: Curves.easeOutBack,
+        child: SizedBox(
+          width: size,
+          height: size,
+          child: TweenAnimationBuilder<double>(
+            tween: Tween(end: frac),
+            duration: Duration(milliseconds: 380),
+            curve: Curves.easeOutCubic,
+            builder: (_, v, __) => Stack(alignment: Alignment.center, children: [
+              AnimatedContainer(
+                duration: Duration(milliseconds: 260),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: finished ? cs.primary : cs.primaryContainer.withOpacity(0.5),
+                ),
+              ),
+              SizedBox(
+                width: size,
+                height: size,
+                child: CircularProgressIndicator(
+                  value: v,
+                  strokeWidth: 4,
+                  strokeCap: StrokeCap.round,
+                  color: cs.primary,
+                  backgroundColor: Colors.transparent,
+                ),
+              ),
+              AnimatedSwitcher(
+                duration: Duration(milliseconds: 220),
+                transitionBuilder: (c, a) => ScaleTransition(scale: a, child: c),
+                child: finished
+                    ? Icon(Icons.check_rounded, key: ValueKey('ok'), size: 26, color: cs.onPrimary)
+                    : Text(
+                        total == 1 ? tr('مرة') : arNum(left),
+                        key: ValueKey(left),
+                        style: TextStyle(
+                          color: cs.onPrimaryContainer,
+                          fontWeight: FontWeight.bold,
+                          fontSize: total == 1 ? 13 : 16,
+                          fontFeatures: [FontFeature.tabularFigures()],
+                        ),
+                      ),
+              ),
+            ]),
+          ),
+        ),
+      ),
+    );
   }
 }

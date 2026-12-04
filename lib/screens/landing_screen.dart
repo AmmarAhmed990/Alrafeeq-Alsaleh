@@ -115,8 +115,11 @@ class _LandingScreenState extends State<LandingScreen> {
 
     return Scaffold(
       body: PageColumn(children: [
-        if (!isWide(context)) ThemeSwitchRow(),
-        SizedBox(height: 8),
+        Row(children: [
+          if (!isWide(context)) ...[LangSwitch(), SizedBox(width: 8), ThemeSwitch()],
+          Spacer(),
+          KhatmaInfoChip(),
+        ]),
         Column(children: [
           Brand(size: 72),
           SizedBox(height: 12),
@@ -125,7 +128,6 @@ class _LandingScreenState extends State<LandingScreen> {
           SizedBox(height: 2),
           Text(tr('ختمة جماعية مع أصحابك'), style: sub),
         ]),
-        MottoCard(),
         Panel(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,

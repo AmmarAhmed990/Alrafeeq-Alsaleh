@@ -28,7 +28,7 @@ class PageColumn extends StatelessWidget {
   Widget build(BuildContext context) {
     final wide = isWide(context);
     final pad = wide ? 32.0 : 16.0;
-    final gap = wide ? 24.0 : 20.0;
+    final gap = wide ? 28.0 : 22.0;
 
     Widget body;
     if (wide && twoColumn) {
@@ -132,7 +132,7 @@ class _PanelState extends State<Panel> {
         padding: EdgeInsets.all(24),
         decoration: BoxDecoration(
           color: cardColor(context),
-          borderRadius: BorderRadius.circular(isWide(context) ? 16 : 20),
+          borderRadius: BorderRadius.circular(kRadius),
           boxShadow: softShadow(hover: hover),
         ),
         child: widget.child,
@@ -151,7 +151,7 @@ class SoftCard extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: cardColor(context),
-        borderRadius: BorderRadius.circular(isWide(context) ? 16 : 20),
+        borderRadius: BorderRadius.circular(kRadius),
         boxShadow: softShadow(),
       ),
       clipBehavior: Clip.antiAlias,
@@ -174,6 +174,91 @@ class Brand extends StatelessWidget {
         borderRadius: BorderRadius.circular(size * 0.26),
         child: Image.asset('assets/icon/brand.png', width: size, height: size, fit: BoxFit.cover),
       ),
+    );
+  }
+}
+
+/// يشرح فكرة الختمة الجماعية ومميزاتها في نافذة سفلية.
+Future<void> showKhatmaInfo(BuildContext context) {
+  final cs = Theme.of(context).colorScheme;
+  final tt = Theme.of(context).textTheme;
+  Widget point(IconData icon, String title, String body) => Padding(
+        padding: EdgeInsets.only(bottom: 14),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(color: cs.primaryContainer, borderRadius: BorderRadius.circular(12)),
+            child: Icon(icon, size: 20, color: cs.primary),
+          ),
+          SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(title, style: TextStyle(fontWeight: FontWeight.w700)),
+              Text(body, style: TextStyle(color: cs.onSurfaceVariant, fontSize: 14)),
+            ]),
+          ),
+        ]),
+      );
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    backgroundColor: cardColor(context),
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
+    builder: (ctx) => SafeArea(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(ctx).height * 0.85),
+        child: SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(24, 0, 24, 20),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text(tr('ما هي الختمة الجماعية؟'),
+                style: GoogleFonts.amiri(fontSize: 24, fontWeight: FontWeight.bold, color: cs.primary)),
+            SizedBox(height: 6),
+            Text(
+              tr('تختم القرآن مع أهلك أو أصحابك: يقرأ الجميع ورداً يومياً صغيراً، وتشجّعون بعضكم حتى تكتمل الختمة. الصحبة الصالحة تعينك على الاستمرار.'),
+              style: tt.bodyLarge,
+            ),
+            SizedBox(height: 20),
+            point(Icons.group_add_outlined, tr('أنشئ مجموعة'),
+                tr('سمِّ المجموعة وحدد عدد الصفحات اليومية، مثلاً ٤ صفحات.')),
+            point(Icons.share_outlined, tr('ادعُ أصحابك'),
+                tr('شارك الرمز أو الرابط أو أرسل الدعوة بواتساب، والمضيف يوافق على من ينضم.')),
+            point(Icons.menu_book_outlined, tr('اقرأ ورد اليوم'),
+                tr('افتح الورد داخل التطبيق واستمع للتلاوة، ثم اضغط «أنهيت وردي».')),
+            point(Icons.check_circle_outline, tr('علامة صح بجانب اسمك'),
+                tr('يرى الجميع من أنهى ورده اليوم، فيتشجع الباقون.')),
+            point(Icons.notifications_active_outlined, tr('ذكّر من تأخر'),
+                tr('بزر «ذكّره» يصل لصاحبك تذكير لطيف يعيده للورد.')),
+            point(Icons.timeline_outlined, tr('تابع التقدم'),
+                tr('تعرف متى تكتمل الختمة وكم قرأتم معاً.')),
+            SizedBox(height: 6),
+            FilledButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              style: FilledButton.styleFrom(minimumSize: Size.fromHeight(50)),
+              child: Text(tr('فهمت')),
+            ),
+          ]),
+        ),
+      ),
+    ),
+  );
+}
+
+/// زر صغير «ما هي الختمة الجماعية؟».
+class KhatmaInfoChip extends StatelessWidget {
+  const KhatmaInfoChip({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return ActionChip(
+      avatar: Icon(Icons.help_outline, size: 18, color: cs.primary),
+      label: Text(tr('ما هي الختمة الجماعية؟')),
+      side: BorderSide(color: cs.outlineVariant),
+      backgroundColor: cardColor(context),
+      shape: StadiumBorder(),
+      onPressed: () => showKhatmaInfo(context),
     );
   }
 }
@@ -397,7 +482,7 @@ class _LiftTileState extends State<LiftTile> {
 
   @override
   Widget build(BuildContext context) {
-    final r = BorderRadius.circular(isWide(context) ? 16 : 20);
+    final r = BorderRadius.circular(kRadius);
     return MouseRegion(
       cursor: widget.onTap != null ? SystemMouseCursors.click : MouseCursor.defer,
       onEnter: (_) => setState(() => hover = true),
