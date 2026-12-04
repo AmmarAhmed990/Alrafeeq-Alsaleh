@@ -94,6 +94,7 @@ setup.ps1                            بناء محلي على ويندوز
   - الرفع بـ `git -c push.negotiate=true push origin HEAD:main`.
   - لا تُضف سطور `Co-Authored-By` أو أي إشارة للذكاء الاصطناعي في الـ commits.
   - المستودع خاص. تنزيل الـ APK من الـ release يحتاج تسجيل الدخول في GitHub.
+  - بعد كل تعديل: ادمج في main ليُنشر، ثم أرسل للمستخدم رابط الموقع (`alrafeeq-alsaleh.netlify.app`) وملف الـ APK الجديد.
 
 ## ما خلصناه
 
