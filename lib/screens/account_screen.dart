@@ -164,7 +164,7 @@ class _AccountScreenState extends State<AccountScreen> {
           title: Text(tr('عن التطبيق'), style: tt.titleMedium),
           children: [
             Text(
-              tr('«الرفيق الصالح» تطبيق مجاني يعينك على المداومة على القرآن والذكر، وحدك أو مع أهلك وأصحابك. فكرته مأخوذة من قول النبي ﷺ: «أحب الأعمال إلى الله أدومها وإن قلّ»، فالهدف ليس الكثرة بل الاستمرار على القليل كل يوم.'),
+              tr('«الرفيق الصالح» هو مساحة رقمية هادئة وموثوقة، صُممت لتكون رفيقك اليومي في رحلتك الإيمانية، وتجمع لك كل ما تحتاجه لتنظيم عباداتك وأورادك اليومية في مكان واحد، بكل يسر وسكينة.'),
               style: tt.bodyLarge,
             ),
             const SizedBox(height: 10),
@@ -174,11 +174,6 @@ class _AccountScreenState extends State<AccountScreen> {
             point(Icons.wb_sunny_outlined, tr('أذكار الصباح والمساء والنوم والسفر والأدعية النبوية، مع مصادرها وعدّاد للتسبيح.')),
             point(Icons.notifications_active_outlined, tr('تذكيرات بالورد وسورة الملك والأذكار والوتر والحوقلة، وبمواسم الطاعات.')),
             point(Icons.chat_bubble_outline, tr('«رفيق»: مساعد يرتب مهامك، ويعدّل تذكيراتك، ويحسب زكاتك، ويذكّرك بالسنن.')),
-            const SizedBox(height: 6),
-            Text(
-              tr('التطبيق مجاني بالكامل ولا يجمع أي أموال. نسأل الله أن يجعله صدقة جارية وأن يتقبل منا ومنكم.'),
-              style: TextStyle(color: cs.onSurfaceVariant),
-            ),
           ],
         ),
       ),
