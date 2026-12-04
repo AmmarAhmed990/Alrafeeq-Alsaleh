@@ -27,7 +27,7 @@ if (-not (Test-Path $proj)) {
 }
 Set-Location $proj
 
-Run flutter pub add supabase_flutter shared_preferences url_launcher http google_fonts
+Run flutter pub add "supabase_flutter:2.18.3" shared_preferences url_launcher http google_fonts
 Run flutter pub add flutter_localizations --sdk=flutter
 
 # Replace the sample app with ours

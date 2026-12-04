@@ -5,14 +5,21 @@ on:
   push:
     branches: [main, master]
 
+# البناء بصلاحية قراءة فقط؛ صلاحية الكتابة لمهمة النشر وحدها.
 permissions:
-  contents: write
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-java@v4
         with:
@@ -23,13 +30,13 @@ jobs:
         with:
           channel: stable
 
-      - name: Create the Flutter project and build the APK
+      - name: Create the Flutter project
         shell: bash
         run: |
           set -euo pipefail
           flutter create --org com.alrafeeq --project-name alrafeeq_alsaleh --platforms android app
           cd app
-          flutter pub add supabase_flutter shared_preferences url_launcher http google_fonts timezone "flutter_local_notifications:^19.0.0" "audioplayers:^6.0.0" hijri app_links
+          flutter pub add "supabase_flutter:2.18.3" shared_preferences url_launcher http google_fonts timezone "flutter_local_notifications:^19.0.0" "audioplayers:^6.0.0" hijri app_links
           flutter pub add flutter_localizations --sdk=flutter
           flutter pub add dev:flutter_launcher_icons
           rm -rf lib
@@ -48,21 +55,52 @@ jobs:
           sed -i 's|android:label="[^"]*"|android:label="الرفيق الصالح"|' "$M"
           python3 ../tools/patch_android.py .
           dart run flutter_launcher_icons
+
+      # مفتاح توقيع ثابت (من أسرار المستودع) حتى تعمل التحديثات فوق النسخة المثبتة.
+      # إذا لم تُضف الأسرار يبقى توقيع debug كما كان.
+      - name: Build the APK
+        shell: bash
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          cd app
+          if [ -n "${KEYSTORE_B64:-}" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            export ANDROID_KEYSTORE_PATH="$RUNNER_TEMP/release.jks"
+          fi
+          python3 ../tools/patch_signing.py .
           flutter build apk --release
+          rm -f "$RUNNER_TEMP/release.jks"
 
       - uses: actions/upload-artifact@v4
         with:
           name: alrafeeq-apk
           path: app/build/app/outputs/flutter-apk/app-release.apk
 
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: alrafeeq-apk
+
       - name: Publish the APK as a release with a direct download link
-        if: github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         shell: bash
         run: |
-          gh release delete latest --yes --cleanup-tag || true
-          gh release create latest app/build/app/outputs/flutter-apk/app-release.apk \
-            --title "الرفيق الصالح (APK)" \
-            --notes "Latest build. Download app-release.apk and install it on Android." \
-            --target "$GITHUB_SHA"
+          if gh release view latest >/dev/null 2>&1; then
+            gh release upload latest app-release.apk --clobber
+          else
+            gh release create latest app-release.apk \
+              --title "الرفيق الصالح (APK)" \
+              --notes "Latest build. Download app-release.apk and install it on Android." \
+              --target "$GITHUB_SHA"
+          fi

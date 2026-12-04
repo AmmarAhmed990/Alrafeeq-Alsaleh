@@ -102,7 +102,7 @@ create policy groups_update on public.groups for update to authenticated
   using (owner_id = auth.uid()) with check (owner_id = auth.uid());
 
 -- members: members read; you add yourself only if approved (or you are the host);
--- you can rename yourself; the host removes.
+-- you can rename yourself (name only; group_code cannot move you into another group); the host removes.
 drop policy if exists members_select on public.members;
 create policy members_select on public.members for select to authenticated
   using (public.is_member(group_code) or public.is_host(group_code));
@@ -111,7 +111,10 @@ create policy members_insert on public.members for insert to authenticated
   with check (user_id = auth.uid() and (public.is_host(group_code) or public.is_allowed(group_code)));
 drop policy if exists members_update on public.members;
 create policy members_update on public.members for update to authenticated
-  using (user_id = auth.uid()) with check (user_id = auth.uid());
+  using (user_id = auth.uid())
+  with check (user_id = auth.uid() and (public.is_host(group_code) or public.is_allowed(group_code)));
+revoke update on public.members from anon, authenticated;
+grant update (name) on public.members to authenticated;
 drop policy if exists members_delete on public.members;
 create policy members_delete on public.members for delete to authenticated
   using (public.is_host(group_code));
@@ -161,22 +164,52 @@ create policy nudges_insert on public.nudges for insert to authenticated
   with check (from_id = auth.uid() and public.is_member(group_code));
 
 -- ---------- live updates ----------
+-- لا ننشر جداول المجموعات في postgres_changes: أحداث الحذف فيه لا تمر على RLS وتكشف رمز المجموعة.
+-- بدلاً منها: كل تغيير يبث إشارة «تغيّر شيء» على قناة خاصة group:<code>، ولا يسمعها إلا من له علاقة بالمجموعة.
 do $$
 declare t text;
 begin
   foreach t in array array['groups','members','completions','allowed','requests','nudges'] loop
-    begin
-      execute format('alter publication supabase_realtime add table public.%I', t);
-    exception when duplicate_object then null;
-    end;
+    if exists (select 1 from pg_publication_tables
+               where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = t) then
+      execute format('alter publication supabase_realtime drop table public.%I', t);
+    end if;
   end loop;
 end $$;
 
--- Deleted rows carry only the primary key unless full replica identity is set.
-alter table public.completions replica identity full;
-alter table public.members     replica identity full;
-alter table public.requests    replica identity full;
-alter table public.allowed     replica identity full;
+create or replace function public.broadcast_group_change() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare
+  r jsonb := to_jsonb(coalesce(new, old));
+  code text := coalesce(r->>'group_code', r->>'code');
+begin
+  if code is not null then
+    perform realtime.send(jsonb_build_object('table', tg_table_name, 'op', tg_op), 'change', 'group:' || code, true);
+  end if;
+  return null;
+end $$;
+revoke all on function public.broadcast_group_change() from public, anon, authenticated;
+
+do $$
+declare t text;
+begin
+  foreach t in array array['groups','members','completions','allowed','requests','nudges'] loop
+    execute format('drop trigger if exists bc_%1$s on public.%1$s', t);
+    execute format('create trigger bc_%1$s after insert or update or delete on public.%1$s for each row execute function public.broadcast_group_change()', t);
+  end loop;
+end $$;
+
+drop policy if exists "group topic listen" on realtime.messages;
+create policy "group topic listen" on realtime.messages for select to authenticated
+  using (
+    realtime.topic() like 'group:%' and (
+      public.is_member(substr(realtime.topic(), 7))
+      or public.is_host(substr(realtime.topic(), 7))
+      or public.is_allowed(substr(realtime.topic(), 7))
+      or exists (select 1 from public.requests r
+                 where r.group_code = substr(realtime.topic(), 7) and r.user_id = auth.uid())
+    )
+  );
 
 -- بيانات المستخدم المحفوظة بعد تسجيل الدخول (الاسم، الورد الشخصي، المهام، الإعدادات)
 create table if not exists public.profiles (
@@ -215,3 +248,41 @@ begin
 end; $$;
 revoke all on function public.delete_my_account() from public, anon;
 grant execute on function public.delete_my_account() to authenticated;
+
+-- ---------- حد رسائل رفيق ----------
+-- count: رسائل المستخدم (الحد ٣٠). calls: كل استدعاء للنموذج (الحد ١٥٠).
+-- لا سياسات RLS: لا يصل له إلا الخادم (service_role) عبر الدالتين أدناه، والعدّ ذرّي.
+create table if not exists public.ai_usage (
+  user_id uuid not null references auth.users (id) on delete cascade,
+  day date not null,
+  count int not null default 0,
+  calls int not null default 0,
+  primary key (user_id, day)
+);
+alter table public.ai_usage add column if not exists calls int not null default 0;
+alter table public.ai_usage enable row level security;
+revoke all on public.ai_usage from anon, authenticated;
+
+create or replace function public.take_ai_quota(p_user uuid, p_day date, p_user_turn boolean, p_limit int, p_call_limit int)
+returns int language sql security definer set search_path = public as $$
+  insert into ai_usage(user_id, day, count, calls)
+  values (p_user, p_day, case when p_user_turn then 1 else 0 end, 1)
+  on conflict (user_id, day) do update
+    set count = ai_usage.count + case when p_user_turn then 1 else 0 end,
+        calls = ai_usage.calls + 1
+    where ai_usage.calls < p_call_limit
+      and (not p_user_turn or ai_usage.count < p_limit)
+  returning count;
+$$;
+
+create or replace function public.refund_ai_quota(p_user uuid, p_day date, p_user_turn boolean)
+returns void language sql security definer set search_path = public as $$
+  update ai_usage set count = greatest(count - case when p_user_turn then 1 else 0 end, 0),
+                      calls = greatest(calls - 1, 0)
+  where user_id = p_user and day = p_day;
+$$;
+
+revoke all on function public.take_ai_quota(uuid, date, boolean, int, int) from public, anon, authenticated;
+revoke all on function public.refund_ai_quota(uuid, date, boolean) from public, anon, authenticated;
+grant execute on function public.take_ai_quota(uuid, date, boolean, int, int) to service_role;
+grant execute on function public.refund_ai_quota(uuid, date, boolean) to service_role;

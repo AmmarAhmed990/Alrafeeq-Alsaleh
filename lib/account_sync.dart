@@ -60,8 +60,11 @@ class AccountSync {
       if ((s.event == AuthChangeEvent.signedIn || s.event == AuthChangeEvent.userUpdated) &&
           signedIn) {
         authError.value = null;
+        await _guardAccountSwitch();
         await _p?.setBool('google_known', true); // هذا الجهاز دخل بحساب من قبل
         await pull();
+      } else {
+        await _rememberUser();
       }
       accountTick.value++;
     }, onError: (Object e) {
@@ -69,7 +72,11 @@ class AccountSync {
       accountTick.value++;
     });
     _timer ??= Timer.periodic(Duration(seconds: 20), (_) => push());
-    if (signedIn) pull();
+    if (signedIn) {
+      _guardAccountSwitch().then((_) => pull());
+    } else {
+      _rememberUser();
+    }
     // رجوع من Google برسالة خطأ «الحساب مربوط بمستخدم آخر»: ندخل على ذلك الحساب مباشرة
     if (kIsWeb) {
       _fallbackIfAlreadyLinked(Uri.base.toString());
@@ -98,11 +105,39 @@ class AccountSync {
     }
     if (!(s.contains('identity_already_exists') || s.contains('already linked'))) return false;
     if (signedIn) return true;
+    // نتصرف فقط إذا بدأ المستخدم الدخول بـ Google من هذا الجهاز، لا بسبب رابط من طرف آخر
+    if (!(_p?.getBool(_pendingKey) ?? false)) return true;
     final now = DateTime.now();
     if (_lastFallback != null && now.difference(_lastFallback!).inSeconds < 60) return true;
     _lastFallback = now;
     google(linkFirst: false);
     return true;
+  }
+
+  static const _pendingKey = 'oauth_pending';
+  static const _lastUidKey = 'last_uid';
+
+  static Future<void> _rememberUser() async {
+    final id = _sb.auth.currentUser?.id;
+    if (id != null) await _p?.setString(_lastUidKey, id);
+  }
+
+  /// إذا تغيّر الحساب دون أن يبدأ المستخدم تسجيل الدخول من هذا الجهاز
+  /// (مثلاً رابط من طرف آخر)، لا ننقل بيانات الجهاز إلى الحساب الجديد.
+  static Future<void> _guardAccountSwitch() async {
+    final p = _p;
+    final id = _sb.auth.currentUser?.id;
+    if (p == null || id == null) return;
+    final last = p.getString(_lastUidKey);
+    final pending = p.getBool(_pendingKey) ?? false;
+    if (last != null && last != id && !pending) {
+      for (final k in _syncKeys) {
+        await p.remove(k);
+      }
+      _lastPushed = '';
+    }
+    await p.setBool(_pendingKey, false);
+    await p.setString(_lastUidKey, id);
   }
 
   static Map<String, Object?> _collect(SharedPreferences p) => {
@@ -205,6 +240,7 @@ class AccountSync {
   /// فتبقى مجموعاته. إذا كان الحساب مستخدماً من قبل ندخل عليه مباشرة.
   static Future<void> google({bool linkFirst = true}) async {
     authError.value = null;
+    await _p?.setBool(_pendingKey, true); // المستخدم هو من بدأ الدخول
     final u = user;
     final known = _p?.getBool('google_known') ?? false;
     if (linkFirst && !known && u != null && u.isAnonymous) {
@@ -214,43 +250,6 @@ class AccountSync {
       } catch (_) {}
     }
     await _sb.auth.signInWithOAuth(OAuthProvider.google, redirectTo: redirect);
-  }
-
-  static String normalizePhone(String raw) {
-    var s = raw.replaceAll(RegExp(r'[\s\-()]'), '');
-    const ar = '٠١٢٣٤٥٦٧٨٩';
-    for (var i = 0; i < 10; i++) {
-      s = s.replaceAll(ar[i], '$i');
-    }
-    if (s.startsWith('00')) s = '+${s.substring(2)}';
-    if (s.startsWith('05') && s.length == 10) s = '+966${s.substring(1)}';
-    if (s.startsWith('5') && s.length == 9) s = '+966$s';
-    if (!s.startsWith('+')) s = '+$s';
-    return s;
-  }
-
-  /// يرسل رمز التحقق. يرجع true إذا كان ربطاً لرقم جديد بالمستخدم الحالي.
-  static Future<bool> sendPhoneCode(String phone) async {
-    final u = user;
-    if (u != null && u.isAnonymous) {
-      try {
-        await _sb.auth.updateUser(UserAttributes(phone: phone));
-        return true;
-      } catch (_) {
-        // الرقم مسجّل من قبل: ندخل عليه
-      }
-    }
-    await _sb.auth.signInWithOtp(phone: phone);
-    return false;
-  }
-
-  static Future<void> verifyPhoneCode(String phone, String code, {required bool linking}) async {
-    await _sb.auth.verifyOTP(
-      phone: phone,
-      token: code.trim(),
-      type: linking ? OtpType.phoneChange : OtpType.sms,
-    );
-    if (signedIn) await pull();
   }
 
   /// يحذف الحساب وكل بياناته من الخادم، ثم يمسحها من الجهاز.

@@ -14,7 +14,18 @@ import 'i18n.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Supabase.initialize(url: supabaseUrl, anonKey: supabaseKey);
+  await Supabase.initialize(
+    url: supabaseUrl,
+    anonKey: supabaseKey,
+    // نقبل فقط رجوع الدخول برمز PKCE (code) الذي بدأه التطبيق نفسه.
+    // الروابط التي تحمل توكنات جاهزة (access_token) تُرفض حتى لا يُدخِل أحدٌ المستخدمَ في حساب آخر.
+    authOptions: FlutterAuthClientOptions(
+      detectSessionInUriPredicate: (uri) =>
+          uri.queryParameters.containsKey('code') &&
+          !uri.queryParameters.containsKey('access_token') &&
+          !uri.fragment.contains('access_token'),
+    ),
+  );
   await loadThemeMode();
   await loadLang();
   runApp(App());

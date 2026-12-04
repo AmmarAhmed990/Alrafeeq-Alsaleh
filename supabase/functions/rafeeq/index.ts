@@ -10,6 +10,9 @@ const MODEL = Deno.env.get("RAFEEQ_MODEL") ?? "claude-sonnet-5-5";
 // الأخف أولاً: أسرع وأقل ازدحاماً. ثم Flash العادي احتياطاً.
 const GEMINI_MODEL = Deno.env.get("GEMINI_MODEL") ?? "gemini-flash-lite-latest";
 const LIMIT = 30;
+// كل استدعاء للنموذج يُحسب (ومنها استكمالات الأدوات) حتى لا يُتجاوز الحد
+const CALL_LIMIT = 150;
+const MAX_BODY_CHARS = 200_000;
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -126,7 +129,18 @@ function toGemini(messages: Any[]) {
       for (const b of blocks) if (b?.type === "tool_use") names[b.id] = b.name;
       const raw = blocks.find((b) => b?.type === "gemini_parts");
       if (raw) {
-        contents.push({ role: "model", parts: raw.parts });
+        // نقبل فقط الأنواع التي يرجعها Gemini نفسه
+        const safe = (Array.isArray(raw.parts) ? raw.parts : []).filter((p: Any) =>
+          p && typeof p === "object" && ("text" in p || "functionCall" in p || "thoughtSignature" in p)
+        ).map((p: Any) => {
+          const o: Any = {};
+          if (typeof p.text === "string") o.text = p.text;
+          if (p.functionCall) o.functionCall = p.functionCall;
+          if (p.thought === true) o.thought = true;
+          if (typeof p.thoughtSignature === "string") o.thoughtSignature = p.thoughtSignature;
+          return o;
+        });
+        if (safe.length) contents.push({ role: "model", parts: safe });
         continue;
       }
       const parts: Any[] = [];
@@ -275,36 +289,40 @@ Deno.serve(async (req) => {
   if (messages.length === 0) return json({ error: "no_messages" }, 400);
   const lang = body.lang === "en" ? "en" : "ar";
 
-  // نحسب فقط رسائل المستخدم المكتوبة، لا نتائج الأدوات
+  // رسالة المستخدم المكتوبة تُحسب من الحد اليومي (٣٠). استكمالات الأدوات لا تُحسب منه،
+  // لكن كل طلب يصل للنموذج يُحسب من حد الاستدعاءات، والعدّ ذرّي في قاعدة البيانات.
   // deno-lint-ignore no-explicit-any
   const last = messages[messages.length - 1] as any;
+  if (last?.role !== "user") return json({ error: "bad_messages" }, 400);
+  if (JSON.stringify(messages).length > MAX_BODY_CHARS) return json({ error: "too_large" }, 413);
   const isUserTurn =
-    last?.role === "user" &&
-    (typeof last.content === "string" ||
-      (Array.isArray(last.content) &&
-        // deno-lint-ignore no-explicit-any
-        !last.content.some((c: any) => c?.type === "tool_result")));
+    typeof last.content === "string" ||
+    (Array.isArray(last.content) &&
+      // deno-lint-ignore no-explicit-any
+      !last.content.some((c: any) => c?.type === "tool_result"));
 
   const day = new Date(Date.now() + 3 * 3600 * 1000).toISOString().slice(0, 10); // يوم بتوقيت السعودية
-  const { data: row } = await admin
-    .from("ai_usage")
-    .select("count")
-    .eq("user_id", user.id)
-    .eq("day", day)
-    .maybeSingle();
-  let used = row?.count ?? 0;
-  if (isUserTurn) {
-    if (used >= LIMIT) return json({ error: "limit", limit: LIMIT, remaining: 0 }, 429);
-    used += 1;
-    await admin.from("ai_usage").upsert({ user_id: user.id, day, count: used });
+  const { data: taken, error: qErr } = await admin.rpc("take_ai_quota", {
+    p_user: user.id,
+    p_day: day,
+    p_user_turn: isUserTurn,
+    p_limit: LIMIT,
+    p_call_limit: CALL_LIMIT,
+  });
+  if (qErr) {
+    console.error("quota", qErr.message);
+    return json({ error: "ai_error" }, 503);
   }
+  if (taken === null || taken === undefined) return json({ error: "limit", limit: LIMIT, remaining: 0 }, 429);
+  const used = taken as number;
   const remaining = Math.max(0, LIMIT - used);
+  const refund = () => admin.rpc("refund_ai_quota", { p_user: user.id, p_day: day, p_user_turn: isUserTurn });
 
   const system = systemPrompt(lang, body.context ?? {}, remaining);
   if (geminiKey) {
     const g = await callGemini(geminiKey, system, messages);
     if ("error" in g) {
-      if (isUserTurn) await admin.from("ai_usage").upsert({ user_id: user.id, day, count: used - 1 });
+      await refund();
       return json({ error: g.error }, 502);
     }
     return json({ ...g, remaining, limit: LIMIT });
@@ -331,7 +349,7 @@ Deno.serve(async (req) => {
   });
   if (!r.ok) {
     console.error("anthropic", r.status, await r.text());
-    if (isUserTurn) await admin.from("ai_usage").upsert({ user_id: user.id, day, count: used - 1 });
+    await refund();
     return json({ error: "ai_error", status: r.status }, 502);
   }
   const out = await r.json();

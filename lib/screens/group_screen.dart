@@ -62,25 +62,13 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     joinNameC.text = widget.prefs.getString('name') ?? '';
 
-    final ch = sb.channel('g-${widget.code}');
-    void watch(String table, String column) {
-      ch.onPostgresChanges(
-        event: PostgresChangeEvent.all,
-        schema: 'public',
-        table: table,
-        filter: PostgresChangeFilter(
-          type: PostgresChangeFilterType.eq,
-          column: column,
-          value: widget.code,
-        ),
-        callback: (_) => _scheduleLoad(),
-      );
-    }
-
-    watch('groups', 'code');
-    for (final t in ['members', 'completions', 'requests', 'allowed', 'nudges']) {
-      watch(t, 'group_code');
-    }
+    // قناة خاصة بالمجموعة: قاعدة البيانات تبث إشارة «تغيّر شيء» فقط،
+    // ولا يستمع لها إلا الأعضاء والمضيف وأصحاب الطلبات (سياسة realtime.messages).
+    final ch = sb.channel(
+      'group:${widget.code}',
+      opts: const RealtimeChannelConfig(private: true),
+    );
+    ch.onBroadcast(event: 'change', callback: (_) => _scheduleLoad());
     ch.subscribe();
     channel = ch;
 

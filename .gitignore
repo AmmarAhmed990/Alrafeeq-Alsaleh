@@ -1,0 +1,13 @@
+# أسرار ومفاتيح التوقيع: لا تُرفع أبداً
+.env
+.env.*
+*.jks
+*.keystore
+key.properties
+supabase/.env
+supabase/.temp/
+# مخرجات البناء المحلية
+build/
+app/
+webapp/
+.dart_tool/
