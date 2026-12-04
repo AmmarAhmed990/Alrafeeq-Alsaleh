@@ -70,6 +70,8 @@ create or replace function public.is_allowed(gcode text)
 returns boolean language sql stable security definer set search_path = public as $$
   select exists (select 1 from public.allowed a where a.group_code = gcode and a.user_id = auth.uid());
 $$;
+revoke execute on function public.is_member(text), public.is_host(text), public.is_allowed(text) from public, anon;
+grant execute on function public.is_member(text), public.is_host(text), public.is_allowed(text) to authenticated;
 
 -- Lets someone with a code see the group's name before they are a member.
 -- Groups cannot be listed; the code is the secret.
