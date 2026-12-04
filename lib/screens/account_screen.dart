@@ -141,6 +141,50 @@ class _AccountScreenState extends State<AccountScreen> {
     );
   }
 
+  /// «عن التطبيق»: فكرة التطبيق ومزاياه، مطوية مثل المصادر.
+  Widget _aboutCard() {
+    final cs = Theme.of(context).colorScheme;
+    final tt = Theme.of(context).textTheme;
+    Widget point(IconData icon, String text) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Icon(icon, size: 20, color: cs.primary),
+            const SizedBox(width: 12),
+            Expanded(child: Text(text)),
+          ]),
+        );
+    return Panel(
+      child: Theme(
+        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+        child: ExpansionTile(
+          tilePadding: EdgeInsets.zero,
+          childrenPadding: const EdgeInsets.only(bottom: 4),
+          expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+          leading: Icon(Icons.auto_awesome_outlined, color: cs.primary),
+          title: Text(tr('عن التطبيق'), style: tt.titleMedium),
+          children: [
+            Text(
+              tr('«الرفيق الصالح» تطبيق مجاني يعينك على المداومة على القرآن والذكر، وحدك أو مع أهلك وأصحابك. فكرته مأخوذة من قول النبي ﷺ: «أحب الأعمال إلى الله أدومها وإن قلّ»، فالهدف ليس الكثرة بل الاستمرار على القليل كل يوم.'),
+              style: tt.bodyLarge,
+            ),
+            const SizedBox(height: 10),
+            point(Icons.groups_outlined, tr('ختمة جماعية: أنشئ مجموعة، وحدد صفحات اليوم، وادعُ أصحابك، وشجّعوا بعضكم حتى تكتمل الختمة.')),
+            point(Icons.menu_book_outlined, tr('قراءة المصحف مع تلاوة الشيخ علي جابر، ووضع تركيز يكتم الإشعارات أثناء القراءة.')),
+            point(Icons.task_alt, tr('ورد شخصي ومهام يومية مع حلقة تقدم تشجعك على الإنجاز.')),
+            point(Icons.wb_sunny_outlined, tr('أذكار الصباح والمساء والنوم والسفر والأدعية النبوية، مع مصادرها وعدّاد للتسبيح.')),
+            point(Icons.notifications_active_outlined, tr('تذكيرات بالورد وسورة الملك والأذكار والوتر والحوقلة، وبمواسم الطاعات.')),
+            point(Icons.chat_bubble_outline, tr('«رفيق»: مساعد يرتب مهامك، ويعدّل تذكيراتك، ويحسب زكاتك، ويذكّرك بالسنن.')),
+            const SizedBox(height: 6),
+            Text(
+              tr('التطبيق مجاني بالكامل ولا يجمع أي أموال. نسأل الله أن يجعله صدقة جارية وأن يتقبل منا ومنكم.'),
+              style: TextStyle(color: cs.onSurfaceVariant),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _contactCard() {
     final cs = Theme.of(context).colorScheme;
     return LiftTile(
@@ -484,6 +528,7 @@ class _AccountScreenState extends State<AccountScreen> {
               ),
             ]),
           ),
+        _aboutCard(),
         _sourcesCard(),
         _contactCard(),
         _legal(),

@@ -440,4 +440,13 @@ const _en = <String, String>{
   'تابع التقدم': 'Follow the progress',
   'تعرف متى تكتمل الختمة وكم قرأتم معاً.': 'See when the khatma will finish and how much you have read together.',
   'فهمت': 'Got it',
+  'عن التطبيق': 'About the app',
+  '«الرفيق الصالح» تطبيق مجاني يعينك على المداومة على القرآن والذكر، وحدك أو مع أهلك وأصحابك. فكرته مأخوذة من قول النبي ﷺ: «أحب الأعمال إلى الله أدومها وإن قلّ»، فالهدف ليس الكثرة بل الاستمرار على القليل كل يوم.': 'Alrafeeq Alsaleh is a free app that helps you stay consistent with the Quran and remembrance of Allah, alone or with family and friends. Its idea comes from the Prophet\'s ﷺ saying: "The most beloved deeds to Allah are the most consistent, even if small." The goal is not quantity but keeping up a little every day.',
+  'ختمة جماعية: أنشئ مجموعة، وحدد صفحات اليوم، وادعُ أصحابك، وشجّعوا بعضكم حتى تكتمل الختمة.': 'Group khatma: create a group, set the daily pages, invite your friends, and encourage each other until the khatma is complete.',
+  'قراءة المصحف مع تلاوة الشيخ علي جابر، ووضع تركيز يكتم الإشعارات أثناء القراءة.': 'Read the mushaf with Sheikh Ali Jaber\'s recitation, and a Focus mode that mutes notifications while you read.',
+  'ورد شخصي ومهام يومية مع حلقة تقدم تشجعك على الإنجاز.': 'A personal daily portion and tasks, with a progress ring that encourages you to finish.',
+  'أذكار الصباح والمساء والنوم والسفر والأدعية النبوية، مع مصادرها وعدّاد للتسبيح.': 'Morning, evening, sleep and travel adhkar and prophetic duas, with their sources and a tasbeeh counter.',
+  'تذكيرات بالورد وسورة الملك والأذكار والوتر والحوقلة، وبمواسم الطاعات.': 'Reminders for your reading, Surat Al-Mulk, adhkar, Witr, the hawqala, and seasons of worship.',
+  '«رفيق»: مساعد يرتب مهامك، ويعدّل تذكيراتك، ويحسب زكاتك، ويذكّرك بالسنن.': 'Rafeeq: an assistant that organizes your tasks, adjusts your reminders, calculates your zakat and reminds you of sunnah acts.',
+  'التطبيق مجاني بالكامل ولا يجمع أي أموال. نسأل الله أن يجعله صدقة جارية وأن يتقبل منا ومنكم.': 'The app is completely free and collects no money. We ask Allah to make it an ongoing charity and to accept from us and from you.',
 };

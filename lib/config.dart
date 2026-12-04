@@ -9,4 +9,4 @@ const webUrl = 'https://alrafeeq-alsaleh.netlify.app';
 const localQuranCredit = '';
 
 /// بريد التواصل (أخطاء النص، الخصوصية).
-const contactEmail = 'ammarahmedcs@gmail.com';
+const contactEmail = 'alrafeeqalsalehcontact@gmail.com';
