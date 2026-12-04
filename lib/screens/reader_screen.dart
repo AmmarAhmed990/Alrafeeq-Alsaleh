@@ -10,6 +10,7 @@ import '../focus.dart';
 import '../quran_source.dart';
 import '../recitation.dart';
 import '../surahs.dart';
+import '../tafsir.dart';
 import '../widgets.dart';
 import '../i18n.dart';
 
@@ -92,7 +93,7 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
 
   TapGestureRecognizer _tapFor(AyahRef r) => _taps.putIfAbsent(
         r.hashCode,
-        () => TapGestureRecognizer()..onTap = () => _playAyah(r),
+        () => TapGestureRecognizer()..onTap = () => _onAyahTap(r),
       );
 
   void _clearTaps() {
@@ -103,6 +104,49 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
         t.dispose();
       }
     });
+  }
+
+  /// الضغط على آية: خياران، الاستماع من القارئ أو قراءة التفسير.
+  Future<void> _onAyahTap(AyahRef r) async {
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      backgroundColor: _paper,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (c) => SafeArea(
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(16, 0, 16, 16),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text(
+              trf('{0} · الآية {1}', [
+                trf('سورة {0}', [surahName(r.sn - 1, surahNames[r.sn - 1])]),
+                arNum(r.n),
+              ]),
+              textAlign: TextAlign.center,
+              style: GoogleFonts.amiri(fontSize: 20, fontWeight: FontWeight.bold, color: _ink),
+            ),
+            SizedBox(height: 14),
+            FilledButton.icon(
+              style: FilledButton.styleFrom(backgroundColor: _accent, minimumSize: Size.fromHeight(52)),
+              onPressed: () => Navigator.pop(c, 'play'),
+              icon: Icon(Icons.play_circle_outline),
+              label: Text(trf('استمع للآية بصوت {0}', [tr(reciterName(rec.reciter))])),
+            ),
+            SizedBox(height: 10),
+            OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(
+                  foregroundColor: _ink, side: BorderSide(color: _accent), minimumSize: Size.fromHeight(52)),
+              onPressed: () => Navigator.pop(c, 'tafsir'),
+              icon: Icon(Icons.menu_book_outlined),
+              label: Text(tr('تفسير الآية')),
+            ),
+          ]),
+        ),
+      ),
+    );
+    if (!mounted) return;
+    if (choice == 'play') await _playAyah(r);
+    if (choice == 'tafsir') await showTafsir(context, widget.prefs, r.sn, r.n);
   }
 
   Future<void> _playAyah(AyahRef r) async {
@@ -438,7 +482,7 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
                       ? Padding(
                           padding: EdgeInsets.only(top: 4, bottom: 2),
                           child: Text(
-                            trf('اضغط على أي آية لسماعها بصوت {0}', [tr(reciterName(rec.reciter))]),
+                            tr('اضغط على أي آية لسماعها أو لقراءة تفسيرها'),
                             style: TextStyle(color: _ink.withOpacity(0.6), fontSize: 12),
                           ),
                         )
