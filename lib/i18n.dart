@@ -549,6 +549,5 @@ const _en = <String, String>{
   'حفظ الآية مع ملاحظة': 'Save verse with a note',
   'الآية محفوظة · تعديل الملاحظة': 'Saved · edit note',
   'آياتي المحفوظة ({0})': 'My saved verses ({0})',
-  'أصوات هادئة': 'Calm sounds',
-  'صوت خفيف عند إتمام الورد واكتمال حلقة التسبيح': 'A soft sound when you finish your reading or complete a tasbeeh ring',
 };
+

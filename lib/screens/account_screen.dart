@@ -10,7 +10,6 @@ import '../data.dart';
 import '../appearance.dart';
 import '../notifier.dart';
 import '../prayer.dart';
-import '../sounds.dart';
 import '../responsive.dart';
 import '../widgets.dart';
 import 'reader_screen.dart';
@@ -486,17 +485,6 @@ class _AccountScreenState extends State<AccountScreen> {
             ),
           ),
         _hawqala(),
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          title: Text(tr('أصوات هادئة')),
-          subtitle: Text(tr('صوت خفيف عند إتمام الورد واكتمال حلقة التسبيح')),
-          value: p.getBool(CalmSounds.key) ?? false,
-          onChanged: (v) async {
-            await p.setBool(CalmSounds.key, v);
-            if (mounted) setState(() {});
-            if (v) CalmSounds.done();
-          },
-        ),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
           title: Text(tr('تنبيهات السنن والمواسم')),
