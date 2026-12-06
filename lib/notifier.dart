@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 import 'i18n.dart';
+import 'prayer.dart';
 import 'seasons.dart';
 
 /// أرقام التنبيهات.
@@ -11,6 +12,8 @@ class NId {
   static const wird = 1, mulk = 2, morning = 3, evening = 4, comeback = 5, monday = 6, thursday = 7, witr = 8;
   static const seasonBase = 100; // ١٠٠ فما فوق: الأيام البيض وعشر ذي الحجة
   static const hawqalaBase = 200; // ٢٠٠ + الساعة: منبه الحوقلة
+  static const prayerBase = 300; // ٣٠٠–٣٣٤: قبل الأذان بعشر دقائق (٧ أيام × ٥ صلوات)
+  static const aduaBase = 400; // ٤٠٠–٤٣٤: الدعاء بين الأذان والإقامة
 }
 
 /// مفاتيح الإعدادات في prefs.
@@ -22,6 +25,7 @@ class NKey {
   static const sunnahOn = 'n_sunnah_on';
   static const witrOn = 'n_witr_on', witrH = 'n_witr_h', witrM = 'n_witr_m';
   static const hqOn = 'n_hq_on', hqEvery = 'n_hq_every';
+  static const ptOn = 'n_pt_on', aduaOn = 'n_adua_on';
 }
 
 /// خيارات منبه الحوقلة بالساعات.
@@ -94,9 +98,17 @@ class Notifier {
       );
 
   /// تنبيه مرة واحدة في وقت محدد (إن كان في المستقبل).
-  static Future<void> _once(int id, String title, String body, DateTime at) async {
+  static Future<void> _once(int id, String title, String body, DateTime at, {bool exact = false}) async {
     final t = tz.TZDateTime(tz.local, at.year, at.month, at.day, at.hour, at.minute);
     if (!t.isAfter(tz.TZDateTime.now(tz.local))) return;
+    if (exact) {
+      // تنبيهات الصلاة بالدقيقة إن سمح الجهاز، وإلا تنبيه غير دقيق
+      try {
+        await _plugin.zonedSchedule(id, title, body, t, _details,
+            androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle);
+        return;
+      } catch (_) {}
+    }
     await _plugin.zonedSchedule(id, title, body, t, _details,
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle);
   }
@@ -162,6 +174,29 @@ class Notifier {
         for (final h in hawqalaHours(p.getInt(NKey.hqEvery) ?? 3)) {
           await _daily(NId.hawqalaBase + h, tr('لا حول ولا قوة إلا بالله'),
               tr('كنز من كنوز الجنة. قلها الآن.'), h, 0);
+        }
+      }
+      // مواقيت الصلاة: لسبعة أيام قادمة، وتُجدَّد كلما فُتح التطبيق
+      if (hasLocation(p)) {
+        final ptOn = p.getBool(NKey.ptOn) ?? true, aduaOn = p.getBool(NKey.aduaOn) ?? true;
+        final now = DateTime.now();
+        for (var d = 0; d < 7 && (ptOn || aduaOn); d++) {
+          final t = prayerTimesFor(p, now.add(Duration(days: d)));
+          if (t == null) break;
+          final times = fivePrayers(t);
+          for (var i = 0; i < 5; i++) {
+            final name = tr(prayerNames[i]);
+            if (ptOn) {
+              await _once(NId.prayerBase + d * 5 + i, trf('اقتربت صلاة {0}', [name]),
+                  trf('بعد ١٠ دقائق يُؤذَّن لصلاة {0}. استعد للصلاة.', [name]),
+                  times[i].subtract(const Duration(minutes: 10)), exact: true);
+            }
+            if (aduaOn) {
+              await _once(NId.aduaBase + d * 5 + i, tr('الدعاء بين الأذان والإقامة'),
+                  tr('الدعاء لا يُرد بين الأذان والإقامة. ادعُ الآن بما تحب.'),
+                  times[i].add(const Duration(minutes: 2)), exact: true);
+            }
+          }
         }
       }
       // السنن والمواسم: تنبيه في الليلة السابقة الساعة ٨ مساءً

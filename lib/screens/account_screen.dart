@@ -9,6 +9,7 @@ import '../contact.dart';
 import '../data.dart';
 import '../appearance.dart';
 import '../notifier.dart';
+import '../prayer.dart';
 import '../responsive.dart';
 import '../widgets.dart';
 import 'reader_screen.dart';
@@ -457,6 +458,32 @@ class _AccountScreenState extends State<AccountScreen> {
         _timeRow(tr('أذكار الصباح'), NKey.amOn, NKey.amH, NKey.amM, 7, defOn: true),
         _timeRow(tr('أذكار المساء'), NKey.pmOn, NKey.pmH, NKey.pmM, 19, defOn: true),
         _timeRow(tr('تذكير بصلاة الوتر'), NKey.witrOn, NKey.witrH, NKey.witrM, 22),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(tr('تذكير قبل الأذان بعشر دقائق')),
+          subtitle: Text(hasLocation(p)
+              ? trf('المدينة: {0}', [tr(p.getString(PKey.city) ?? 'موقعي الحالي')])
+              : tr('حدد مدينتك من بطاقة مواقيت الصلاة في الرئيسية')),
+          value: p.getBool(NKey.ptOn) ?? true,
+          onChanged: (v) => _toggleNotif(NKey.ptOn, v),
+        ),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(tr('تذكير بالدعاء بين الأذان والإقامة')),
+          value: p.getBool(NKey.aduaOn) ?? true,
+          onChanged: (v) => _toggleNotif(NKey.aduaOn, v),
+        ),
+        if (hasLocation(p))
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton.icon(
+              onPressed: () async {
+                if (await pickPrayerLocation(context, p) && mounted) setState(() {});
+              },
+              icon: Icon(Icons.location_on_outlined),
+              label: Text(tr('تغيير المدينة')),
+            ),
+          ),
         _hawqala(),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,

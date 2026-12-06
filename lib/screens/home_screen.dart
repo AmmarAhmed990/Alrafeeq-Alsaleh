@@ -9,6 +9,7 @@ import '../appearance.dart';
 
 import '../data.dart';
 import '../progress.dart';
+import '../prayer.dart';
 import '../responsive.dart';
 import '../widgets.dart';
 import '../adhkar.dart';
@@ -508,11 +509,12 @@ class _HomeScreenState extends State<HomeScreen> {
       body: PageColumn(
         maxWidth: 760,
         twoColumn: true,
-        span: wide ? (WeeklySummaryCard.show ? 3 : 2) : 0,
+        span: wide ? (WeeklySummaryCard.show ? 4 : 3) : 0,
         children: [
           if (!wide) ThemeSwitchRow(),
           RafeeqBanner(prefs: p),
           TimeCard(prefs: p),
+          PrayerTimesCard(prefs: p),
           if (WeeklySummaryCard.show) WeeklySummaryCard(prefs: p),
           _tasksCard(),
           _wirdCard(),

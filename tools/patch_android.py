@@ -30,7 +30,11 @@ else:
 m = os.path.join(app, 'src', 'main', 'AndroidManifest.xml')
 t = open(m, encoding='utf8').read()
 perms = ['android.permission.POST_NOTIFICATIONS', 'android.permission.RECEIVE_BOOT_COMPLETED',
-         'android.permission.VIBRATE']
+         'android.permission.VIBRATE',
+         # مواقيت الصلاة: الموقع التقريبي/الدقيق (اختياري، يمكن اختيار المدينة بدلاً منه)،
+         # وتنبيه قبل الأذان بالدقيقة إن سمح المستخدم
+         'android.permission.ACCESS_COARSE_LOCATION', 'android.permission.ACCESS_FINE_LOCATION',
+         'android.permission.SCHEDULE_EXACT_ALARM']
 add = ''.join('    <uses-permission android:name="%s"/>\n' % p for p in perms if p not in t)
 if add:
     t = t.replace('<application', add + '    <application', 1)

@@ -18,6 +18,7 @@ const _syncKeys = [
   'n_am_on', 'n_am_h', 'n_am_m', 'n_pm_on', 'n_pm_h', 'n_pm_m', 'n_sunnah_on', 'theme', 'lang',
   'n_witr_on', 'n_witr_h', 'n_witr_m', 'n_hq_on', 'n_hq_every',
   'pages_log', 'ad_done_morning', 'ad_done_evening', 'ad_done_sleep',
+  'n_pt_on', 'n_adua_on', // الموقع نفسه لا يُرفع: يبقى على الجهاز
 ];
 const _doubleKeys = {'qfont'};
 
