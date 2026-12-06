@@ -55,6 +55,8 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
   final setPpdC = TextEditingController();
   String setStart = dateKey(DateTime.now());
   bool settingsInit = false;
+  bool setPublic = false;
+  bool get isPublic => info?['isPublic'] == true;
   final joinNameC = TextEditingController();
 
   Json? get info => group ?? preview;
@@ -123,6 +125,7 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
         'startDate': g['start_date'],
         'totalPages': g['total_pages'] ?? 604,
         'ownerUid': g['owner_id'],
+        'isPublic': g['is_public'] == true,
       };
 
   int _ms(dynamic v) =>
@@ -151,6 +154,7 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
             'startDate': p['start_date'],
             'totalPages': 604,
             'ownerUid': null,
+            'isPublic': p['is_public'] == true,
           };
         }
       }
@@ -206,6 +210,7 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
           setNameC.text = (full['name'] as String?) ?? '';
           setPpdC.text = '${full['pagesPerDay'] ?? 4}';
           setStart = (full['startDate'] as String?) ?? dateKey(DateTime.now());
+          setPublic = full['isPublic'] == true;
         }
       });
       _maybeAutoJoin();
@@ -353,6 +358,14 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
       return;
     }
     try {
+      if (isPublic) {
+        // مجموعة عامة: انضمام مباشر بلا موافقة
+        await sb.from('members').insert({'group_code': widget.code, 'user_id': uid, 'name': name});
+        await widget.prefs.setString('name', name);
+        _snack(tr('انضممت للمجموعة'));
+        _load();
+        return;
+      }
       await sb.from('requests').upsert(
         {'group_code': widget.code, 'user_id': uid, 'name': name},
         onConflict: 'group_code,user_id',
@@ -441,6 +454,7 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
         'name': n.isEmpty ? tr('ختمة القروب') : n,
         'pages_per_day': v,
         'start_date': setStart,
+        'is_public': setPublic,
       }).eq('code', widget.code);
       _snack(tr('تم الحفظ'));
       _load();
@@ -678,7 +692,9 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
       action = Text(
         myRequest != null
             ? tr('طلبك وصل للمضيف. انتظر الموافقة.')
-            : tr('اطلب الانضمام من الأسفل، والمضيف يوافق عليك.'),
+            : isPublic
+                ? tr('انضم من الأسفل مباشرة.')
+                : tr('اطلب الانضمام من الأسفل، والمضيف يوافق عليك.'),
         style: sub,
       );
     } else {
@@ -807,7 +823,8 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text(tr('انضم للختمة'), style: tt.titleMedium),
         SizedBox(height: 4),
-        Text(tr('المضيف يوافق على كل عضو جديد.'), style: sub),
+        Text(isPublic ? tr('مجموعة عامة: تنضم مباشرة بدون انتظار.') : tr('مجموعة خاصة: المضيف يوافق على كل عضو جديد.'),
+            style: sub),
         SizedBox(height: 14),
         TextField(
           controller: joinNameC,
@@ -821,7 +838,7 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
         FilledButton(
           onPressed: _requestJoin,
           style: FilledButton.styleFrom(minimumSize: Size.fromHeight(52)),
-          child: Text(tr('اطلب الانضمام')),
+          child: Text(isPublic ? tr('انضم الآن') : tr('اطلب الانضمام')),
         ),
       ]),
     );
@@ -833,7 +850,7 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text(tr('ادعُ أصحابك'), style: tt.titleMedium),
         SizedBox(height: 4),
-        Text(tr('اللي يكتب الرمز أو يفتح الرابط يرسل طلب انضمام، والمضيف يوافق عليه.'),
+        Text(isPublic ? tr('مجموعة عامة: كل من يفتح الرابط أو يكتب الرمز ينضم مباشرة.') : tr('اللي يكتب الرمز أو يفتح الرابط يرسل طلب انضمام، والمضيف يوافق عليه.'),
             style: _subStyle(context)),
         SizedBox(height: 10),
         Directionality(
@@ -1069,6 +1086,8 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
             label: Text(trf('تاريخ البداية: {0}', [longDate(setStart)])),
             style: OutlinedButton.styleFrom(minimumSize: Size.fromHeight(52)),
           ),
+          SizedBox(height: 12),
+          PrivacyChoice(value: setPublic, onChanged: (v) => setState(() => setPublic = v)),
           SizedBox(height: 16),
           FilledButton(
             onPressed: _saveSettings,

@@ -24,6 +24,7 @@ class _LandingScreenState extends State<LandingScreen> {
   final meC = TextEditingController();
   final codeC = TextEditingController();
   DateTime start = DateTime.now();
+  bool isPublic = false;
   bool busy = false;
 
   @override
@@ -80,6 +81,7 @@ class _LandingScreenState extends State<LandingScreen> {
         'pages_per_day': v,
         'start_date': dateKey(start),
         'total_pages': 604,
+        'is_public': isPublic,
       });
       await sb.from('members').insert({
         'group_code': code,
@@ -175,6 +177,8 @@ class _LandingScreenState extends State<LandingScreen> {
                   counterText: '',
                 ),
               ),
+              SizedBox(height: 12),
+              PrivacyChoice(value: isPublic, onChanged: (v) => setState(() => isPublic = v)),
               SizedBox(height: 16),
               FilledButton(
                 onPressed: busy ? null : _create,

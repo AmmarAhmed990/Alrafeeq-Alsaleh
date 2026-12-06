@@ -223,7 +223,7 @@ Future<void> showKhatmaInfo(BuildContext context) {
             point(Icons.group_add_outlined, tr('أنشئ مجموعة'),
                 tr('سمِّ المجموعة وحدد عدد الصفحات اليومية، مثلاً ٤ صفحات.')),
             point(Icons.share_outlined, tr('ادعُ أصحابك'),
-                tr('شارك الرمز أو الرابط أو أرسل الدعوة بواتساب، والمضيف يوافق على من ينضم.')),
+                tr('شارك الرمز أو الرابط أو أرسل الدعوة بواتساب. في المجموعة الخاصة يوافق المضيف على من ينضم، وفي العامة ينضم مباشرة.')),
             point(Icons.menu_book_outlined, tr('اقرأ ورد اليوم'),
                 tr('افتح الورد داخل التطبيق واستمع للتلاوة، ثم اضغط «أنهيت وردي».')),
             point(Icons.check_circle_outline, tr('علامة صح بجانب اسمك'),
@@ -243,6 +243,55 @@ Future<void> showKhatmaInfo(BuildContext context) {
       ),
     ),
   );
+}
+
+/// اختيار نوع المجموعة: خاصة (بموافقة المضيف) أو عامة (انضمام مباشر بالرابط).
+class PrivacyChoice extends StatelessWidget {
+  final bool value; // true = عامة
+  final ValueChanged<bool> onChanged;
+  const PrivacyChoice({super.key, required this.value, required this.onChanged});
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    Widget opt(bool pub, IconData icon, String title, String sub) {
+      final sel = value == pub;
+      return Expanded(
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: () => onChanged(pub),
+          child: AnimatedContainer(
+            duration: Duration(milliseconds: 180),
+            padding: EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: sel ? cs.primaryContainer : Colors.transparent,
+              border: Border.all(color: sel ? cs.primary : cs.outlineVariant, width: sel ? 1.6 : 1),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Icon(icon, size: 20, color: sel ? cs.primary : cs.onSurfaceVariant),
+                SizedBox(width: 6),
+                Text(title, style: TextStyle(fontWeight: FontWeight.w700, color: sel ? cs.primary : cs.onSurface)),
+              ]),
+              SizedBox(height: 4),
+              Text(sub, style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
+            ]),
+          ),
+        ),
+      );
+    }
+
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Text(tr('نوع المجموعة'), style: TextStyle(fontWeight: FontWeight.w600)),
+      SizedBox(height: 8),
+      Row(children: [
+        opt(false, Icons.lock_outline, tr('خاصة'), tr('المضيف يوافق على كل من يطلب الانضمام')),
+        SizedBox(width: 10),
+        opt(true, Icons.public, tr('عامة'), tr('كل من معه الرابط ينضم مباشرة')),
+      ]),
+    ]);
+  }
 }
 
 /// زر صغير «ما هي الختمة الجماعية؟».

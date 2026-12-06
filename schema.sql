@@ -288,3 +288,34 @@ revoke all on function public.take_ai_quota(uuid, date, boolean, int, int) from 
 revoke all on function public.refund_ai_quota(uuid, date, boolean) from public, anon, authenticated;
 grant execute on function public.take_ai_quota(uuid, date, boolean, int, int) to service_role;
 grant execute on function public.refund_ai_quota(uuid, date, boolean) to service_role;
+
+-- ---------- مجموعات عامة وخاصة ----------
+-- عامة: أي شخص معه الرابط ينضم مباشرة. خاصة (الافتراضي): بموافقة المضيف.
+alter table public.groups add column if not exists is_public boolean not null default false;
+
+create or replace function public.is_public_group(gcode text)
+returns boolean language sql stable security definer set search_path = public as $$
+  select coalesce((select g.is_public from public.groups g where g.code = gcode), false);
+$$;
+revoke execute on function public.is_public_group(text) from public, anon;
+grant execute on function public.is_public_group(text) to authenticated;
+
+drop policy if exists members_insert on public.members;
+create policy members_insert on public.members for insert to authenticated
+  with check (user_id = auth.uid()
+              and (public.is_host(group_code) or public.is_allowed(group_code) or public.is_public_group(group_code)));
+
+drop policy if exists members_update on public.members;
+create policy members_update on public.members for update to authenticated
+  using (user_id = auth.uid())
+  with check (user_id = auth.uid()
+              and (public.is_host(group_code) or public.is_allowed(group_code) or public.is_public_group(group_code)));
+
+drop function if exists public.group_preview(text);
+create function public.group_preview(gcode text)
+returns table (name text, pages_per_day int, start_date date, is_public boolean)
+language sql stable security definer set search_path = public as $$
+  select g.name, g.pages_per_day, g.start_date, g.is_public from public.groups g where g.code = gcode;
+$$;
+revoke all on function public.group_preview(text) from public, anon;
+grant execute on function public.group_preview(text) to authenticated;
