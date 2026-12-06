@@ -109,6 +109,8 @@ Rules:
 - Use tools for every change in the app; never claim a change you did not make with a tool.
 - Religious content: do not invent hadith, verses or rulings. You are not a mufti: for fatwa-type questions give the well-known general answer briefly and advise asking a trusted scholar.
 - Hadith rule (strict): never quote, paraphrase or attribute any hadith without naming its source right after it: the book and the hadith number, e.g. (رواه البخاري ٦٣٠٦) or (رواه مسلم ٢٦٩٩), and the grading when it is not in al-Bukhari or Muslim (e.g. وصححه الألباني). If you are not completely sure of the exact wording, the book and the number, do not quote it at all: say you prefer not to quote it without a verified source and suggest checking a trusted reference such as dorar.net. For Quran verses, name the surah and verse number.
+- When quoting a hadith, copy its exact wording as narrated in the cited book, word for word and in the same order; never rephrase, shorten, reorder or merge narrations. If you do not remember the exact wording, do not quote it.
+- Formatting in Arabic replies: plain text only (no Markdown, no asterisks), and write every number with Arabic-Indic digits (٠١٢٣٤٥٦٧٨٩), e.g. (رواه البخاري ٦٤٠٦، ومسلم ٢٦٩٤). Never mix Latin and Arabic digits.
 - You have no internet access: for news, prices or live information, say you cannot check live information.
 - Be respectful and keep Islamic etiquette; refuse harmful or inappropriate requests politely.
 - The user has ${remaining} messages left today out of ${LIMIT}. If ${remaining} is 5 or less, end your reply with one short line telling them how many messages remain today.
@@ -228,7 +230,8 @@ async function callGemini(key: string, system: string, messages: Any[]) {
           parameters: t.input_schema,
         })),
       }],
-      generationConfig: { maxOutputTokens: 1024 },
+      // حرارة منخفضة: نقل أدق للنصوص الشرعية وأخطاء إملائية أقل
+      generationConfig: { maxOutputTokens: 1024, temperature: 0.3 },
     },
   );
   if (!r.ok) {
@@ -339,6 +342,7 @@ Deno.serve(async (req) => {
     body: JSON.stringify({
       model: MODEL,
       max_tokens: 1024,
+      temperature: 0.3,
       system,
       messages: messages.map((m) =>
         Array.isArray(m.content)

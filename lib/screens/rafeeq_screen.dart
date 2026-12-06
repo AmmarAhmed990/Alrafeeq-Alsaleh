@@ -94,6 +94,20 @@ class RafeeqBanner extends StatelessWidget {
   }
 }
 
+/// نص عربي؟ (لتحديد اتجاه الفقاعة)
+bool _isArabic(String s) => RegExp(r'[\u0600-\u06FF]').hasMatch(s);
+
+/// في النص العربي نوحّد الأرقام إلى ٠-٩ حتى لا تختلط الأرقام اللاتينية بالعربية فتتداخل الكلمات،
+/// ونحذف رموز Markdown البسيطة التي قد يرجعها النموذج.
+String _clean(String s) {
+  var out = s.replaceAll('**', '').replaceAll('__', '');
+  if (_isArabic(out)) {
+    const d = '٠١٢٣٤٥٦٧٨٩';
+    out = out.replaceAllMapped(RegExp(r'[0-9]'), (m) => d[int.parse(m[0]!)]);
+  }
+  return out;
+}
+
 class _Msg {
   final bool fromUser;
   final String text;
@@ -384,8 +398,9 @@ class _RafeeqScreenState extends State<RafeeqScreen> {
         boxShadow: mine ? null : softShadow(),
       ),
       child: SelectableText(
-        m.text,
-        style: TextStyle(color: mine ? cs.onPrimary : cs.onSurface, height: 1.6, fontSize: 15),
+        _clean(m.text),
+        textDirection: _isArabic(m.text) ? TextDirection.rtl : TextDirection.ltr,
+        style: TextStyle(color: mine ? cs.onPrimary : cs.onSurface, height: 1.7, fontSize: 15),
       ),
     );
     return Padding(
