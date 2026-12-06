@@ -5,10 +5,9 @@ name: Deploy web app to Netlify
 # اسم الموقع من المتغير NETLIFY_SITE_NAME، والافتراضي alrafeeq-alsaleh،
 # ويُنشأ الموقع تلقائياً في أول تشغيل إذا لم يكن موجوداً.
 
+# صار يدوياً فقط: النشر الأساسي على Cloudflare Pages (cloudflare.yml) بعد نفاد رصيد Netlify المجاني.
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
 
 permissions:
   contents: read
