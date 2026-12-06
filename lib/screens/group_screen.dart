@@ -9,6 +9,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../appearance.dart';
 import '../config.dart';
 import '../data.dart';
+import '../progress.dart';
 import '../responsive.dart';
 import '../widgets.dart';
 import 'reader_screen.dart';
@@ -312,6 +313,8 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
           onConflict: 'group_code,user_id,day',
           ignoreDuplicates: true,
         );
+        final pl = info == null ? null : planFor(info, today);
+        if (pl != null) await logPages(widget.prefs, pl.to - pl.from + 1);
         _snack(tr('تقبل الله، تم تسجيل وردك'));
       } else {
         await sb
@@ -488,6 +491,28 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
     var k = doneOn(m, today) ? today : addDays(today, -1);
     var n = 0;
     while (dayDiff(start, k) >= 0 && doneOn(m, k)) {
+      n++;
+      k = addDays(k, -1);
+    }
+    return n;
+  }
+
+  /// «سلسلة المجموعة»: عدد الأيام المتتالية التي أنهى فيها كل الأعضاء وردهم
+  /// (يُحسب لكل يوم من كان عضواً في ذلك اليوم).
+  int _groupStreak() {
+    if (members.isEmpty || info == null) return 0;
+    final start = info!['startDate'] as String;
+    bool allDone(String day) {
+      final active = members.where((m) {
+        final j = m['joinedAt'] as int?;
+        return j == null || dateKey(DateTime.fromMillisecondsSinceEpoch(j)).compareTo(day) <= 0;
+      }).toList();
+      return active.isNotEmpty && active.every((m) => doneOn(m, day));
+    }
+
+    var k = allDone(today) ? today : addDays(today, -1);
+    var n = 0;
+    while (dayDiff(start, k) >= 0 && allDone(k)) {
       n++;
       k = addDays(k, -1);
     }
@@ -706,6 +731,17 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
             SizedBox(width: 4),
             Text(trf('{0} {1} متتالية', [arNum(streakN), streakN == 1 ? tr('يوم') : tr('أيام')]),
                 style: TextStyle(color: cs.primary, fontWeight: FontWeight.w600)),
+          ]),
+        ],
+        if (count > 1 && _groupStreak() > 0) ...[
+          SizedBox(height: 6),
+          Row(children: [
+            Icon(Icons.groups, size: 20, color: cs.secondary),
+            SizedBox(width: 4),
+            Flexible(
+              child: Text(trf('{0} يوماً متتالياً أنهى الجميع وردهم', [arNum(_groupStreak())]),
+                  style: TextStyle(color: cs.secondary, fontWeight: FontWeight.w600)),
+            ),
           ]),
         ],
         SizedBox(height: 16),

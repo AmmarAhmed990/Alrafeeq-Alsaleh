@@ -8,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../appearance.dart';
 
 import '../data.dart';
+import '../progress.dart';
 import '../responsive.dart';
 import '../widgets.dart';
 import '../adhkar.dart';
@@ -152,12 +153,36 @@ class _HomeScreenState extends State<HomeScreen> {
     return n;
   }
 
-  Future<void> _markDone() async {
+  Future<void> _markDone({int? pages}) async {
     final l = [...doneDays];
     if (!l.contains(today)) l.add(today);
     await p.setStringList('pw_done', l);
+    await logPages(p, pages ?? (p.getInt('pw_ppd') ?? 1));
     if (mounted) setState(() {});
   }
+
+  /// «يوم صعب»: صفحة واحدة فقط تحسب ورد اليوم حتى لا تنقطع السلسلة.
+  Future<void> _hardDay(Plan pl) async {
+    await Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => ReaderScreen(
+        from: pl.from,
+        to: pl.from,
+        alreadyDone: false,
+        onMarkDone: () => _markDone(pages: 1),
+        prefs: p,
+      ),
+    ));
+    if (mounted) setState(() {});
+  }
+
+  Widget _hardDayButton(Plan pl) => Align(
+        alignment: AlignmentDirectional.center,
+        child: TextButton.icon(
+          onPressed: () => _hardDay(pl),
+          icon: Icon(Icons.spa_outlined, size: 18),
+          label: Text(tr('يوم صعب؟ اقرأ صفحة واحدة فقط')),
+        ),
+      );
 
   Widget _wirdCard() {
     final cs = Theme.of(context).colorScheme;
@@ -240,6 +265,7 @@ class _HomeScreenState extends State<HomeScreen> {
               label: Text(done ? tr('راجع وردك') : tr('اقرأ وردك')),
               style: FilledButton.styleFrom(minimumSize: Size.fromHeight(52)),
             ),
+            if (!done && pl.to > pl.from) _hardDayButton(pl),
           ],
         ]),
       );
@@ -316,6 +342,7 @@ class _HomeScreenState extends State<HomeScreen> {
             label: Text(done ? tr('راجع وردك') : tr('اقرأ وردك')),
             style: FilledButton.styleFrom(minimumSize: Size.fromHeight(52)),
           ),
+          if (!done && pl.to > pl.from) _hardDayButton(pl),
         ],
       ]),
     );
@@ -481,13 +508,16 @@ class _HomeScreenState extends State<HomeScreen> {
       body: PageColumn(
         maxWidth: 760,
         twoColumn: true,
-        span: wide ? 2 : 0,
+        span: wide ? (WeeklySummaryCard.show ? 3 : 2) : 0,
         children: [
           if (!wide) ThemeSwitchRow(),
           RafeeqBanner(prefs: p),
           TimeCard(prefs: p),
+          if (WeeklySummaryCard.show) WeeklySummaryCard(prefs: p),
           _tasksCard(),
           _wirdCard(),
+          AyahOfDayCard(),
+          YearHeatmap(prefs: p),
         ],
         footer: [
           AdhkarTopics(),

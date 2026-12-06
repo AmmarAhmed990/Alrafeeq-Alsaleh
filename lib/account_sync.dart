@@ -17,6 +17,7 @@ const _syncKeys = [
   'n_wird_on', 'n_wird_h', 'n_wird_m', 'n_mulk_on', 'n_mulk_h', 'n_mulk_m',
   'n_am_on', 'n_am_h', 'n_am_m', 'n_pm_on', 'n_pm_h', 'n_pm_m', 'n_sunnah_on', 'theme', 'lang',
   'n_witr_on', 'n_witr_h', 'n_witr_m', 'n_hq_on', 'n_hq_every',
+  'pages_log', 'ad_done_morning', 'ad_done_evening', 'ad_done_sleep',
 ];
 const _doubleKeys = {'qfont'};
 

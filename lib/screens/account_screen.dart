@@ -12,6 +12,7 @@ import '../notifier.dart';
 import '../responsive.dart';
 import '../widgets.dart';
 import 'reader_screen.dart';
+import 'onboarding_screen.dart';
 import '../i18n.dart';
 
 /// حسابي: تسجيل الدخول بـ Google لحفظ التقدم، ثم الإعدادات الشخصية.
@@ -527,6 +528,17 @@ class _AccountScreenState extends State<AccountScreen> {
             ]),
           ),
         _aboutCard(),
+        LiftTile(
+          onTap: () => Navigator.of(context).push(MaterialPageRoute(
+            builder: (c) => OnboardingScreen(onDone: () => Navigator.of(c).pop()),
+          )),
+          child: Row(children: [
+            Icon(Icons.play_circle_outline, color: Theme.of(context).colorScheme.primary),
+            SizedBox(width: 12),
+            Expanded(child: Text(tr('عرض الجولة التعريفية'), style: Theme.of(context).textTheme.titleMedium)),
+            Icon(Icons.chevron_right),
+          ]),
+        ),
         _sourcesCard(),
         _contactCard(),
         _legal(),

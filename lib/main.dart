@@ -10,6 +10,7 @@ import 'data.dart';
 import 'notifier.dart';
 import 'widgets.dart';
 import 'screens/home_shell.dart';
+import 'screens/onboarding_screen.dart';
 import 'i18n.dart';
 
 Future<void> main() async {
@@ -186,6 +187,7 @@ class _RootState extends State<Root> {
   String? start;
   bool ready = false;
   bool signedIn = true;
+  bool onboard = false;
 
   @override
   void initState() {
@@ -212,9 +214,17 @@ class _RootState extends State<Root> {
     }
     String? s;
     if (kIsWeb) s = parseCode(Uri.base.queryParameters['g'] ?? '');
+    // الجولة التعريفية أول مرة فقط، ولا تظهر لمن جاء برابط دعوة أو لمن يستخدم التطبيق من قبل.
+    final fresh = !(p.getBool('onboarded') ?? false) &&
+        s == null &&
+        p.getString('last') == null &&
+        p.getInt('pw_ppd') == null &&
+        p.getString('tasks') == null;
+    if (!fresh) await p.setBool('onboarded', true);
     await minShow;
     if (!mounted) return;
     setState(() {
+      onboard = fresh;
       prefs = p;
       start = s ?? p.getString('last');
       signedIn = ok;
@@ -231,6 +241,14 @@ class _RootState extends State<Root> {
       switchOutCurve: Curves.easeIn,
       child: !ready
           ? BootSplash(key: ValueKey('boot'))
+          : onboard
+              ? OnboardingScreen(
+                  key: ValueKey('onboarding'),
+                  onDone: () {
+                    prefs!.setBool('onboarded', true);
+                    setState(() => onboard = false);
+                  },
+                )
           // لو فشل الدخول نفتح بدون مجموعة.
           : HomeShell(
               key: ValueKey('app-${appLang.value}'),

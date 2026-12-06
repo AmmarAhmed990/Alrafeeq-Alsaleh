@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../adhkar.dart';
 import '../data.dart';
+import '../progress.dart';
 import '../responsive.dart';
 import '../widgets.dart';
 import '../i18n.dart';
@@ -25,7 +26,10 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
     setState(() => left[i]--);
     if (left[i] == 0) {
       HapticFeedback.mediumImpact();
-      if (left.every((x) => x == 0)) HapticFeedback.heavyImpact();
+      if (left.every((x) => x == 0)) {
+        HapticFeedback.heavyImpact();
+        logAdhkarDone(widget.category.id);
+      }
     } else {
       HapticFeedback.selectionClick();
     }
