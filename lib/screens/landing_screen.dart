@@ -11,7 +11,8 @@ import '../i18n.dart';
 class LandingScreen extends StatefulWidget {
   final SharedPreferences prefs;
   final void Function(String code) onOpen;
-  const LandingScreen({super.key, required this.prefs, required this.onOpen});
+  final bool pushed; // مفتوحة فوق مجموعة موجودة (مجموعة إضافية)
+  const LandingScreen({super.key, required this.prefs, required this.onOpen, this.pushed = false});
 
   @override
   State<LandingScreen> createState() => _LandingScreenState();
@@ -114,6 +115,7 @@ class _LandingScreenState extends State<LandingScreen> {
     }();
 
     return Scaffold(
+      appBar: widget.pushed ? AppBar(title: Text(tr('مجموعة جديدة أو انضمام'))) : null,
       body: PageColumn(children: [
         Row(children: [
           if (!isWide(context)) ...[LangSwitch(), SizedBox(width: 8), ThemeSwitch()],

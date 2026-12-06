@@ -11,6 +11,7 @@ import 'home_screen.dart';
 import 'landing_screen.dart';
 import 'surahs_screen.dart';
 import '../i18n.dart';
+import '../my_groups.dart';
 
 class _Dest {
   final String label;
@@ -40,6 +41,8 @@ class _HomeShellState extends State<HomeShell> {
   int tab = 0;
   int homeTick = 0;
   String? code;
+  List<String> groups = [];
+  Map<String, String> names = {};
 
   @override
   void initState() {
@@ -47,6 +50,21 @@ class _HomeShellState extends State<HomeShell> {
     AccountSync.start(widget.prefs);
     accountTick.addListener(_onAccount);
     code = widget.initialCode;
+    groups = savedGroups(widget.prefs);
+    if (code != null && !groups.contains(code)) groups.insert(0, code!);
+    _refreshGroups();
+  }
+
+  /// يجلب مجموعات المستخدم من الخادم وأسماءها.
+  Future<void> _refreshGroups() async {
+    final l = await discoverGroups(widget.prefs);
+    final n = await groupNames(l);
+    if (!mounted) return;
+    setState(() {
+      groups = l;
+      names = n;
+      if (code == null && l.isNotEmpty) code = widget.prefs.getString('last') ?? l.first;
+    });
   }
 
   void _onAccount() {
@@ -54,7 +72,9 @@ class _HomeShellState extends State<HomeShell> {
     setState(() {
       homeTick++;
       code = widget.prefs.getString('last');
+      groups = savedGroups(widget.prefs);
     });
+    _refreshGroups();
   }
 
   @override
@@ -65,15 +85,45 @@ class _HomeShellState extends State<HomeShell> {
 
   void _open(String c) {
     widget.prefs.setString('last', c);
+    if (!groups.contains(c)) groups.add(c);
+    saveGroups(widget.prefs, groups);
     setState(() {
       code = c;
       tab = 1;
     });
+    _refreshGroups();
   }
 
+  /// يخفي المجموعة الحالية من هذا الجهاز وينتقل لمجموعة أخرى إن وُجدت.
   void _leave() {
-    widget.prefs.remove('last');
-    setState(() => code = null);
+    groups.remove(code);
+    saveGroups(widget.prefs, groups);
+    final next = groups.isNotEmpty ? groups.first : null;
+    if (next == null) {
+      widget.prefs.remove('last');
+    } else {
+      widget.prefs.setString('last', next);
+    }
+    setState(() => code = next);
+  }
+
+  void _switchTo(String c) {
+    widget.prefs.setString('last', c);
+    setState(() => code = c);
+  }
+
+  /// إنشاء مجموعة جديدة أو الانضمام لأخرى، مع بقاء المجموعات الحالية.
+  void _addGroup() {
+    Navigator.of(context).push(MaterialPageRoute(
+      builder: (ctx) => LandingScreen(
+        prefs: widget.prefs,
+        pushed: true,
+        onOpen: (c) {
+          Navigator.of(ctx).pop();
+          _open(c);
+        },
+      ),
+    ));
   }
 
   void _select(int i) => setState(() {
@@ -94,7 +144,19 @@ class _HomeShellState extends State<HomeShell> {
         ),
         code == null
             ? LandingScreen(prefs: widget.prefs, onOpen: _open)
-            : GroupScreen(key: ValueKey('$code:${AccountSync.user?.id}'), code: code!, prefs: widget.prefs, onLeave: _leave),
+            : GroupScreen(
+                key: ValueKey('$code:${AccountSync.user?.id}'),
+                code: code!,
+                prefs: widget.prefs,
+                onLeave: _leave,
+                switcher: GroupSwitcher(
+                  codes: groups,
+                  names: names,
+                  current: code!,
+                  onSwitch: _switchTo,
+                  onAdd: _addGroup,
+                ),
+              ),
         SurahsScreen(prefs: widget.prefs),
         AccountScreen(prefs: widget.prefs),
       ],

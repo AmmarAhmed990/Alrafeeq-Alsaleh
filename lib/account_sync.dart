@@ -13,7 +13,7 @@ import 'i18n.dart';
 
 /// ما يُحفظ في حساب المستخدم على Supabase (جدول profiles).
 const _syncKeys = [
-  'name', 'pw_ppd', 'pw_start', 'pw_done', 'tasks', 'qfont', 'lastpage', 'last',
+  'name', 'pw_ppd', 'pw_start', 'pw_done', 'tasks', 'qfont', 'lastpage', 'last', 'groups',
   'n_wird_on', 'n_wird_h', 'n_wird_m', 'n_mulk_on', 'n_mulk_h', 'n_mulk_m',
   'n_am_on', 'n_am_h', 'n_am_m', 'n_pm_on', 'n_pm_h', 'n_pm_m', 'n_sunnah_on', 'theme', 'lang',
   'n_witr_on', 'n_witr_h', 'n_witr_m', 'n_hq_on', 'n_hq_every',

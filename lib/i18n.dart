@@ -549,5 +549,6 @@ const _en = <String, String>{
   'حفظ الآية مع ملاحظة': 'Save verse with a note',
   'الآية محفوظة · تعديل الملاحظة': 'Saved · edit note',
   'آياتي المحفوظة ({0})': 'My saved verses ({0})',
+  'مجموعة جديدة أو انضمام': 'New group or join',
+  'إخفاء هذه المجموعة من هذا الجهاز': 'Hide this group on this device',
 };
-

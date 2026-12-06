@@ -21,11 +21,13 @@ class GroupScreen extends StatefulWidget {
   final String code;
   final SharedPreferences prefs;
   final VoidCallback onLeave;
+  final Widget? switcher; // التبديل بين مجموعات المستخدم
   const GroupScreen({
     super.key,
     required this.code,
     required this.prefs,
     required this.onLeave,
+    this.switcher,
   });
 
   @override
@@ -535,6 +537,7 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     final pending = _pendingCount();
     final parts = <Widget>[
+      if (widget.switcher != null) widget.switcher!,
       SegmentedButton<int>(
         showSelectedIcon: false,
         segments: [
@@ -566,7 +569,7 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
       parts.add(Center(
         child: TextButton(
           onPressed: widget.onLeave,
-          child: Text(tr('الخروج من هذا القروب على هذا الجهاز')),
+          child: Text(tr('إخفاء هذه المجموعة من هذا الجهاز')),
         ),
       ));
     }
