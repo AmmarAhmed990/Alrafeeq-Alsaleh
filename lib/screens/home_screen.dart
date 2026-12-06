@@ -9,6 +9,7 @@ import '../appearance.dart';
 
 import '../data.dart';
 import '../progress.dart';
+import '../sounds.dart';
 import '../prayer.dart';
 import '../responsive.dart';
 import '../widgets.dart';
@@ -159,6 +160,7 @@ class _HomeScreenState extends State<HomeScreen> {
     if (!l.contains(today)) l.add(today);
     await p.setStringList('pw_done', l);
     await logPages(p, pages ?? (p.getInt('pw_ppd') ?? 1));
+    CalmSounds.done();
     if (mounted) setState(() {});
   }
 

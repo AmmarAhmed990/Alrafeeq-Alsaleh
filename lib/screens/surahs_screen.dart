@@ -6,6 +6,7 @@ import '../data.dart';
 import '../responsive.dart';
 import '../surahs.dart';
 import 'reader_screen.dart';
+import '../bookmarks.dart';
 import '../i18n.dart';
 
 class SurahsScreen extends StatefulWidget {
@@ -47,6 +48,20 @@ class _SurahsScreenState extends State<SurahsScreen> {
           icon: Icon(Icons.bookmark),
           label: Text(trf('أكمل من حيث وقفت (صفحة {0})', [arNum(last)])),
           style: FilledButton.styleFrom(minimumSize: Size.fromHeight(52)),
+        ),
+      ],
+      if (q.isEmpty) ...[
+        SizedBox(height: 8),
+        OutlinedButton.icon(
+          onPressed: () async {
+            await Navigator.of(context).push(MaterialPageRoute(
+              builder: (_) => BookmarksScreen(prefs: widget.prefs, onOpen: _open),
+            ));
+            if (mounted) setState(() {});
+          },
+          icon: Icon(Icons.collections_bookmark_outlined),
+          label: Text(trf('آياتي المحفوظة ({0})', [arNum(loadBookmarks(widget.prefs).length)])),
+          style: OutlinedButton.styleFrom(minimumSize: Size.fromHeight(48)),
         ),
       ],
     ]);

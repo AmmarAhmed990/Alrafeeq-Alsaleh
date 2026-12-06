@@ -10,6 +10,7 @@ import '../appearance.dart';
 import '../config.dart';
 import '../data.dart';
 import '../progress.dart';
+import '../sounds.dart';
 import '../responsive.dart';
 import '../widgets.dart';
 import 'reader_screen.dart';
@@ -315,6 +316,7 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
         );
         final pl = info == null ? null : planFor(info, today);
         if (pl != null) await logPages(widget.prefs, pl.to - pl.from + 1);
+        CalmSounds.done();
         _snack(tr('تقبل الله، تم تسجيل وردك'));
       } else {
         await sb

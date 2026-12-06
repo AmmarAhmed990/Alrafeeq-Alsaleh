@@ -11,6 +11,7 @@ import '../quran_source.dart';
 import '../recitation.dart';
 import '../surahs.dart';
 import '../tafsir.dart';
+import '../bookmarks.dart';
 import '../widgets.dart';
 import '../i18n.dart';
 
@@ -90,6 +91,7 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
 
   late final Recitation rec = Recitation(widget.prefs);
   final Map<int, TapGestureRecognizer> _taps = {};
+  final Map<AyahRef, String> _texts = {}; // نص الآيات المعروضة (لحفظها)
 
   TapGestureRecognizer _tapFor(AyahRef r) => _taps.putIfAbsent(
         r.hashCode,
@@ -140,6 +142,16 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
               icon: Icon(Icons.menu_book_outlined),
               label: Text(tr('تفسير الآية')),
             ),
+            SizedBox(height: 10),
+            OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(
+                  foregroundColor: _ink, side: BorderSide(color: _accent), minimumSize: Size.fromHeight(52)),
+              onPressed: () => Navigator.pop(c, 'save'),
+              icon: Icon(findBookmark(widget.prefs, r.sn, r.n) == null ? Icons.bookmark_border : Icons.bookmark),
+              label: Text(findBookmark(widget.prefs, r.sn, r.n) == null
+                  ? tr('حفظ الآية مع ملاحظة')
+                  : tr('الآية محفوظة · تعديل الملاحظة')),
+            ),
           ]),
         ),
       ),
@@ -147,6 +159,12 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
     if (!mounted) return;
     if (choice == 'play') await _playAyah(r);
     if (choice == 'tafsir') await showTafsir(context, r.sn, r.n);
+    if (choice == 'save') {
+      final changed = await editBookmark(context, widget.prefs, sn: r.sn, n: r.n, page: page, text: _texts[r] ?? '');
+      if (changed && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('تم الحفظ'))));
+      }
+    }
   }
 
   Future<void> _playAyah(AyahRef r) async {
@@ -323,6 +341,7 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
       }
       // ٣) الآيات
       final ref = AyahRef(_surahNumber(a), a.n);
+      _texts[ref] = text;
       final on = ref == playingNow;
       spans.add(TextSpan(text: text, recognizer: _tapFor(ref), style: on ? hi : null));
       spans.add(TextSpan(
