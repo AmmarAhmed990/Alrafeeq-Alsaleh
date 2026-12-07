@@ -61,7 +61,7 @@ jobs:
           python3 ../tools/patch_pubspec.py pubspec.yaml
           python3 ../tools/patch_web.py web/index.html
           dart run flutter_launcher_icons
-          flutter build web --release --base-href /
+          flutter build web --release --base-href / --no-web-resources-cdn
           cp ../web_static/*.html build/web/
           cp ../web_static/_headers build/web/
 

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -199,7 +200,8 @@ class _RootState extends State<Root> {
     // على الويب شاشة التحميل في HTML، فلا انتظار إضافي
     final minShow = Future.delayed(Duration(milliseconds: kIsWeb ? 0 : 1600));
     final p = await SharedPreferences.getInstance();
-    await Notifier.apply(p);
+    // جدولة التذكيرات في الخلفية حتى لا تؤخر ظهور التطبيق.
+    unawaited(Notifier.apply(p));
     if (!(p.getBool('n_asked') ?? false)) {
       await Notifier.askPermission();
       await p.setBool('n_asked', true);

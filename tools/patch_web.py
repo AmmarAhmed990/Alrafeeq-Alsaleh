@@ -1,5 +1,5 @@
 # يحسّن web/index.html: العنوان والوصف، وشاشة تحميل HTML فورية تختفي عند أول إطار من Flutter،
-# وتحميل مسبق لملف التطبيق. هذا يسرّع ظهور الصفحة ويعطي Lighthouse عنصراً يقيس عليه (LCP).
+# وتحميل مسبق لملف التطبيق ولمحرك CanvasKit (من نفس النطاق: البناء بـ --no-web-resources-cdn). هذا يسرّع ظهور الصفحة ويعطي Lighthouse عنصراً يقيس عليه (LCP).
 import re, sys
 f = sys.argv[1] if len(sys.argv) > 1 else 'web/index.html'
 s = open(f, encoding='utf8').read()
@@ -11,6 +11,23 @@ s = s.replace('content="alrafeeq_alsaleh"', 'content="الرفيق الصالح"
 if 'id="splash"' not in s:
     head = '''  <meta name="theme-color" content="#161616">
   <link rel="preload" href="main.dart.js" as="script">
+  <link rel="preconnect" href="https://yzxyfpohvjaunjvrtwpw.supabase.co" crossorigin>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <script>
+    // محرك الرسم (CanvasKit) يُحمَّل بالتوازي مع ملف التطبيق بدل انتظاره. نسخة Chromium أصغر.
+    (function () {
+      // نفس شرط flutter.js لاختيار نسخة Chromium.
+      var chromium = !!(window.Intl && Intl.v8BreakIterator && Intl.Segmenter && window.ImageDecoder);
+      var dir = chromium ? 'canvaskit/chromium/' : 'canvaskit/';
+      var js = document.createElement('link');
+      js.rel = 'modulepreload'; js.href = dir + 'canvaskit.js';
+      document.head.appendChild(js);
+      var wasm = document.createElement('link');
+      wasm.rel = 'preload'; wasm.as = 'fetch'; wasm.href = dir + 'canvaskit.wasm';
+      wasm.crossOrigin = 'anonymous'; wasm.type = 'application/wasm';
+      document.head.appendChild(wasm);
+    })();
+  </script>
   <style>
     html, body { margin: 0; background: #161616; }
     #splash { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center;
