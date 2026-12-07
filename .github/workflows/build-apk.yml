@@ -73,6 +73,14 @@ jobs:
             echo "keystore secret: length ${#B64}, invalid chars $(printf '%s' "$B64" | tr -d 'A-Za-z0-9+/=' | wc -c)"
             if printf '%s' "$B64" | base64 -d > "$RUNNER_TEMP/release.jks" 2>/dev/null; then
               export ANDROID_KEYSTORE_PATH="$RUNNER_TEMP/release.jks"
+              # كلمة المرور والاسم بلا مسافات أو أسطر زائدة من اللصق.
+              export ANDROID_KEYSTORE_PASSWORD=$(printf '%s' "$ANDROID_KEYSTORE_PASSWORD" | tr -d ' \r\n\t')
+              export ANDROID_KEY_ALIAS=$(printf '%s' "$ANDROID_KEY_ALIAS" | tr -d ' \r\n\t')
+              echo "keystore password: length ${#ANDROID_KEYSTORE_PASSWORD}; alias: length ${#ANDROID_KEY_ALIAS}"
+              if ! keytool -list -keystore "$ANDROID_KEYSTORE_PATH" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null 2>&1; then
+                echo "::warning::Keystore password or alias is wrong; building with debug signing"
+                unset ANDROID_KEYSTORE_PATH
+              fi
             else
               echo "::warning::ANDROID_KEYSTORE_BASE64 is not valid base64; building with debug signing"
             fi
