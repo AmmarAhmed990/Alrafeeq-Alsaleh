@@ -1,0 +1,40 @@
+# يحسّن web/index.html: العنوان والوصف، وشاشة تحميل HTML فورية تختفي عند أول إطار من Flutter،
+# وتحميل مسبق لملف التطبيق. هذا يسرّع ظهور الصفحة ويعطي Lighthouse عنصراً يقيس عليه (LCP).
+import re, sys
+f = sys.argv[1] if len(sys.argv) > 1 else 'web/index.html'
+s = open(f, encoding='utf8').read()
+s = re.sub(r'<html[^>]*>', '<html lang="ar" dir="rtl">', s, count=1)
+s = re.sub(r'<title>[^<]*</title>', '<title>الرفيق الصالح</title>', s, count=1)
+s = re.sub(r'<meta name="description" content="[^"]*">',
+           '<meta name="description" content="الرفيق الصالح: ختمة قرآن جماعية مع أهلك وأصحابك، وورد يومي وأذكار بمصادرها ومواقيت الصلاة. أحب الأعمال إلى الله أدومها وإن قلّ.">', s, count=1)
+s = s.replace('content="alrafeeq_alsaleh"', 'content="الرفيق الصالح"')
+if 'id="splash"' not in s:
+    head = '''  <meta name="theme-color" content="#161616">
+  <link rel="preload" href="main.dart.js" as="script">
+  <style>
+    html, body { margin: 0; background: #161616; }
+    #splash { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center;
+      justify-content: center; gap: 18px; background: #161616; color: rgba(255,255,255,.85);
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; transition: opacity .35s ease; z-index: 9; }
+    #splash img { width: 112px; height: 112px; border-radius: 28px; }
+    #splash h1 { margin: 0; font-size: 22px; font-weight: 700; }
+    #splash p { margin: 0; font-size: 14px; opacity: .7; }
+    #splash.hide { opacity: 0; pointer-events: none; }
+  </style>
+'''
+    s = s.replace('</head>', head + '</head>', 1)
+    body = '''  <div id="splash">
+    <img src="icons/Icon-192.png" alt="الرفيق الصالح" width="112" height="112">
+    <h1>الرفيق الصالح</h1>
+    <p>أحب الأعمال إلى الله أدومها وإن قلّ</p>
+  </div>
+  <script>
+    window.addEventListener('flutter-first-frame', function () {
+      var el = document.getElementById('splash');
+      if (el) { el.classList.add('hide'); setTimeout(function () { el.remove(); }, 400); }
+    });
+  </script>
+'''
+    s = re.sub(r'(<body[^>]*>)', r'\1\n' + body.replace('\\', '\\\\'), s, count=1)
+open(f, 'w', encoding='utf8').write(s)
+print('web index patched')

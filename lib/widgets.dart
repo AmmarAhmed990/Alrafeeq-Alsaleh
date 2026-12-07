@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -484,6 +485,10 @@ class BootSplash extends StatelessWidget {
           label: tr('جاري التحميل'),
           liveRegion: true,
           child: Column(mainAxisSize: MainAxisSize.min, children: [
+            // على الويب نتجنب الصورة المتحركة (~١ ميجابايت) لتسريع أول ظهور
+            if (kIsWeb)
+              LoadingView(size: 104)
+            else
             Image.asset(
               'assets/loading/loading.gif',
               width: gifW,

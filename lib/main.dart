@@ -196,7 +196,8 @@ class _RootState extends State<Root> {
   }
 
   Future<void> _boot() async {
-    final minShow = Future.delayed(Duration(milliseconds: 1600));
+    // على الويب شاشة التحميل في HTML، فلا انتظار إضافي
+    final minShow = Future.delayed(Duration(milliseconds: kIsWeb ? 0 : 1600));
     final p = await SharedPreferences.getInstance();
     await Notifier.apply(p);
     if (!(p.getBool('n_asked') ?? false)) {

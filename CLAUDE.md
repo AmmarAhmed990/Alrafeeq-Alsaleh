@@ -79,6 +79,8 @@ schema.sql                           الجداول وسياسات RLS والد�
 tools/patch_android.py               تعديلات AndroidManifest وGradle
 tools/patch_pubspec.py               الأصول والخطوط في pubspec
 tools/patch_signing.py               توقيع APK الإصدار بمفتاح ثابت
+tools/patch_web.py                   web/index.html: العنوان والوصف وشاشة تحميل HTML فورية وتحميل مسبق
+web_static/_headers                  تخزين الملفات الثابتة في المتصفح (Cloudflare Pages)
 web_static/                          privacy.html، terms.html
 assets/icon, assets/loading, assets/quran
 setup.ps1                            بناء محلي على ويندوز
