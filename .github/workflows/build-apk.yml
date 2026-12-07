@@ -68,7 +68,8 @@ jobs:
           set -euo pipefail
           cd app
           if [ -n "${KEYSTORE_B64:-}" ]; then
-            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            # يتجاهل المسافات وأسطر النهاية التي قد تدخل عند اللصق.
+            printf '%s' "$KEYSTORE_B64" | tr -d ' \r\n\t' | base64 -d > "$RUNNER_TEMP/release.jks"
             export ANDROID_KEYSTORE_PATH="$RUNNER_TEMP/release.jks"
           fi
           python3 ../tools/patch_signing.py .
