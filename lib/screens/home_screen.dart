@@ -519,6 +519,7 @@ class _HomeScreenState extends State<HomeScreen> {
           _tasksCard(),
           _wirdCard(),
           AyahOfDayCard(),
+          HadithOfDayCard(),
           YearHeatmap(prefs: p),
         ],
         footer: [

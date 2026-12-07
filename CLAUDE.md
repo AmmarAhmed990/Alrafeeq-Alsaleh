@@ -31,7 +31,7 @@
   - `google_fonts`: لـ TextStyles فقط. خط Tajawal مضمَّن عبر `tools/patch_pubspec.py`.
   - `timezone` و`flutter_local_notifications:^19.0.0`.
   - `audioplayers:^6.0.0`، `hijri` (تقويم أم القرى)، `app_links`.
-  - `adhan:2.0.0+1` (مواقيت الصلاة)، `geolocator:^14.0.0` (الموقع، اختياري).
+  - `adhan:2.0.0+1` (مواقيت الصلاة)، `geolocator:^14.0.0` (الموقع، اختياري)، `flutter_compass:^0.8.1` (بوصلة القبلة، أندرويد فقط).
 - **مصادر المحتوى:**
   - نص المصحف من alquran.cloud، ويُحفظ على الجهاز بعد أول قراءة. `assets/quran/pages.json` فارغ (`{}`) حالياً.
   - التلاوة بصوت علي جابر من quran.com: QDC reciter 158، مع توقيت كل آية.
@@ -65,6 +65,8 @@ lib/
   progress.dart        سجل القراءة pages_log، خريطة الأيام، ملخص الجمعة، آية اليوم
   ayat_data.dart       آيات «آية اليوم» (نص عثماني من alquran.cloud)
   prayer.dart          مواقيت الصلاة (حزمة adhan، أم القرى)، اختيار المدينة أو الموقع (يبقى على الجهاز)، بطاقة الرئيسية
+  qibla.dart           QiblaScreen: اتجاه القبلة من موقع المواقيت، بوصلة حية في أندرويد وزاوية ثابتة في الويب
+  hadith_data.dart     أحاديث «حديث اليوم» مع الكتاب والرقم والحكم
   bookmarks.dart       الآيات المحفوظة مع ملاحظة (prefs 'bookmarks')، وصفحة «آياتي المحفوظة»
   my_groups.dart       مجموعات المستخدم المتعددة (prefs 'groups' + اكتشافها من الخادم)، وشريط التبديل بينها
   tafsir.dart          تفسير الآية بالعربية فقط من مصدر واحد: التفسير الميسر (مجمع الملك فهد)، api.quran.com tafsir 16
@@ -140,6 +142,8 @@ setup.ps1                            بناء محلي على ويندوز
   - التحديثات المباشرة عبر قنوات Broadcast خاصة `group:<code>` بدل postgres_changes.
   - الدخول يقبل رجوع `code` فقط (لا `access_token` في الرابط)، ولا تُنقل بيانات الجهاز لحساب لم يبدأ المستخدم الدخول إليه.
   - في CI: توكن Netlify في خطوات النشر فقط، وصلاحية الكتابة لمهمة الإصدار فقط، و`supabase_flutter:2.18.3` مثبت، ومفتاح توقيع APK ثابت من الأسرار (`ANDROID_KEYSTORE_BASE64`، `ANDROID_KEYSTORE_PASSWORD`، `ANDROID_KEY_ALIAS`) إن وُجدت.
+- أذكار بعد الصلاة، والرقية الشرعية بمصادرها، و«حديث اليوم» في الرئيسية، واتجاه القبلة (زر البوصلة في بطاقة المواقيت).
+- بناء APK: إذا كان سر `ANDROID_KEYSTORE_BASE64` غير صالح يُبنى بتوقيع debug مع تحذير.
 
 ## الباقي
 

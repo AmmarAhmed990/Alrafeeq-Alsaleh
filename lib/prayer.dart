@@ -10,6 +10,7 @@ import 'adhkar.dart';
 import 'data.dart';
 import 'i18n.dart';
 import 'notifier.dart';
+import 'qibla.dart';
 import 'responsive.dart';
 import 'screens/adhkar_screen.dart';
 import 'widgets.dart';
@@ -205,6 +206,11 @@ class _PrayerTimesCardState extends State<PrayerTimesCard> {
           Icon(Icons.mosque_outlined, color: cs.primary),
           const SizedBox(width: 8),
           Expanded(child: Text(tr('مواقيت الصلاة'), style: tt.titleMedium)),
+          IconButton(
+            tooltip: tr('اتجاه القبلة'),
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => QiblaScreen(prefs: p))),
+            icon: const Icon(Icons.explore_outlined),
+          ),
           TextButton.icon(
             onPressed: () async {
               if (await pickPrayerLocation(context, p) && mounted) setState(() {});

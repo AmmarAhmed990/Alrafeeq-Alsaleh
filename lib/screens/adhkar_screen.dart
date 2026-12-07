@@ -140,6 +140,8 @@ class AdhkarTopics extends StatelessWidget {
     'evening': Icons.nights_stay_outlined,
     'sleep': Icons.bedtime_outlined,
     'adhan': Icons.mosque_outlined,
+    'prayer': Icons.done_all_rounded,
+    'ruqya': Icons.healing_outlined,
     'travel': Icons.flight_takeoff,
     'duas': Icons.volunteer_activism_outlined,
   };

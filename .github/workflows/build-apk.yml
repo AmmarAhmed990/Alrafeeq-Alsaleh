@@ -36,7 +36,7 @@ jobs:
           set -euo pipefail
           flutter create --org com.alrafeeq --project-name alrafeeq_alsaleh --platforms android app
           cd app
-          flutter pub add "supabase_flutter:2.18.3" shared_preferences url_launcher http google_fonts timezone "flutter_local_notifications:^19.0.0" "audioplayers:^6.0.0" hijri app_links "adhan:2.0.0+1" "geolocator:^14.0.0"
+          flutter pub add "supabase_flutter:2.18.3" shared_preferences url_launcher http google_fonts timezone "flutter_local_notifications:^19.0.0" "audioplayers:^6.0.0" hijri app_links "adhan:2.0.0+1" "geolocator:^14.0.0" "flutter_compass:^0.8.1"
           flutter pub add flutter_localizations --sdk=flutter
           flutter pub add dev:flutter_launcher_icons
           rm -rf lib
@@ -71,8 +71,11 @@ jobs:
             # يتجاهل المسافات وأسطر النهاية التي قد تدخل عند اللصق.
             B64=$(printf '%s' "$KEYSTORE_B64" | tr -d ' \r\n\t')
             echo "keystore secret: length ${#B64}, invalid chars $(printf '%s' "$B64" | tr -d 'A-Za-z0-9+/=' | wc -c)"
-            printf '%s' "$B64" | base64 -d > "$RUNNER_TEMP/release.jks"
-            export ANDROID_KEYSTORE_PATH="$RUNNER_TEMP/release.jks"
+            if printf '%s' "$B64" | base64 -d > "$RUNNER_TEMP/release.jks" 2>/dev/null; then
+              export ANDROID_KEYSTORE_PATH="$RUNNER_TEMP/release.jks"
+            else
+              echo "::warning::ANDROID_KEYSTORE_BASE64 is not valid base64; building with debug signing"
+            fi
           fi
           python3 ../tools/patch_signing.py .
           flutter build apk --release

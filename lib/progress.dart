@@ -9,6 +9,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'ayat_data.dart';
 import 'config.dart';
 import 'data.dart';
+import 'hadith_data.dart';
 import 'i18n.dart';
 import 'responsive.dart';
 import 'surahs.dart';
@@ -272,6 +273,59 @@ class _AyahOfDayCardState extends State<AyahOfDayCard> {
                   },
                 ),
         ),
+      ]),
+    );
+  }
+}
+
+/// «حديث اليوم»: حديث قصير صحيح مع مصدره، يتغير كل يوم.
+class HadithOfDayCard extends StatelessWidget {
+  const HadithOfDayCard({super.key});
+
+  static (String, String) get today {
+    final n = DateTime.now();
+    final day = DateTime(n.year, n.month, n.day).difference(DateTime(2024)).inDays;
+    return hadithOfDay[(day * 7 + 3) % hadithOfDay.length];
+  }
+
+  Future<void> _share(BuildContext context, (String, String) h) async {
+    final text = '${tr('قال رسول الله ﷺ')}: «${h.$1}»\n${h.$2}\n\n${tr('حديث اليوم من تطبيق الرفيق الصالح')}\n$webUrl';
+    final ok = await launchUrl(Uri.parse('https://wa.me/?text=${Uri.encodeComponent(text)}'),
+        mode: LaunchMode.externalApplication);
+    if (!ok) {
+      await Clipboard.setData(ClipboardData(text: text));
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('نُسخ الحديث'))));
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final h = today;
+    return Panel(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Icon(Icons.format_quote_rounded, color: cs.secondary, size: 22),
+          const SizedBox(width: 8),
+          Expanded(child: Text(tr('حديث اليوم'), style: Theme.of(context).textTheme.titleMedium)),
+          IconButton(
+            tooltip: tr('مشاركة'),
+            onPressed: () => _share(context, h),
+            icon: const Icon(Icons.share_outlined),
+          ),
+        ]),
+        Text(tr('قال رسول الله ﷺ:'), style: TextStyle(color: cs.onSurfaceVariant, fontSize: 13)),
+        const SizedBox(height: 6),
+        Text(
+          '«${h.$1}»',
+          textAlign: TextAlign.center,
+          textDirection: TextDirection.rtl,
+          style: GoogleFonts.amiri(fontSize: 20, height: 1.9, color: cs.onSurface),
+        ),
+        const SizedBox(height: 4),
+        Text(h.$2, textAlign: TextAlign.center, style: TextStyle(color: cs.onSurfaceVariant, fontSize: 13)),
       ]),
     );
   }
