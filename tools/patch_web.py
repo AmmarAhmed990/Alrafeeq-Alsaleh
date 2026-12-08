@@ -11,7 +11,7 @@ s = re.sub(r'<meta name="description" content="[^"]*">',
            '<meta name="description" content="الرفيق الصالح: ختمة قرآن جماعية مع أهلك وأصحابك، وورد يومي وأذكار بمصادرها ومواقيت الصلاة. أحب الأعمال إلى الله أدومها وإن قلّ.">', s, count=1)
 s = s.replace('content="alrafeeq_alsaleh"', 'content="الرفيق الصالح"')
 if 'id="splash"' not in s:
-    head = '''  <meta name="theme-color" content="#0A2C21">
+    head = '''  <meta name="theme-color" content="#061611">
   <link rel="preload" href="main.dart.js" as="script">
   <link rel="preconnect" href="https://yzxyfpohvjaunjvrtwpw.supabase.co" crossorigin>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -31,11 +31,13 @@ if 'id="splash"' not in s:
     })();
   </script>
   <style>
-    html, body { margin: 0; background: #0A2C21; }
+    html, body { margin: 0; background: #061611; }
     #splash { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center;
-      justify-content: center; gap: 18px; background: #0A2C21; color: rgba(255,255,255,.85);
+      justify-content: center; gap: 18px; background: #061611; color: rgba(255,255,255,.85);
       font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; transition: opacity .35s ease; z-index: 9; }
-    #splash img { width: 112px; height: 112px; border-radius: 28px; }
+    #splash img { width: min(88vw, 520px); height: auto; aspect-ratio: 16 / 9;
+      -webkit-mask-image: radial-gradient(closest-side, #000 55%, transparent 100%);
+      mask-image: radial-gradient(closest-side, #000 55%, transparent 100%); }
     #splash h1 { margin: 0; font-size: 22px; font-weight: 700; }
     #splash p { margin: 0; font-size: 14px; opacity: .7; }
     #splash.hide { opacity: 0; pointer-events: none; }
@@ -43,8 +45,7 @@ if 'id="splash"' not in s:
 '''
     s = s.replace('</head>', head + '</head>', 1)
     body = '''  <div id="splash">
-    <img src="icons/Icon-192.png" alt="الرفيق الصالح" width="112" height="112">
-    <h1>الرفيق الصالح</h1>
+    <img src="splash.webp" alt="الرفيق الصالح" width="640" height="360" fetchpriority="high">
     <p id="greet" style="opacity:.85;font-size:16px"></p>
     <p>أحب الأعمال إلى الله أدومها وإن قلّ</p>
   </div>
@@ -70,7 +71,7 @@ if 'id="splash"' not in s:
 if ver:
     # صور الصفحة نفسها (الأيقونة وشاشة التحميل) برقم الإصدار
     s = s.replace('href="favicon.png"', f'href="favicon.png?v={ver}"')
-    s = s.replace('src="icons/Icon-192.png"', f'src="icons/Icon-192.png?v={ver}"')
+    s = s.replace('src="splash.webp"', f'src="splash.webp?v={ver}"')
     # Flutter يحمّل assets/ (الخطوط والصور) من v/<الإصدار>/assets/ ؛ ينقلها الـ CI بعد البناء.
     boot = os.path.join(os.path.dirname(f), 'flutter_bootstrap.js')
     open(boot, 'w', encoding='utf8').write(

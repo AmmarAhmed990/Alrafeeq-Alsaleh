@@ -88,7 +88,7 @@ tools/patch_ios.py                   Info.plist: الاسم، رابط alrafeeq:
 tools/patch_web.py                   web/index.html: العنوان والوصف وشاشة تحميل HTML فورية وتحميل مسبق لـ main.dart.js وCanvasKit (الويب يُبنى بـ --no-web-resources-cdn)
 web_static/_headers                  التخزين في المتصفح: الملفات الثابتة تحت /v/<أول ٨ من الـ commit>/assets/ (assetBase في flutter_bootstrap.js يكتبه patch_web.py، وcloudflare.yml ينقل assets إليها) فتُخزَّن سنة؛ والباقي no-cache
 web_static/                          privacy.html، terms.html
-assets/icon, assets/loading, assets/quran
+assets/icon (الشعار الجديد: icon/brand/icon_fg/icon_bg)، assets/loading/loading.webp (الشعار المتحرك، ~٢٠٠ كيلوبايت، مضغوط من GIF المالك؛ يُنسخ للويب باسم splash.webp)، assets/quran
 setup.ps1                            بناء محلي على ويندوز
 ```
 

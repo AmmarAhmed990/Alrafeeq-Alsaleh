@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -482,7 +483,7 @@ String? greetingFor(String? name) {
 class BootSplash extends StatelessWidget {
   const BootSplash({super.key});
 
-  static const bg = Color(0xFF0A2C21); // أخضر الشعار
+  static const bg = Color(0xFF061611); // أخضر خلفية الشعار المتحرك
 
   @override
   Widget build(BuildContext context) {
@@ -493,19 +494,25 @@ class BootSplash extends StatelessWidget {
           label: tr('جاري التحميل'),
           liveRegion: true,
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            // شعار التطبيق (assets/icon/brand.png) ينبض بهدوء، في الويب وأندرويد
-            LoadingView(size: 120),
-            SizedBox(height: 12),
-            Text(
-              tr('الرفيق الصالح'),
-              textAlign: TextAlign.center,
-              style: GoogleFonts.amiri(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-                color: Colors.white.withOpacity(0.8),
+            // الشعار المتحرك (assets/loading/loading.webp، ~٢٠٠ كيلوبايت)، وحوافه تذوب في الخلفية.
+            // في الويب تعرضه شاشة HTML قبل تشغيل Flutter، فلا نحمّله مرة ثانية هنا.
+            if (kIsWeb)
+              SizedBox(height: 120)
+            else
+            ShaderMask(
+              shaderCallback: (r) => RadialGradient(
+                colors: [Colors.white, Colors.white, Colors.transparent],
+                stops: [0, 0.55, 1],
+              ).createShader(r),
+              blendMode: BlendMode.dstIn,
+              child: Image.asset(
+                'assets/loading/loading.webp',
+                width: (MediaQuery.sizeOf(context).width * 0.88).clamp(200.0, 520.0),
+                fit: BoxFit.contain,
+                gaplessPlayback: true,
+                errorBuilder: (_, __, ___) => LoadingView(size: 120),
               ),
             ),
-          
             if (greetingFor(bootGreetName) case final g?) ...[
               SizedBox(height: 10),
               Text(g,

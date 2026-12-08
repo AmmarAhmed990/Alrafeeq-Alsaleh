@@ -59,6 +59,7 @@ jobs:
           mkdir -p assets/fonts
           for w in Regular Medium Bold; do curl -fsSL --retry 3 -o assets/fonts/Tajawal-$w.ttf "https://raw.githubusercontent.com/google/fonts/main/ofl/tajawal/Tajawal-$w.ttf" || true; done
           python3 ../tools/patch_pubspec.py pubspec.yaml
+          cp ../assets/loading/loading.webp web/splash.webp
           python3 ../tools/patch_web.py web/index.html
           dart run flutter_launcher_icons
           flutter build web --release --base-href /
