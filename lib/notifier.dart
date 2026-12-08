@@ -3,6 +3,8 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
+import 'calendar.dart';
+import 'data.dart';
 import 'i18n.dart';
 import 'prayer.dart';
 import 'seasons.dart';
@@ -14,6 +16,7 @@ class NId {
   static const hawqalaBase = 200; // ٢٠٠ + الساعة: منبه الحوقلة
   static const prayerBase = 300; // ٣٠٠–٣٣٤: قبل الأذان بعشر دقائق (٧ أيام × ٥ صلوات)
   static const aduaBase = 400; // ٤٠٠–٤٣٤: الدعاء بين الأذان والإقامة
+  static const eventBase = 500; // ٥٠٠–٥٢٩: مواعيد التقويم (أقرب ٣٠ موعداً)
 }
 
 /// مفاتيح الإعدادات في prefs.
@@ -212,6 +215,15 @@ class Notifier {
             await _once(id++, tr(e.title), tr(e.body), DateTime(eve.year, eve.month, eve.day, 20));
           }
         }
+      }
+      // مواعيد التقويم: يوم الموعد أو قبله بيوم، في الوقت الذي اختاره المستخدم.
+      var eid = NId.eventBase;
+      for (final e in upcomingEvents(p).where((e) => e['r'] == 'day' || e['r'] == 'before').take(30)) {
+        final d = parseKey('${e['date']}');
+        final before = e['r'] == 'before';
+        final at = DateTime(d.year, d.month, d.day - (before ? 1 : 0), (e['h'] as int?) ?? 8, (e['m'] as int?) ?? 0);
+        final kind = tr(eventKindNames['${e['k']}'] ?? 'موعد');
+        await _once(eid++, '$kind: ${e['t']}', before ? tr('موعدك غداً. استعن بالله.') : tr('موعدك اليوم. استعن بالله.'), at);
       }
       // التشجيع: إذا انقطع عن ورده الشخصي يومين متتاليين
       final ppd = p.getInt('pw_ppd');

@@ -43,9 +43,21 @@ if 'id="splash"' not in s:
     body = '''  <div id="splash">
     <img src="icons/Icon-192.png" alt="الرفيق الصالح" width="112" height="112">
     <h1>الرفيق الصالح</h1>
+    <p id="greet" style="opacity:.85;font-size:16px"></p>
     <p>أحب الأعمال إلى الله أدومها وإن قلّ</p>
   </div>
   <script>
+    // تحية المستخدم المسجّل باسمه الأول (يحفظه التطبيق في greet_name ويحذفه عند الخروج).
+    try {
+      var n = JSON.parse(localStorage.getItem('flutter.greet_name') || 'null');
+      if (n) {
+        var h = new Date().getHours(), en = JSON.parse(localStorage.getItem('flutter.lang') || 'null') === 'en';
+        var g = (h >= 4 && h < 12) ? (en ? 'Good morning' : 'صباح الخير') : (en ? 'Good evening' : 'مساء الخير');
+        document.getElementById('greet').textContent = en ? g + ', ' + n : g + ' يا ' + n;
+      } else {
+        document.getElementById('greet').remove();
+      }
+    } catch (e) {}
     window.addEventListener('flutter-first-frame', function () {
       var el = document.getElementById('splash');
       if (el) { el.classList.add('hide'); setTimeout(function () { el.remove(); }, 400); }

@@ -6,6 +6,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../appearance.dart';
+import '../calendar.dart';
+import '../goals.dart';
 
 import '../data.dart';
 import '../progress.dart';
@@ -197,6 +199,11 @@ class _HomeScreenState extends State<HomeScreen> {
           Text(tr('اختر عدد الصفحات التي تريد قراءتها كل يوم لنتابع تقدمك.')),
           SizedBox(height: 12),
           FilledButton(onPressed: widget.onGoAccount, child: Text(tr('حدد وردك'))),
+          TextButton.icon(
+            onPressed: _openGoals,
+            icon: Icon(Icons.flag_outlined, size: 18),
+            label: Text(tr('أهدافي')),
+          ),
         ]),
       );
     }
@@ -213,6 +220,11 @@ class _HomeScreenState extends State<HomeScreen> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(children: [
             Expanded(child: Text(tr('وردك اليوم'), style: tt.titleMedium)),
+            IconButton(
+              tooltip: tr('أهدافي'),
+              onPressed: _openGoals,
+              icon: Icon(Icons.flag_outlined),
+            ),
             Icon(done ? Icons.check_circle : Icons.radio_button_unchecked,
                 size: 22, color: done ? cs.primary : cs.outline),
           ]),
@@ -313,6 +325,11 @@ class _HomeScreenState extends State<HomeScreen> {
                 SizedBox(width: 6),
                 Text(done ? tr('أنهيت وردك اليوم') : tr('لم تنهِ ورد اليوم بعد')),
               ]),
+              TextButton.icon(
+                onPressed: _openGoals,
+                icon: Icon(Icons.flag_outlined, size: 18),
+                label: Text(tr('أهدافي')),
+              ),
             ]),
           ),
         ]),
@@ -403,6 +420,16 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  Future<void> _openGoals() async {
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => GoalsScreen(prefs: p)));
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _openCalendar() async {
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => CalendarScreen(prefs: p)));
+    if (mounted) setState(() {});
+  }
+
   Widget _tasksCard() {
     final tt = Theme.of(context).textTheme;
     final cs = Theme.of(context).colorScheme;
@@ -412,6 +439,11 @@ class _HomeScreenState extends State<HomeScreen> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
           Expanded(child: Text(tr('المهام'), style: tt.titleMedium)),
+          IconButton(
+            tooltip: tr('التقويم'),
+            onPressed: _openCalendar,
+            icon: Icon(Icons.calendar_month_outlined),
+          ),
           if (!wide)
             IconButton.filled(
               tooltip: tr('إضافة مهمة'),
@@ -437,6 +469,31 @@ class _HomeScreenState extends State<HomeScreen> {
               icon: Icon(Icons.add),
             ),
           ]),
+        ],
+        if (upcomingEvents(p).firstOrNull case final e?) ...[
+          SizedBox(height: 10),
+          InkWell(
+            borderRadius: BorderRadius.circular(12),
+            onTap: _openCalendar,
+            child: Container(
+              padding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(color: cs.primaryContainer, borderRadius: BorderRadius.circular(12)),
+              child: Row(children: [
+                Icon(eventKindIcons['${e['k']}'] ?? Icons.event, size: 20, color: cs.onPrimaryContainer),
+                SizedBox(width: 10),
+                Expanded(
+                  child: Text(trf('أقرب موعد: {0} · {1}', ['${e['t']}', daysUntilText('${e['date']}')]),
+                      style: TextStyle(color: cs.onPrimaryContainer, fontWeight: FontWeight.w600)),
+                ),
+              ]),
+            ),
+          ),
+          if (e['k'] == 'exam' && e['date'] == today)
+            Padding(
+              padding: EdgeInsets.only(top: 6),
+              child: Text(tr('يوم اختبار؟ اكتفِ اليوم بصفحة واحدة من وردك، فأحب الأعمال أدومها وإن قلّ.'),
+                  style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant)),
+            ),
         ],
         AnimatedSize(
           duration: Duration(milliseconds: 220),

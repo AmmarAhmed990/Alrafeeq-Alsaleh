@@ -469,6 +469,17 @@ class _LoadingViewState extends State<LoadingView> with SingleTickerProviderStat
 }
 
 /// شاشة البداية: الصورة المتحركة على خلفيتها الداكنة، ثم العبارة.
+/// الاسم الأول للمستخدم المسجّل، يُقرأ في main قبل التشغيل لتحية شاشة التحميل.
+String? bootGreetName;
+
+/// «صباح الخير يا فلان» أو «مساء الخير يا فلان» حسب الوقت.
+String? greetingFor(String? name) {
+  if (name == null || name.trim().isEmpty) return null;
+  final h = DateTime.now().hour;
+  final g = h >= 4 && h < 12 ? tr('صباح الخير') : tr('مساء الخير');
+  return trf('{0} يا {1}', [g, name.trim()]);
+}
+
 class BootSplash extends StatelessWidget {
   const BootSplash({super.key});
 
@@ -506,6 +517,13 @@ class BootSplash extends StatelessWidget {
                 color: Colors.white.withOpacity(0.8),
               ),
             ),
+          
+            if (greetingFor(bootGreetName) case final g?) ...[
+              SizedBox(height: 10),
+              Text(g,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 16, color: Colors.white.withOpacity(0.75))),
+            ],
           ]),
         ),
       ),

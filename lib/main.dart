@@ -30,6 +30,9 @@ Future<void> main() async {
   );
   await loadThemeMode();
   await loadLang();
+  try {
+    bootGreetName = (await SharedPreferences.getInstance()).getString('greet_name');
+  } catch (_) {}
   runApp(App());
 }
 

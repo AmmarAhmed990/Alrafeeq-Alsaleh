@@ -19,7 +19,7 @@ const _syncKeys = [
   'n_witr_on', 'n_witr_h', 'n_witr_m', 'n_hq_on', 'n_hq_every',
   'pages_log', 'ad_done_morning', 'ad_done_evening', 'ad_done_sleep',
   'n_pt_on', 'n_adua_on', // الموقع نفسه لا يُرفع: يبقى على الجهاز
-  'bookmarks',
+  'bookmarks', 'events', 'goals', 'goal_khatmas',
 ];
 const _doubleKeys = {'qfont'};
 
@@ -172,6 +172,7 @@ class AccountSync {
   static Future<void> push({bool force = false}) async {
     final p = _p;
     if (p == null || !signedIn) return;
+    await _saveGreetName(p);
     final data = _collect(p);
     final enc = jsonEncode(data);
     if (!force && enc == _lastPushed) return;
@@ -262,6 +263,16 @@ class AccountSync {
     await signOut(pushFirst: false);
   }
 
+  /// الاسم الأول للتحية في شاشة التحميل (للمسجّلين فقط، لا يُزامن، ويُحذف عند الخروج).
+  static Future<void> _saveGreetName(SharedPreferences p) async {
+    final first = (p.getString('name') ?? '').trim().split(RegExp(r'\s+')).first;
+    if (first.isEmpty) {
+      await p.remove('greet_name');
+    } else if (p.getString('greet_name') != first) {
+      await p.setString('greet_name', first);
+    }
+  }
+
   /// تسجيل الخروج: نمسح البيانات المحفوظة من الجهاز ونرجع لمستخدم مجهول.
   static Future<void> signOut({bool pushFirst = true}) async {
     final p = _p;
@@ -273,6 +284,7 @@ class AccountSync {
       for (final k in _syncKeys) {
         await p.remove(k);
       }
+      await p.remove('greet_name');
     }
     _lastPushed = '';
     appThemeMode.value = ThemeMode.light;

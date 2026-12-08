@@ -8,6 +8,8 @@ import '../config.dart';
 import '../contact.dart';
 import '../data.dart';
 import '../appearance.dart';
+import '../calendar.dart';
+import '../goals.dart';
 import '../notifier.dart';
 import '../prayer.dart';
 import '../responsive.dart';
@@ -447,11 +449,64 @@ class _AccountScreenState extends State<AccountScreen> {
     ]);
   }
 
+  bool remindersOpen = false;
+
+  /// عدد التذكيرات المفعّلة (بنفس القيم الافتراضية المستخدمة في القائمة).
+  int get _activeReminders => [
+        p.getBool(NKey.wirdOn) ?? false,
+        p.getBool(NKey.mulkOn) ?? false,
+        p.getBool(NKey.amOn) ?? true,
+        p.getBool(NKey.pmOn) ?? true,
+        p.getBool(NKey.witrOn) ?? false,
+        hasLocation(p) && (p.getBool(NKey.ptOn) ?? true),
+        hasLocation(p) && (p.getBool(NKey.aduaOn) ?? true),
+        p.getBool(NKey.hqOn) ?? false,
+        p.getBool(NKey.sunnahOn) ?? true,
+      ].where((b) => b).length;
+
+  /// التذكيرات: خانة واحدة فيها ملخّص، وتُفتح القائمة كاملة عند الضغط.
   Widget _reminders() {
     final tt = Theme.of(context).textTheme;
+    final cs = Theme.of(context).colorScheme;
+    final n = _activeReminders;
     return Panel(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text(tr('التذكيرات'), style: tt.titleMedium),
+        InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: () => setState(() => remindersOpen = !remindersOpen),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Row(children: [
+              Icon(Icons.notifications_active_outlined, color: cs.primary),
+              SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(tr('التذكيرات'), style: tt.titleMedium),
+                  Text(switch (n) {
+                    0 => tr('لا توجد تذكيرات مفعّلة'),
+                    1 => tr('تذكير واحد مفعّل'),
+                    2 => tr('تذكيران مفعّلان'),
+                    <= 10 => trf('{0} تذكيرات مفعّلة', [arNum(n)]),
+                    _ => trf('{0} تذكيراً مفعّلاً', [arNum(n)]),
+                  },
+                      style: TextStyle(color: cs.onSurfaceVariant, fontSize: 13)),
+                ]),
+              ),
+              Icon(remindersOpen ? Icons.expand_less : Icons.expand_more),
+            ]),
+          ),
+        ),
+        AnimatedSize(
+          duration: const Duration(milliseconds: 220),
+          alignment: Alignment.topCenter,
+          child: !remindersOpen ? const SizedBox(width: double.infinity) : _reminderList(),
+        ),
+      ]),
+    );
+  }
+
+  Widget _reminderList() {
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         SizedBox(height: 4),
         _timeRow(tr('تذكير بالورد اليومي'), NKey.wirdOn, NKey.wirdH, NKey.wirdM, 20),
         _timeRow(tr('تذكير بسورة الملك'), NKey.mulkOn, NKey.mulkH, NKey.mulkM, 21),
@@ -494,8 +549,7 @@ class _AccountScreenState extends State<AccountScreen> {
         ),
         Text(tr('قد يتأخر التنبيه دقائق حسب توفير البطارية في جوالك.'),
             style: Theme.of(context).textTheme.bodySmall),
-      ]),
-    );
+    ]);
   }
 
   @override
@@ -539,6 +593,24 @@ class _AccountScreenState extends State<AccountScreen> {
         ),
         _personalWird(),
         _reminders(),
+        LiftTile(
+          onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => GoalsScreen(prefs: p))),
+          child: Row(children: [
+            Icon(Icons.flag_outlined, color: cs.primary),
+            SizedBox(width: 12),
+            Expanded(child: Text(tr('أهدافي'), style: tt.titleMedium)),
+            Icon(Icons.chevron_right),
+          ]),
+        ),
+        LiftTile(
+          onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => CalendarScreen(prefs: p))),
+          child: Row(children: [
+            Icon(Icons.calendar_month_outlined, color: cs.primary),
+            SizedBox(width: 12),
+            Expanded(child: Text(tr('التقويم'), style: tt.titleMedium)),
+            Icon(Icons.chevron_right),
+          ]),
+        ),
         if (last != null)
           Panel(
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
