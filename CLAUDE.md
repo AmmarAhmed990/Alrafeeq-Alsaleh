@@ -68,7 +68,7 @@ lib/
   qibla.dart           QiblaScreen: اتجاه القبلة من موقع المواقيت، بوصلة حية في أندرويد وزاوية ثابتة في الويب
   hadith_data.dart     أحاديث «حديث اليوم» مع الكتاب والرقم والحكم
   calendar.dart        CalendarScreen: شهر ميلادي مع اليوم الهجري، مواعيد المستخدم (prefs 'events': مهمة/اختبار/موعد مع تذكير يوم الموعد أو قبله)، والمواسم تلقائياً
-  goals.dart           GoalsScreen: أهداف السنة (prefs 'goals') وتحت كل هدف أهداف شهرية، وهدف الختمات (goal_khatmas) يُحسب من pages_log
+  goals.dart           GoalsScreen: قائمة أهداف السنة: الختمات أولها (goal_khatmas، من pages_log)، ثم أي هدف يضيفه المستخدم (prefs 'goals'، مع عدد اختياري n/c وأهداف شهرية)
   bookmarks.dart       الآيات المحفوظة مع ملاحظة (prefs 'bookmarks')، وصفحة «آياتي المحفوظة»
   my_groups.dart       مجموعات المستخدم المتعددة (prefs 'groups' + اكتشافها من الخادم)، وشريط التبديل بينها
   tafsir.dart          تفسير الآية بالعربية فقط من مصدر واحد: التفسير الميسر (مجمع الملك فهد)، api.quran.com tafsir 16
@@ -84,7 +84,7 @@ tools/patch_android.py               تعديلات AndroidManifest وGradle
 tools/patch_pubspec.py               الأصول والخطوط في pubspec
 tools/patch_signing.py               توقيع APK الإصدار بمفتاح ثابت
 tools/patch_web.py                   web/index.html: العنوان والوصف وشاشة تحميل HTML فورية وتحميل مسبق لـ main.dart.js وCanvasKit (الويب يُبنى بـ --no-web-resources-cdn)
-web_static/_headers                  تخزين الملفات الثابتة في المتصفح (Cloudflare Pages)
+web_static/_headers                  التخزين في المتصفح: /assets و/canvaskit بـ no-cache (أسماؤها ثابتة، وخط الأيقونات يتغير مع كل بناء)
 web_static/                          privacy.html، terms.html
 assets/icon, assets/loading, assets/quran
 setup.ps1                            بناء محلي على ويندوز

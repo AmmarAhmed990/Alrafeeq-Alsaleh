@@ -93,12 +93,75 @@ class _GoalsScreenState extends State<GoalsScreen> {
     return t.isEmpty ? null : t;
   }
 
+  static const _suggestions = [
+    'حفظ سورة جديدة',
+    'قراءة كتاب',
+    'صيام ٣ أيام كل شهر',
+    'صدقة كل أسبوع',
+    'صلة الرحم',
+    'تعلّم مهارة',
+  ];
+
+  /// هدف جديد: أي هدف يريده المستخدم، مع عدد اختياري (مثل: قراءة ١٢ كتاباً).
   Future<void> _addYearGoal() async {
-    final t = await _askText(trf('هدف جديد لسنة {0}', [arNum(year)]));
-    if (t == null) return;
-    goals.add({'id': _newId(), 'y': year, 't': t, 'd': false, 'months': <Map<String, dynamic>>[]});
+    final c = TextEditingController(), n = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, set) => AlertDialog(
+          title: Text(trf('هدف جديد لسنة {0}', [arNum(year)])),
+          content: SingleChildScrollView(
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              TextField(
+                controller: c,
+                autofocus: true,
+                maxLength: 80,
+                decoration: InputDecoration(hintText: tr('اكتب أي هدف تريده'), counterText: ''),
+              ),
+              const SizedBox(height: 8),
+              Wrap(spacing: 6, runSpacing: 6, children: [
+                for (final sg in _suggestions)
+                  ActionChip(label: Text(tr(sg)), onPressed: () => set(() => c.text = tr(sg))),
+              ]),
+              const SizedBox(height: 12),
+              TextField(
+                controller: n,
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(
+                  labelText: tr('العدد المطلوب (اختياري)'),
+                  hintText: tr('مثلاً ١٢ كتاباً'),
+                ),
+              ),
+            ]),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(tr('إلغاء'))),
+            FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: Text(tr('حفظ'))),
+          ],
+        ),
+      ),
+    );
+    final t = clip(c.text.trim(), 80);
+    final num = int.tryParse(_latin(n.text.trim()));
+    c.dispose();
+    n.dispose();
+    if (ok != true || t.isEmpty) return;
+    goals.add({
+      'id': _newId(),
+      'y': year,
+      't': t,
+      'd': false,
+      if (num != null && num > 0) 'n': num.clamp(1, 100000),
+      if (num != null && num > 0) 'c': 0,
+      'months': <Map<String, dynamic>>[],
+    });
     await _save();
   }
+
+  /// يحوّل الأرقام العربية إلى لاتينية للقراءة.
+  String _latin(String s) =>
+      s.replaceAllMapped(RegExp('[٠-٩]'), (m) => '${'٠١٢٣٤٥٦٧٨٩'.indexOf(m[0]!)}');
+
 
   Future<void> _addMonthGoal(Map<String, dynamic> g) async {
     final now = DateTime.now();
@@ -236,6 +299,48 @@ class _GoalsScreenState extends State<GoalsScreen> {
             ],
           ),
         ]),
+        if (g['n'] is int) ...[
+          Padding(
+            padding: const EdgeInsetsDirectional.only(start: 12, end: 4),
+            child: Row(children: [
+              Expanded(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(6),
+                  child: LinearProgressIndicator(
+                    value: ((g['c'] as int? ?? 0) / (g['n'] as int)).clamp(0.0, 1.0),
+                    minHeight: 8,
+                    backgroundColor: cs.primaryContainer,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Text(trf('{0} من {1}', [arNum(g['c'] as int? ?? 0), arNum(g['n'] as int)]),
+                  style: const TextStyle(fontWeight: FontWeight.w700)),
+              IconButton(
+                tooltip: tr('إنقاص'),
+                visualDensity: VisualDensity.compact,
+                onPressed: (g['c'] as int? ?? 0) <= 0
+                    ? null
+                    : () {
+                        g['c'] = (g['c'] as int) - 1;
+                        _save();
+                      },
+                icon: const Icon(Icons.remove_circle_outline),
+              ),
+              IconButton(
+                tooltip: tr('زيادة'),
+                visualDensity: VisualDensity.compact,
+                onPressed: () {
+                  g['c'] = (g['c'] as int? ?? 0) + 1;
+                  if ((g['c'] as int) >= (g['n'] as int)) g['d'] = true;
+                  _save();
+                },
+                icon: Icon(Icons.add_circle, color: cs.primary),
+              ),
+            ]),
+          ),
+          const SizedBox(height: 6),
+        ],
         if (months.isNotEmpty)
           Padding(
             padding: const EdgeInsetsDirectional.only(start: 12, bottom: 4),
@@ -295,11 +400,6 @@ class _GoalsScreenState extends State<GoalsScreen> {
     final yearGoals = goals.where((g) => g['y'] == year).toList();
     return Scaffold(
       appBar: AppBar(title: Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.flag_outlined), SizedBox(width: 8), Text(tr('أهدافي'))])),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _addYearGoal,
-        icon: const Icon(Icons.add),
-        label: Text(tr('هدف للسنة')),
-      ),
       body: PageColumn(children: [
         Row(mainAxisAlignment: MainAxisAlignment.center, children: [
           IconButton(
@@ -314,10 +414,17 @@ class _GoalsScreenState extends State<GoalsScreen> {
             icon: const Icon(Icons.chevron_left),
           ),
         ]),
+        // قائمة الأهداف: الختمات أولها، ثم أي أهداف يضيفها المستخدم.
         _khatmaGoal(),
         for (final g in yearGoals) _goalCard(g),
+        OutlinedButton.icon(
+          onPressed: _addYearGoal,
+          style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+          icon: const Icon(Icons.add),
+          label: Text(tr('أضف هدفاً جديداً')),
+        ),
         if (yearGoals.isEmpty)
-          Text(tr('أضف أهدافك لهذه السنة، ثم قسّم كل هدف إلى أهداف شهرية صغيرة. القليل الدائم خير من الكثير المنقطع.'),
+          Text(tr('أضف أي هدف تريده: حفظ، قراءة، صيام، صدقة، أو غيرها، ثم قسّمه إلى أهداف شهرية صغيرة. القليل الدائم خير من الكثير المنقطع.'),
               textAlign: TextAlign.center, style: TextStyle(color: cs.onSurfaceVariant)),
         const SizedBox(height: 72),
       ]),

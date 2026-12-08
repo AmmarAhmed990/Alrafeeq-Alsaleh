@@ -1,9 +1,11 @@
-# Cloudflare Pages: تخزين الملفات الثابتة في المتصفح حتى تكون الزيارة الثانية أسرع.
+# Cloudflare Pages: التخزين في المتصفح.
+# ملفات Flutter أسماؤها ثابتة بين الإصدارات (مثل خط الأيقونات MaterialIcons-Regular.otf الذي يتغير مع كل بناء)،
+# فلا تُخزَّن لمدة طويلة: المتصفح يتحقق كل مرة (ETag) ويعيد استخدام نسخته إن لم تتغير (304) بدون تنزيل.
 /assets/*
-  Cache-Control: public, max-age=604800
+  Cache-Control: public, no-cache
+/canvaskit/*
+  Cache-Control: public, no-cache
 /icons/*
   Cache-Control: public, max-age=604800
-/canvaskit/*
-  Cache-Control: public, max-age=2592000
 /favicon.png
   Cache-Control: public, max-age=604800
