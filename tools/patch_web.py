@@ -9,7 +9,7 @@ s = re.sub(r'<meta name="description" content="[^"]*">',
            '<meta name="description" content="الرفيق الصالح: ختمة قرآن جماعية مع أهلك وأصحابك، وورد يومي وأذكار بمصادرها ومواقيت الصلاة. أحب الأعمال إلى الله أدومها وإن قلّ.">', s, count=1)
 s = s.replace('content="alrafeeq_alsaleh"', 'content="الرفيق الصالح"')
 if 'id="splash"' not in s:
-    head = '''  <meta name="theme-color" content="#161616">
+    head = '''  <meta name="theme-color" content="#0A2C21">
   <link rel="preload" href="main.dart.js" as="script">
   <link rel="preconnect" href="https://yzxyfpohvjaunjvrtwpw.supabase.co" crossorigin>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -29,9 +29,9 @@ if 'id="splash"' not in s:
     })();
   </script>
   <style>
-    html, body { margin: 0; background: #161616; }
+    html, body { margin: 0; background: #0A2C21; }
     #splash { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center;
-      justify-content: center; gap: 18px; background: #161616; color: rgba(255,255,255,.85);
+      justify-content: center; gap: 18px; background: #0A2C21; color: rgba(255,255,255,.85);
       font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; transition: opacity .35s ease; z-index: 9; }
     #splash img { width: 112px; height: 112px; border-radius: 28px; }
     #splash h1 { margin: 0; font-size: 22px; font-weight: 700; }

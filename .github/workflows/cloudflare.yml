@@ -55,7 +55,7 @@ jobs:
           cp ../assets/quran/pages.json assets/quran/pages.json
           cp ../assets/icon/*.png assets/icon/
           mkdir -p assets/loading && cp ../assets/loading/* assets/loading/
-          printf '%s\n' 'flutter_launcher_icons:' '  android: false' '  ios: false' '  image_path: "assets/icon/icon.png"' '  web:' '    generate: true' '    image_path: "assets/icon/icon.png"' '    background_color: "#0E6B4E"' '    theme_color: "#0E6B4E"' > flutter_launcher_icons.yaml
+          printf '%s\n' 'flutter_launcher_icons:' '  android: false' '  ios: false' '  image_path: "assets/icon/icon.png"' '  web:' '    generate: true' '    image_path: "assets/icon/icon.png"' '    background_color: "#0A2C21"' '    theme_color: "#0A2C21"' > flutter_launcher_icons.yaml
           mkdir -p assets/fonts
           for w in Regular Medium Bold; do curl -fsSL --retry 3 -o assets/fonts/Tajawal-$w.ttf "https://raw.githubusercontent.com/google/fonts/main/ofl/tajawal/Tajawal-$w.ttf" || true; done
           python3 ../tools/patch_pubspec.py pubspec.yaml

@@ -1,6 +1,5 @@
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -483,12 +482,10 @@ String? greetingFor(String? name) {
 class BootSplash extends StatelessWidget {
   const BootSplash({super.key});
 
-  static const bg = Color(0xFF161616);
+  static const bg = Color(0xFF0A2C21); // أخضر الشعار
 
   @override
   Widget build(BuildContext context) {
-    final w = MediaQuery.sizeOf(context).width;
-    final gifW = (w * 0.85).clamp(200.0, 460.0);
     return Scaffold(
       backgroundColor: bg,
       body: Center(
@@ -496,17 +493,8 @@ class BootSplash extends StatelessWidget {
           label: tr('جاري التحميل'),
           liveRegion: true,
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            // على الويب نتجنب الصورة المتحركة (~١ ميجابايت) لتسريع أول ظهور
-            if (kIsWeb)
-              LoadingView(size: 104)
-            else
-            Image.asset(
-              'assets/loading/loading.gif',
-              width: gifW,
-              fit: BoxFit.contain,
-              gaplessPlayback: true,
-              errorBuilder: (_, __, ___) => LoadingView(size: 104),
-            ),
+            // شعار التطبيق (assets/icon/brand.png) ينبض بهدوء، في الويب وأندرويد
+            LoadingView(size: 120),
             SizedBox(height: 12),
             Text(
               tr('الرفيق الصالح'),
