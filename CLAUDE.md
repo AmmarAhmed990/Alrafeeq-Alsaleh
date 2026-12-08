@@ -39,7 +39,7 @@
 - **الذكاء الاصطناعي:** دالة `rafeeq` تستخدم Gemini إذا وُجد `GEMINI_API_KEY`، وإلا Claude عبر `ANTHROPIC_API_KEY`. المفاتيح في Supabase Edge Function secrets فقط، ولا تُكتب في الكود ولا في المحادثة.
 - **CI:** GitHub Actions.
   - `build-apk.yml` يبني APK وAAB (للرفع على Google Play) برقم بناء `GITHUB_RUN_NUMBER`، وينشرهما في release باسم `latest`.
-  - `ios.yml` يدوي فقط: بناء iOS بدون توقيع (التوقيع والرفع لـ TestFlight بعد تفعيل حساب Apple Developer).
+  - `ios.yml` يدوي فقط: بناء iOS بدون توقيع (التوقيع والرفع لـ TestFlight بعد تفعيل حساب Apple Developer). **لا تشغّله إلا إذا طلب المالك صراحة**: البناء الحالي APK والويب فقط.
   - `cloudflare.yml` يبني نسخة الويب وينشرها على Cloudflare Pages (`alrafeeq-alsaleh.pages.dev`) مع `web_static/*.html` عند كل push إلى main. يحتاج secrets: `CLOUDFLARE_API_TOKEN` و`CLOUDFLARE_ACCOUNT_ID`.
   - `netlify.yml` صار يدوياً فقط (نفد رصيد Netlify المجاني في ديسمبر ٢٠٢٦).
   - `pages.yml` (GitHub Pages) صار يدوياً فقط، لأن المستودع خاص والخطة مجانية.
