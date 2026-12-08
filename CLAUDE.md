@@ -84,7 +84,7 @@ tools/patch_android.py               تعديلات AndroidManifest وGradle
 tools/patch_pubspec.py               الأصول والخطوط في pubspec
 tools/patch_signing.py               توقيع APK الإصدار بمفتاح ثابت
 tools/patch_web.py                   web/index.html: العنوان والوصف وشاشة تحميل HTML فورية وتحميل مسبق لـ main.dart.js وCanvasKit (الويب يُبنى بـ --no-web-resources-cdn)
-web_static/_headers                  التخزين في المتصفح: /assets و/canvaskit بـ no-cache (أسماؤها ثابتة، وخط الأيقونات يتغير مع كل بناء)
+web_static/_headers                  التخزين في المتصفح: الملفات الثابتة تحت /v/<أول ٨ من الـ commit>/assets/ (assetBase في flutter_bootstrap.js يكتبه patch_web.py، وcloudflare.yml ينقل assets إليها) فتُخزَّن سنة؛ والباقي no-cache
 web_static/                          privacy.html، terms.html
 assets/icon, assets/loading, assets/quran
 setup.ps1                            بناء محلي على ويندوز

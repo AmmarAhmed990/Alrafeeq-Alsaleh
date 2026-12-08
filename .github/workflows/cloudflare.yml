@@ -59,11 +59,14 @@ jobs:
           mkdir -p assets/fonts
           for w in Regular Medium Bold; do curl -fsSL --retry 3 -o assets/fonts/Tajawal-$w.ttf "https://raw.githubusercontent.com/google/fonts/main/ofl/tajawal/Tajawal-$w.ttf" || true; done
           python3 ../tools/patch_pubspec.py pubspec.yaml
-          python3 ../tools/patch_web.py web/index.html
+          python3 ../tools/patch_web.py web/index.html "$GITHUB_SHA"
           dart run flutter_launcher_icons
           flutter build web --release --base-href / --no-web-resources-cdn
           cp ../web_static/*.html build/web/
           cp ../web_static/_headers build/web/
+          # الملفات الثابتة تحت v/<الإصدار>/ حتى لا يستخدم المتصفح نسخة قديمة (يطابق assetBase في flutter_bootstrap.js)
+          V="${GITHUB_SHA:0:8}"
+          mkdir -p "build/web/v/$V" && mv build/web/assets "build/web/v/$V/assets"
 
       - uses: actions/setup-node@v4
         with:

@@ -1,7 +1,9 @@
 # يحسّن web/index.html: العنوان والوصف، وشاشة تحميل HTML فورية تختفي عند أول إطار من Flutter،
 # وتحميل مسبق لملف التطبيق ولمحرك CanvasKit (من نفس النطاق: البناء بـ --no-web-resources-cdn). هذا يسرّع ظهور الصفحة ويعطي Lighthouse عنصراً يقيس عليه (LCP).
-import re, sys
+import os, re, sys
 f = sys.argv[1] if len(sys.argv) > 1 else 'web/index.html'
+# رقم الإصدار (أول ٨ أحرف من الـ commit): الملفات الثابتة تُنشر تحت v/<الإصدار>/ فلا يستخدم المتصفح نسخة قديمة محفوظة.
+ver = (sys.argv[2] if len(sys.argv) > 2 else os.environ.get('WEB_VERSION', ''))[:8]
 s = open(f, encoding='utf8').read()
 s = re.sub(r'<html[^>]*>', '<html lang="ar" dir="rtl">', s, count=1)
 s = re.sub(r'<title>[^<]*</title>', '<title>الرفيق الصالح</title>', s, count=1)
@@ -65,5 +67,14 @@ if 'id="splash"' not in s:
   </script>
 '''
     s = re.sub(r'(<body[^>]*>)', r'\1\n' + body.replace('\\', '\\\\'), s, count=1)
+if ver:
+    # صور الصفحة نفسها (الأيقونة وشاشة التحميل) برقم الإصدار
+    s = s.replace('href="favicon.png"', f'href="favicon.png?v={ver}"')
+    s = s.replace('src="icons/Icon-192.png"', f'src="icons/Icon-192.png?v={ver}"')
+    # Flutter يحمّل assets/ (الخطوط والصور) من v/<الإصدار>/assets/ ؛ ينقلها الـ CI بعد البناء.
+    boot = os.path.join(os.path.dirname(f), 'flutter_bootstrap.js')
+    open(boot, 'w', encoding='utf8').write(
+        '{{flutter_js}}\n{{flutter_build_config}}\n'
+        f'_flutter.loader.load({{ config: {{ assetBase: "v/{ver}/" }} }});\n')
 open(f, 'w', encoding='utf8').write(s)
-print('web index patched')
+print('web index patched', ver or '(no version)')
