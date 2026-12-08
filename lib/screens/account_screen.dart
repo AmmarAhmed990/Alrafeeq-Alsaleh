@@ -8,8 +8,6 @@ import '../config.dart';
 import '../contact.dart';
 import '../data.dart';
 import '../appearance.dart';
-import '../calendar.dart';
-import '../goals.dart';
 import '../notifier.dart';
 import '../prayer.dart';
 import '../responsive.dart';
@@ -593,24 +591,6 @@ class _AccountScreenState extends State<AccountScreen> {
         ),
         _personalWird(),
         _reminders(),
-        LiftTile(
-          onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => GoalsScreen(prefs: p))),
-          child: Row(children: [
-            Icon(Icons.flag_outlined, color: cs.primary),
-            SizedBox(width: 12),
-            Expanded(child: Text(tr('أهدافي'), style: tt.titleMedium)),
-            Icon(Icons.chevron_right),
-          ]),
-        ),
-        LiftTile(
-          onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => CalendarScreen(prefs: p))),
-          child: Row(children: [
-            Icon(Icons.calendar_month_outlined, color: cs.primary),
-            SizedBox(width: 12),
-            Expanded(child: Text(tr('التقويم'), style: tt.titleMedium)),
-            Icon(Icons.chevron_right),
-          ]),
-        ),
         if (last != null)
           Panel(
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

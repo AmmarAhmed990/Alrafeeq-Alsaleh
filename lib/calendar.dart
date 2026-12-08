@@ -100,7 +100,8 @@ const _weekdays = ['أحد', 'اثنين', 'ثلاثاء', 'أربعاء', 'خم
 
 class CalendarScreen extends StatefulWidget {
   final SharedPreferences prefs;
-  const CalendarScreen({super.key, required this.prefs});
+  final bool addOnOpen; // يفتح نافذة «موعد جديد» مباشرة
+  const CalendarScreen({super.key, required this.prefs, this.addOnOpen = false});
 
   @override
   State<CalendarScreen> createState() => _CalendarScreenState();
@@ -120,6 +121,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
     month = DateTime(n.year, n.month);
     selected = DateTime(n.year, n.month, n.day);
     events = loadEvents(p);
+    if (widget.addOnOpen) WidgetsBinding.instance.addPostFrameCallback((_) => _edit());
   }
 
   List<Map<String, dynamic>> _on(DateTime d) => events.where((e) => e['date'] == dateKey(d)).toList();

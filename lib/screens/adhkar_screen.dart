@@ -132,6 +132,17 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
 }
 
 /// شبكة مواضيع الأذكار في الرئيسية.
+/// صفحة كل الأذكار (من اختصار «الأذكار» في الرئيسية).
+class AdhkarListScreen extends StatelessWidget {
+  const AdhkarListScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: Text(tr('الأذكار والأدعية'))),
+        body: PageColumn(children: [AdhkarTopics()]),
+      );
+}
+
 class AdhkarTopics extends StatelessWidget {
   const AdhkarTopics({super.key});
 

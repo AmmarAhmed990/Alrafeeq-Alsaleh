@@ -315,6 +315,7 @@ class _GoalsScreenState extends State<GoalsScreen> {
           ),
         ]),
         _khatmaGoal(),
+        YearHeatmap(prefs: p),
         for (final g in yearGoals) _goalCard(g),
         if (yearGoals.isEmpty)
           Text(tr('أضف أهدافك لهذه السنة، ثم قسّم كل هدف إلى أهداف شهرية صغيرة. القليل الدائم خير من الكثير المنقطع.'),

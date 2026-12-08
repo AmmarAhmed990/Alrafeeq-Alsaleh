@@ -141,6 +141,7 @@ class _HomeShellState extends State<HomeShell> {
           key: ValueKey('home$homeTick'),
           prefs: widget.prefs,
           onGoAccount: () => setState(() => tab = 3),
+          onGoGroup: () => setState(() => tab = 1),
         ),
         code == null
             ? LandingScreen(prefs: widget.prefs, onOpen: _open)
