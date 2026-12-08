@@ -33,7 +33,7 @@ class QiblaScreen extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     final lat = prefs.getDouble(PKey.lat), lng = prefs.getDouble(PKey.lng);
     return Scaffold(
-      appBar: AppBar(title: Text(tr('اتجاه القبلة'))),
+      appBar: AppBar(title: Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.explore_outlined), SizedBox(width: 8), Text(tr('اتجاه القبلة'))])),
       body: lat == null || lng == null
           ? Center(child: Text(tr('حدد مدينتك أولاً من بطاقة مواقيت الصلاة.')))
           : Builder(builder: (context) {

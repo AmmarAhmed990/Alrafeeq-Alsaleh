@@ -206,10 +206,10 @@ class _PrayerTimesCardState extends State<PrayerTimesCard> {
           Icon(Icons.mosque_outlined, color: cs.primary),
           const SizedBox(width: 8),
           Expanded(child: Text(tr('مواقيت الصلاة'), style: tt.titleMedium)),
-          IconButton(
-            tooltip: tr('اتجاه القبلة'),
+          TextButton.icon(
             onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => QiblaScreen(prefs: p))),
-            icon: const Icon(Icons.explore_outlined),
+            icon: const Icon(Icons.explore_outlined, size: 18),
+            label: Text(tr('القبلة')),
           ),
           TextButton.icon(
             onPressed: () async {

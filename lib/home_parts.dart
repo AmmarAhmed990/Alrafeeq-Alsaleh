@@ -141,7 +141,7 @@ class InspirationCard extends StatelessWidget {
   }
 }
 
-/// صف اختصارات صغير: التقويم، أهدافي، الأذكار، القبلة، استمرارك.
+/// صف اختصارات صغير: التقويم، أهدافي، الأذكار، القبلة.
 class ShortcutsRow extends StatelessWidget {
   final SharedPreferences prefs;
   final VoidCallback? onReturn;
@@ -160,7 +160,6 @@ class ShortcutsRow extends StatelessWidget {
       (Icons.flag_outlined, 'أهدافي', () => go(GoalsScreen(prefs: prefs))),
       (Icons.auto_stories_outlined, 'الأذكار', () => go(const AdhkarListScreen())),
       (Icons.explore_outlined, 'القبلة', () => go(QiblaScreen(prefs: prefs))),
-      (Icons.local_fire_department_outlined, 'استمرارك', () => go(GoalsScreen(prefs: prefs))),
     ];
     return Row(children: [
       for (final (icon, label, onTap) in items)

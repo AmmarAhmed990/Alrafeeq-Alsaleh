@@ -462,6 +462,7 @@ const _en = <String, String>{
   'أسبوع جديد يبدأ. صفحة واحدة اليوم بداية جميلة.': 'A new week begins. One page today is a beautiful start.',
   'أيام قراءة': 'Reading days',
   'آية اليوم': 'Verse of the day',
+  'المنصة الوطنية للعمل الخيري · ehsan.sa': 'National charity platform · ehsan.sa',
   'يومي وأهدافي': 'My day & goals',
   '{0} من {1} أنهوا وردهم اليوم': '{0} of {1} finished today',
   'أنهيت': 'Done',

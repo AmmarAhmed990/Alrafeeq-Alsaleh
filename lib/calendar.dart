@@ -279,7 +279,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
     final daySeasons = seasonsOn(selected);
 
     return Scaffold(
-      appBar: AppBar(title: Text(tr('التقويم'))),
+      appBar: AppBar(title: Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.calendar_month_outlined), SizedBox(width: 8), Text(tr('التقويم'))])),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _edit(),
         icon: const Icon(Icons.add),

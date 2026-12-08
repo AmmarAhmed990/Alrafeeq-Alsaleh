@@ -294,7 +294,7 @@ class _GoalsScreenState extends State<GoalsScreen> {
     final cs = Theme.of(context).colorScheme;
     final yearGoals = goals.where((g) => g['y'] == year).toList();
     return Scaffold(
-      appBar: AppBar(title: Text(tr('أهدافي'))),
+      appBar: AppBar(title: Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.flag_outlined), SizedBox(width: 8), Text(tr('أهدافي'))])),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _addYearGoal,
         icon: const Icon(Icons.add),
@@ -315,7 +315,6 @@ class _GoalsScreenState extends State<GoalsScreen> {
           ),
         ]),
         _khatmaGoal(),
-        YearHeatmap(prefs: p),
         for (final g in yearGoals) _goalCard(g),
         if (yearGoals.isEmpty)
           Text(tr('أضف أهدافك لهذه السنة، ثم قسّم كل هدف إلى أهداف شهرية صغيرة. القليل الدائم خير من الكثير المنقطع.'),

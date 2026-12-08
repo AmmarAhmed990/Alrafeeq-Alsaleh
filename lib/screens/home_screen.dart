@@ -196,7 +196,11 @@ class _HomeScreenState extends State<HomeScreen> {
     if (ppd == null) {
       return Panel(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text(tr('وردك اليومي'), style: tt.titleMedium),
+          Row(children: [
+            Icon(Icons.menu_book, color: cs.primary),
+            SizedBox(width: 8),
+            Text(tr('وردك اليومي'), style: tt.titleMedium),
+          ]),
           SizedBox(height: 8),
           Text(tr('اختر عدد الصفحات التي تريد قراءتها كل يوم لنتابع تقدمك.')),
           SizedBox(height: 12),
@@ -217,6 +221,8 @@ class _HomeScreenState extends State<HomeScreen> {
       return Panel(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(children: [
+            Icon(Icons.menu_book, color: cs.primary),
+            SizedBox(width: 8),
             Expanded(child: Text(tr('وردك اليوم'), style: tt.titleMedium)),
             Icon(done ? Icons.check_circle : Icons.radio_button_unchecked,
                 size: 22, color: done ? cs.primary : cs.outline),
@@ -279,7 +285,11 @@ class _HomeScreenState extends State<HomeScreen> {
     }
     return Panel(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text(tr('تقدمك في وردك'), style: tt.titleMedium),
+        Row(children: [
+          Icon(Icons.menu_book, color: cs.primary),
+          SizedBox(width: 8),
+          Text(tr('تقدمك في وردك'), style: tt.titleMedium),
+        ]),
         SizedBox(height: 16),
         Row(children: [
           Semantics(
@@ -397,13 +407,36 @@ class _HomeScreenState extends State<HomeScreen> {
   /// التبرع: سطر صغير بدل بطاقة.
   Widget _donateLine() {
     final cs = Theme.of(context).colorScheme;
-    return Column(children: [
-      Text(tr(motto), textAlign: TextAlign.center, style: TextStyle(color: cs.onSurfaceVariant, fontSize: 13)),
-      TextButton.icon(
-        onPressed: _donate,
-        icon: Icon(Icons.volunteer_activism_outlined, size: 18),
-        label: Text(tr('تبرّع عبر منصة إحسان')),
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      // يبدو كزر/رابط واضح يفتح منصة إحسان
+      Center(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: 420),
+          child: OutlinedButton(
+            onPressed: _donate,
+            style: OutlinedButton.styleFrom(
+              padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              side: BorderSide(color: cs.secondary, width: 1.4),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            ),
+            child: Row(children: [
+              Icon(Icons.volunteer_activism_outlined, color: cs.secondary),
+              SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(tr('تبرّع عبر منصة إحسان'),
+                      style: TextStyle(fontWeight: FontWeight.w700, color: cs.onSurface)),
+                  Text(tr('المنصة الوطنية للعمل الخيري · ehsan.sa'),
+                      style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
+                ]),
+              ),
+              Icon(Icons.open_in_new, size: 18, color: cs.secondary),
+            ]),
+          ),
+        ),
       ),
+      SizedBox(height: 12),
+      Text(tr(motto), textAlign: TextAlign.center, style: TextStyle(color: cs.onSurfaceVariant, fontSize: 13)),
     ]);
   }
 
@@ -430,15 +463,17 @@ class _HomeScreenState extends State<HomeScreen> {
               borderRadius: BorderRadius.circular(8),
               onTap: _openGoals,
               child: Row(children: [
+                Icon(Icons.flag_outlined, color: cs.primary),
+                SizedBox(width: 8),
                 Flexible(child: Text(tr('يومي وأهدافي'), style: tt.titleMedium)),
                 Icon(Icons.chevron_left, size: 20, color: cs.onSurfaceVariant),
               ]),
             ),
           ),
-          IconButton(
-            tooltip: tr('موعد جديد'),
+          TextButton.icon(
             onPressed: () => _openCalendar(add: true),
-            icon: Icon(Icons.edit_calendar_outlined),
+            icon: Icon(Icons.edit_calendar_outlined, size: 18),
+            label: Text(tr('موعد')),
           ),
           if (!wide)
             IconButton.filled(
@@ -587,9 +622,11 @@ class _HomeScreenState extends State<HomeScreen> {
                 PrayerTimesCard(prefs: p),
                 if (WeeklySummaryCard.show) WeeklySummaryCard(prefs: p),
                 InspirationCard(),
+                YearHeatmap(prefs: p),
                 ShortcutsRow(prefs: p, onReturn: _refresh),
               ],
         footer: [
+          if (wide) YearHeatmap(prefs: p),
           _donateLine(),
         ],
       ),
