@@ -86,13 +86,18 @@ jobs:
             fi
           fi
           python3 ../tools/patch_signing.py .
-          flutter build apk --release
+          # رقم البناء يزيد مع كل تشغيل (Google Play يرفض رفع رقم مكرر)
+          flutter build apk --release --build-number "$GITHUB_RUN_NUMBER"
+          # حزمة AAB للرفع على Google Play (موقّعة بنفس مفتاح الرفع)
+          flutter build appbundle --release --build-number "$GITHUB_RUN_NUMBER"
           rm -f "$RUNNER_TEMP/release.jks"
+          mkdir -p ../dist
+          cp build/app/outputs/flutter-apk/app-release.apk build/app/outputs/bundle/release/app-release.aab ../dist/
 
       - uses: actions/upload-artifact@v4
         with:
           name: alrafeeq-apk
-          path: app/build/app/outputs/flutter-apk/app-release.apk
+          path: dist/*
 
   release:
     needs: build
@@ -111,10 +116,10 @@ jobs:
         shell: bash
         run: |
           if gh release view latest >/dev/null 2>&1; then
-            gh release upload latest app-release.apk --clobber
+            gh release upload latest app-release.apk app-release.aab --clobber
           else
-            gh release create latest app-release.apk \
+            gh release create latest app-release.apk app-release.aab \
               --title "الرفيق الصالح (APK)" \
-              --notes "Latest build. Download app-release.apk and install it on Android." \
+              --notes "Latest build. app-release.apk: install on Android. app-release.aab: upload to Google Play." \
               --target "$GITHUB_SHA"
           fi

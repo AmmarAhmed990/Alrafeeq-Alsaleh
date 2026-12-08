@@ -113,11 +113,16 @@ class AccountSync {
     final now = DateTime.now();
     if (_lastFallback != null && now.difference(_lastFallback!).inSeconds < 60) return true;
     _lastFallback = now;
-    google(linkFirst: false);
+    if (_p?.getString(_providerKey) == 'apple') {
+      apple(linkFirst: false);
+    } else {
+      google(linkFirst: false);
+    }
     return true;
   }
 
   static const _pendingKey = 'oauth_pending';
+  static const _providerKey = 'oauth_provider'; // google أو apple: آخر طريقة بدأ بها المستخدم الدخول
   static const _lastUidKey = 'last_uid';
 
   static Future<void> _rememberUser() async {
@@ -242,18 +247,25 @@ class AccountSync {
 
   /// تسجيل الدخول بـ Google. الحساب الجديد يرتبط بنفس المستخدم الحالي
   /// فتبقى مجموعاته. إذا كان الحساب مستخدماً من قبل ندخل عليه مباشرة.
-  static Future<void> google({bool linkFirst = true}) async {
+  static Future<void> google({bool linkFirst = true}) => _oauth(OAuthProvider.google, 'google', linkFirst);
+
+  /// تسجيل الدخول بحساب Apple (شرط App Store لأن التطبيق فيه الدخول بـ Google).
+  /// يحتاج تفعيل مزوّد Apple في Supabase (Authentication → Providers → Apple).
+  static Future<void> apple({bool linkFirst = true}) => _oauth(OAuthProvider.apple, 'apple', linkFirst);
+
+  static Future<void> _oauth(OAuthProvider provider, String name, bool linkFirst) async {
     authError.value = null;
     await _p?.setBool(_pendingKey, true); // المستخدم هو من بدأ الدخول
+    await _p?.setString(_providerKey, name);
     final u = user;
     final known = _p?.getBool('google_known') ?? false;
     if (linkFirst && !known && u != null && u.isAnonymous) {
       try {
-        await _sb.auth.linkIdentity(OAuthProvider.google, redirectTo: redirect);
+        await _sb.auth.linkIdentity(provider, redirectTo: redirect);
         return;
       } catch (_) {}
     }
-    await _sb.auth.signInWithOAuth(OAuthProvider.google, redirectTo: redirect);
+    await _sb.auth.signInWithOAuth(provider, redirectTo: redirect);
   }
 
   /// يحذف الحساب وكل بياناته من الخادم، ثم يمسحها من الجهاز.

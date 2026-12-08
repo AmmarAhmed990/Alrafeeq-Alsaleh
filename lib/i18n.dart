@@ -462,6 +462,8 @@ const _en = <String, String>{
   'أسبوع جديد يبدأ. صفحة واحدة اليوم بداية جميلة.': 'A new week begins. One page today is a beautiful start.',
   'أيام قراءة': 'Reading days',
   'آية اليوم': 'Verse of the day',
+  'المتابعة بحساب Apple': 'Continue with Apple',
+  'تعذّر بدء تسجيل الدخول بحساب Apple.': 'Could not start Sign in with Apple.',
   'اكتب أي هدف تريده': 'Write any goal you want',
   'حفظ سورة جديدة': 'Memorize a new surah',
   'قراءة كتاب': 'Read a book',

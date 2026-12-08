@@ -1,0 +1,58 @@
+name: Build iOS
+
+# يدوي فقط: دقائق macOS في المستودع الخاص تُحسب بعشرة أضعاف.
+# الآن: بناء بدون توقيع للتأكد أن نسخة iOS تُبنى. بعد تفعيل حساب Apple Developer
+# نضيف التوقيع والرفع إلى TestFlight بمفتاح App Store Connect API.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Create the Flutter project
+        shell: bash
+        run: |
+          set -euo pipefail
+          flutter create --org com.alrafeeq --project-name alrafeeq_alsaleh --platforms ios app
+          cd app
+          flutter pub add "supabase_flutter:2.18.3" shared_preferences url_launcher http google_fonts timezone "flutter_local_notifications:^19.0.0" "audioplayers:^6.0.0" hijri app_links "adhan:2.0.0+1" "geolocator:^14.0.0" "flutter_compass:^0.8.1"
+          flutter pub add flutter_localizations --sdk=flutter
+          flutter pub add dev:flutter_launcher_icons
+          rm -rf lib
+          cp -r ../lib lib
+          mkdir -p assets/quran
+          cp ../assets/quran/pages.json assets/quran/pages.json
+          mkdir -p assets/icon
+          cp ../assets/icon/*.png assets/icon/
+          mkdir -p assets/loading && cp ../assets/loading/* assets/loading/
+          printf '%s\n' 'flutter_launcher_icons:' '  android: false' '  ios: true' '  remove_alpha_ios: true' '  image_path: "assets/icon/icon.png"' > flutter_launcher_icons.yaml
+          mkdir -p assets/fonts
+          for w in Regular Medium Bold; do curl -fsSL --retry 3 -o assets/fonts/Tajawal-$w.ttf "https://raw.githubusercontent.com/google/fonts/main/ofl/tajawal/Tajawal-$w.ttf" || true; done
+          python3 ../tools/patch_pubspec.py pubspec.yaml
+          python3 ../tools/patch_ios.py .
+          dart run flutter_launcher_icons
+
+      - name: Build (no code signing)
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd app
+          flutter build ios --release --no-codesign --build-number "$GITHUB_RUN_NUMBER"
+          cd build/ios/iphoneos && zip -qr ../../../../Runner-unsigned.zip Runner.app
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: alrafeeq-ios-unsigned
+          path: Runner-unsigned.zip

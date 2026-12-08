@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb, defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -55,6 +56,17 @@ class _AccountScreenState extends State<AccountScreen> {
       _snack(tr('تعذّر بدء تسجيل الدخول بـ Google. تأكد من تفعيله في Supabase.'));
     }
   }
+
+  Future<void> _apple() async {
+    try {
+      await AccountSync.apple();
+    } catch (e) {
+      _snack(tr('تعذّر بدء تسجيل الدخول بحساب Apple.'));
+    }
+  }
+
+  /// زر Apple يظهر في iOS فقط (شرط App Store).
+  bool get _showApple => !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
 
   Future<void> _signOut() async {
     final ok = await showDialog<bool>(
@@ -270,6 +282,19 @@ class _AccountScreenState extends State<AccountScreen> {
               label: Text(tr('المتابعة بحساب Google')),
               style: OutlinedButton.styleFrom(minimumSize: Size.fromHeight(52)),
             ),
+            if (_showApple) ...[
+              SizedBox(height: 10),
+              FilledButton.icon(
+                onPressed: _apple,
+                icon: Icon(Icons.apple),
+                label: Text(tr('المتابعة بحساب Apple')),
+                style: FilledButton.styleFrom(
+                  minimumSize: Size.fromHeight(52),
+                  backgroundColor: Colors.black,
+                  foregroundColor: Colors.white,
+                ),
+              ),
+            ],
             ValueListenableBuilder<String?>(
               valueListenable: AccountSync.authError,
               builder: (_, e, __) => e == null

@@ -38,7 +38,8 @@
   - الأذكار من حصن المسلم مع أرقام الأحاديث.
 - **الذكاء الاصطناعي:** دالة `rafeeq` تستخدم Gemini إذا وُجد `GEMINI_API_KEY`، وإلا Claude عبر `ANTHROPIC_API_KEY`. المفاتيح في Supabase Edge Function secrets فقط، ولا تُكتب في الكود ولا في المحادثة.
 - **CI:** GitHub Actions.
-  - `build-apk.yml` يبني APK وينشره في release باسم `latest`.
+  - `build-apk.yml` يبني APK وAAB (للرفع على Google Play) برقم بناء `GITHUB_RUN_NUMBER`، وينشرهما في release باسم `latest`.
+  - `ios.yml` يدوي فقط: بناء iOS بدون توقيع (التوقيع والرفع لـ TestFlight بعد تفعيل حساب Apple Developer).
   - `cloudflare.yml` يبني نسخة الويب وينشرها على Cloudflare Pages (`alrafeeq-alsaleh.pages.dev`) مع `web_static/*.html` عند كل push إلى main. يحتاج secrets: `CLOUDFLARE_API_TOKEN` و`CLOUDFLARE_ACCOUNT_ID`.
   - `netlify.yml` صار يدوياً فقط (نفد رصيد Netlify المجاني في ديسمبر ٢٠٢٦).
   - `pages.yml` (GitHub Pages) صار يدوياً فقط، لأن المستودع خاص والخطة مجانية.
@@ -82,7 +83,8 @@ supabase/functions/rafeeq/index.ts   دالة المساعد (Deno)
 schema.sql                           الجداول وسياسات RLS والدوال
 tools/patch_android.py               تعديلات AndroidManifest وGradle
 tools/patch_pubspec.py               الأصول والخطوط في pubspec
-tools/patch_signing.py               توقيع APK الإصدار بمفتاح ثابت
+tools/patch_signing.py               توقيع APK/AAB الإصدار بمفتاح ثابت
+tools/patch_ios.py                   Info.plist: الاسم، رابط alrafeeq://، وصف إذن الموقع، تشغيل الصوت في الخلفية، iOS 13
 tools/patch_web.py                   web/index.html: العنوان والوصف وشاشة تحميل HTML فورية وتحميل مسبق لـ main.dart.js وCanvasKit (الويب يُبنى بـ --no-web-resources-cdn)
 web_static/_headers                  التخزين في المتصفح: الملفات الثابتة تحت /v/<أول ٨ من الـ commit>/assets/ (assetBase في flutter_bootstrap.js يكتبه patch_web.py، وcloudflare.yml ينقل assets إليها) فتُخزَّن سنة؛ والباقي no-cache
 web_static/                          privacy.html، terms.html
@@ -156,9 +158,9 @@ setup.ps1                            بناء محلي على ويندوز
 
 - [ ] **iOS:**
   - البناء عبر GitHub Actions (`macos-latest`) أو Codemagic، ثم الرفع إلى TestFlight.
-  - إضافة **Sign in with Apple**، لأن البند 4.8 في إرشادات App Store يطلبه.
-  - إخفاء وضع التركيز في iOS.
-  - في `Info.plist`: مخطط الرابط `alrafeeq://`، وإذن الإشعارات، وتشغيل الصوت في الخلفية.
+  - زر **Sign in with Apple** موجود في iOS (`AccountSync.apple`، OAuth عبر Supabase)، ويحتاج تفعيل مزوّد Apple في Supabase بعد إنشاء الحساب.
+  - وضع التركيز مخفي أصلاً خارج أندرويد، و`Info.plist` يجهزه `tools/patch_ios.py`.
+- [ ] **Google Play:** حساب مطوّر (٢٥ دولاراً)، ورفع `app-release.aab` من release `latest`، وتعبئة Data safety والتصنيف، وتجربة مغلقة ١٢ مختبِراً لـ ١٤ يوماً للحسابات الشخصية الجديدة.
 - [ ] التأكد من وجود `GEMINI_API_KEY` في secrets الخاصة بـ Supabase.
 - [ ] قرار حد رفيق: يبقى ٣٠ رسالة يومياً، أم يُرفع عند تفعيل الفوترة؟ (سؤال مفتوح في الـ PRD.)
 - [ ] تعبئة `assets/quran/pages.json` لقراءة المصحف بدون إنترنت (اختياري)، وتعبئة `localQuranCredit` معه.
