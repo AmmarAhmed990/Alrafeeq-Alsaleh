@@ -8,6 +8,7 @@ import 'contact.dart';
 import 'data.dart';
 import 'i18n.dart';
 import 'quiz_data.dart';
+import 'responsive.dart';
 import 'widgets.dart';
 
 // التقدّم في prefs: quiz_done (معرّفات الأسئلة المجاب عنها)، quiz_right (المجاب عنها صحيحاً).
@@ -32,7 +33,8 @@ QuizQ quizOfDay() {
 /// صفحة «أسئلة دينية»: سؤال اليوم، والأقسام مع التقدّم في كل قسم.
 class QuizScreen extends StatefulWidget {
   final SharedPreferences prefs;
-  const QuizScreen({super.key, required this.prefs});
+  final bool tab; // تبويب في الشريط السفلي: بلا زر رجوع، وبلا شريط علوي في الشاشات العريضة
+  const QuizScreen({super.key, required this.prefs, this.tab = false});
 
   @override
   State<QuizScreen> createState() => _QuizScreenState();
@@ -55,13 +57,16 @@ class _QuizScreenState extends State<QuizScreen> {
     final done = _ids(p, 'quiz_done'), right = _ids(p, 'quiz_right');
     final today = quizOfDay();
     return Scaffold(
-      appBar: AppBar(
-        title: Row(mainAxisSize: MainAxisSize.min, children: [
-          const Icon(Icons.quiz_outlined),
-          const SizedBox(width: 8),
-          Text(tr('أسئلة دينية')),
-        ]),
-      ),
+      appBar: widget.tab && isWide(context)
+          ? null
+          : AppBar(
+              automaticallyImplyLeading: !widget.tab,
+              title: Row(mainAxisSize: MainAxisSize.min, children: [
+                const Icon(Icons.quiz_outlined),
+                const SizedBox(width: 8),
+                Text(tr('أسئلة دينية')),
+              ]),
+            ),
       body: PageColumn(children: [
         LiftTile(
           onTap: () => _play([today], restart: true),

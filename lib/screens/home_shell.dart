@@ -12,6 +12,7 @@ import 'landing_screen.dart';
 import 'surahs_screen.dart';
 import '../i18n.dart';
 import '../my_groups.dart';
+import '../quiz.dart';
 
 class _Dest {
   final String label;
@@ -22,12 +23,13 @@ class _Dest {
 const _dests = [
   _Dest('الرئيسية', Icons.home_outlined, Icons.home),
   _Dest('المجموعة', Icons.groups_outlined, Icons.groups),
+  _Dest('أسئلة دينية', Icons.quiz_outlined, Icons.quiz),
   _Dest('سور القرآن', Icons.menu_book_outlined, Icons.menu_book),
   _Dest('حسابي', Icons.person_outline, Icons.person),
 ];
 
 /// الجوال: شريط سفلي. الشاشات العريضة: شريط علوي ثابت فيه الشعار والروابط.
-/// الترتيب: الرئيسية، المجموعة، سور القرآن، حسابي (من اليمين لليسار).
+/// الترتيب: الرئيسية، المجموعة، أسئلة دينية، سور القرآن، حسابي (من اليمين لليسار).
 class HomeShell extends StatefulWidget {
   final SharedPreferences prefs;
   final String? initialCode;
@@ -140,7 +142,7 @@ class _HomeShellState extends State<HomeShell> {
         HomeScreen(
           key: ValueKey('home$homeTick'),
           prefs: widget.prefs,
-          onGoAccount: () => setState(() => tab = 3),
+          onGoAccount: () => setState(() => tab = 4),
           onGoGroup: () => setState(() => tab = 1),
         ),
         code == null
@@ -158,6 +160,7 @@ class _HomeShellState extends State<HomeShell> {
                   onAdd: _addGroup,
                 ),
               ),
+        QuizScreen(prefs: widget.prefs, tab: true),
         SurahsScreen(prefs: widget.prefs),
         AccountScreen(prefs: widget.prefs),
       ],

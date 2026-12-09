@@ -79,7 +79,7 @@ lib/
   contact.dart         فتح Gmail للتواصل
   responsive.dart      نقاط القطع للويب
   widgets.dart         PageColumn، Panel، LiftTile، SoftCard، MottoCard، BootSplash…
-  screens/             home_shell (التنقل بأربع تبويبات)، home، group، surahs، reader،
+  screens/             home_shell (التنقل بخمس تبويبات: الرئيسية، المجموعة، أسئلة دينية، سور القرآن، حسابي)، home، group، surahs، reader،
                        adhkar، account، rafeeq، landing
 supabase/functions/rafeeq/index.ts   دالة المساعد (Deno)
 schema.sql                           الجداول وسياسات RLS والدوال
