@@ -8,6 +8,7 @@ import 'goals.dart';
 import 'i18n.dart';
 import 'progress.dart';
 import 'qibla.dart';
+import 'quiz.dart';
 import 'screens/adhkar_screen.dart';
 
 /// سطر حالة المجموعة داخل بطاقة الورد: «مجموعة كذا: ٥ من ٨ أنهوا وردهم» وزر «أنهيت وردي».
@@ -141,7 +142,7 @@ class InspirationCard extends StatelessWidget {
   }
 }
 
-/// صف اختصارات صغير: التقويم، أهدافي، الأذكار، القبلة.
+/// صف اختصارات صغير: التقويم، أهدافي، الأذكار، القبلة، أسئلة دينية.
 class ShortcutsRow extends StatelessWidget {
   final SharedPreferences prefs;
   final VoidCallback? onReturn;
@@ -160,6 +161,7 @@ class ShortcutsRow extends StatelessWidget {
       (Icons.flag_outlined, 'أهدافي', () => go(GoalsScreen(prefs: prefs))),
       (Icons.auto_stories_outlined, 'الأذكار', () => go(const AdhkarListScreen())),
       (Icons.explore_outlined, 'القبلة', () => go(QiblaScreen(prefs: prefs))),
+      (Icons.quiz_outlined, 'أسئلة', () => go(QuizScreen(prefs: prefs))),
     ];
     return Row(children: [
       for (final (icon, label, onTap) in items)
