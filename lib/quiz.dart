@@ -43,39 +43,14 @@ class QuizScreen extends StatefulWidget {
 class _QuizScreenState extends State<QuizScreen> {
   SharedPreferences get p => widget.prefs;
 
-  /// يختار المستخدم عدد الأسئلة (٢٠، ٢٥، ٥٠، ٧٥، ١٠٠ أو الكل)، ثم تبدأ الأسئلة:
+  /// الضغط على القسم يبدأ الأسئلة مباشرة (بلا اختيار عدد):
   /// غير المجاب عنها أولاً بترتيب عشوائي، ثم المجاب عنها.
   Future<void> _choose(String title, List<QuizQ> list) async {
-    // لا نُظهر عدد الأسئلة في البنك: الخيارات فقط بما يتسع له القسم
-    final counts = [for (final c in const [20, 25, 50, 75, 100]) if (c <= list.length) c];
-    final n = await showModalBottomSheet<int>(
-      context: context,
-      showDragHandle: true,
-      backgroundColor: cardColor(context),
-      builder: (ctx) => Padding(
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text(tr(title), style: Theme.of(ctx).textTheme.titleMedium),
-          const SizedBox(height: 4),
-          Text(tr('كم سؤالاً تريد؟'), style: TextStyle(color: Theme.of(ctx).colorScheme.onSurfaceVariant)),
-          const SizedBox(height: 14),
-          Wrap(spacing: 10, runSpacing: 10, children: [
-            for (final c in counts)
-              ChoiceChip(
-                label: Text(arNum(c), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-                selected: false,
-                onSelected: (_) => Navigator.of(ctx).pop(c),
-              ),
-          ]),
-        ]),
-      ),
-    );
-    if (n == null) return;
     final done = _ids(p, 'quiz_done');
     final rnd = Random();
     final fresh = list.where((q) => !done.contains(q.id)).toList()..shuffle(rnd);
     final seen = list.where((q) => done.contains(q.id)).toList()..shuffle(rnd);
-    await _play([...fresh, ...seen].take(n).toList(), restart: true);
+    await _play([...fresh, ...seen], restart: true);
   }
 
   Future<void> _play(List<QuizQ> list, {bool restart = false}) async {
@@ -242,7 +217,7 @@ class _QuizPlayScreenState extends State<QuizPlayScreen> {
     final correct = answered && shuffled[picked!] == q.choices.first;
     return Scaffold(
       appBar: AppBar(
-        title: Text(queue.length > 1 ? trf('سؤال {0} من {1}', [arNum(i + 1), arNum(queue.length)]) : tr('سؤال اليوم')),
+        title: Text(queue.length > 1 ? trf('السؤال {0}', [arNum(i + 1)]) : tr('سؤال اليوم')), // بلا عدد الأسئلة الكلي
       ),
       body: PageColumn(children: [
         Panel(
