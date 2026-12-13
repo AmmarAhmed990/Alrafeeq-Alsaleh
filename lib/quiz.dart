@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:math';
 
+import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -64,7 +65,7 @@ class _QuizScreenState extends State<QuizScreen> {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
-    final done = _ids(p, 'quiz_done'), right = _ids(p, 'quiz_right');
+    final done = _ids(p, 'quiz_done');
     final today = quizOfDay();
     return Scaffold(
       appBar: widget.tab && isWide(context)
@@ -104,7 +105,6 @@ class _QuizScreenState extends State<QuizScreen> {
           () {
             final list = e.key == 'mixed' ? quizQuestions : quizQuestions.where((q) => q.cat == e.key).toList();
             final n = list.where((q) => done.contains(q.id)).length;
-            final r = list.where((q) => right.contains(q.id)).length;
             return LiftTile(
               onTap: () => _choose(e.value, list),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -122,11 +122,6 @@ class _QuizScreenState extends State<QuizScreen> {
                     backgroundColor: cs.primaryContainer,
                   ),
                 ),
-                if (n > 0) ...[
-                  const SizedBox(height: 6),
-                  Text(trf('أجبت صحيحاً عن {0}', [arNum(r)]),
-                      style: TextStyle(fontSize: 12.5, color: cs.onSurfaceVariant)),
-                ],
               ]),
             );
           }(),
@@ -191,11 +186,28 @@ class _QuizPlayScreenState extends State<QuizPlayScreen> {
     final right = _ids(p, 'quiz_right');
     if (shuffled[k] == q.choices.first) {
       right.add(q.id);
+      _playCorrect();
     } else {
       right.remove(q.id);
     }
     await _saveIds(p, 'quiz_done', done);
     await _saveIds(p, 'quiz_right', right);
+  }
+
+  // صوت خفيف عند الإجابة الصحيحة (assets/sounds/correct.mp3، أقل من ٥ كيلوبايت)
+  final AudioPlayer _sfx = AudioPlayer();
+
+  Future<void> _playCorrect() async {
+    try {
+      await _sfx.stop();
+      await _sfx.play(AssetSource('sounds/correct.mp3'), volume: 0.6);
+    } catch (_) {}
+  }
+
+  @override
+  void dispose() {
+    _sfx.dispose();
+    super.dispose();
   }
 
   void _next() {

@@ -3,7 +3,7 @@ import os, sys
 f = sys.argv[1] if len(sys.argv) > 1 else 'pubspec.yaml'
 s = open(f, encoding='utf8').read()
 marker = 'uses-material-design: true'
-block = '\n\n  assets:\n    - assets/quran/\n    - assets/icon/\n    - assets/loading/\n'
+block = '\n\n  assets:\n    - assets/quran/\n    - assets/icon/\n    - assets/loading/\n    - assets/sounds/\n'
 need = ['Regular', 'Medium', 'Bold']
 if all(os.path.exists('assets/fonts/Tajawal-%s.ttf' % n) and os.path.getsize('assets/fonts/Tajawal-%s.ttf' % n) > 10000 for n in need):
     block += ('\n  fonts:\n    - family: Tajawal\n      fonts:\n'

@@ -71,7 +71,7 @@ lib/
   calendar.dart        CalendarScreen: شهر ميلادي مع اليوم الهجري، مواعيد المستخدم (prefs 'events': مهمة/اختبار/موعد مع تذكير يوم الموعد أو قبله)، والمواسم تلقائياً
   goals.dart           GoalsScreen: قائمة أهداف السنة: الختمات أولها (goal_khatmas، من pages_log)، ثم أي هدف يضيفه المستخدم (prefs 'goals'، مع عدد اختياري n/c وأهداف شهرية)
   quiz_data.dart       «أسئلة دينية»: أسئلة سهلة في المتفق عليه فقط، لكل سؤال تلميح وشرح ومصدر (الصحيح أول اختيار، وتُخلط عند العرض). لا خلاف فقهي، ولا آيات محرّفة في الاختيارات، والمالك يراجع قبل النشر
-  quiz.dart            QuizScreen (تبويب: سؤال اليوم + الأقسام وقسم «منوعة» والضغط على القسم يبدأ الأسئلة مباشرة بلا اختيار عدد، ولا يُعرض عدد أسئلة البنك (العنوان «السؤال ٥» فقط)؛ الأقسام: القرآن، السيرة، الأركان، الأذكار، الصحابة، الأنبياء والرسل، منوعة، والتقدّم: prefs quiz_done/quiz_right) وQuizPlayScreen (تلميح قبل الإجابة، ثم الشرح والمصدر و«أبلغ عن خطأ»)
+  quiz.dart            QuizScreen (تبويب: سؤال اليوم + الأقسام وقسم «منوعة» والضغط على القسم يبدأ الأسئلة مباشرة بلا اختيار عدد، ولا يُعرض عدد أسئلة البنك (العنوان «السؤال ٥» فقط)؛ الأقسام: القرآن، السيرة، الأركان، الأذكار، الصحابة، الأنبياء والرسل، منوعة، والتقدّم: prefs quiz_done/quiz_right) وQuizPlayScreen (تلميح قبل الإجابة، ثم الشرح والمصدر و«أبلغ عن خطأ»، ورنّة عند الإجابة الصحيحة). لا يُعرض عدد الإجابات الصحيحة
   bookmarks.dart       الآيات المحفوظة مع ملاحظة (prefs 'bookmarks')، وصفحة «آياتي المحفوظة»
   my_groups.dart       مجموعات المستخدم المتعددة (prefs 'groups' + اكتشافها من الخادم)، وشريط التبديل بينها
   tafsir.dart          تفسير الآية بالعربية فقط من مصدر واحد: التفسير الميسر (مجمع الملك فهد)، api.quran.com tafsir 16
@@ -90,7 +90,7 @@ tools/patch_ios.py                   Info.plist: الاسم، رابط alrafeeq:
 tools/patch_web.py                   web/index.html: العنوان والوصف وشاشة تحميل HTML فورية وتحميل مسبق لـ main.dart.js وCanvasKit (الويب يُبنى بـ --no-web-resources-cdn)
 web_static/_headers                  التخزين في المتصفح: الملفات الثابتة تحت /v/<أول ٨ من الـ commit>/assets/ (assetBase في flutter_bootstrap.js يكتبه patch_web.py، وcloudflare.yml ينقل assets إليها) فتُخزَّن سنة؛ والباقي no-cache
 web_static/                          privacy.html، terms.html
-assets/icon (الشعار الجديد: icon/brand/icon_fg/icon_bg)، assets/loading/loading.webp (الشعار المتحرك، ~٢٠٠ كيلوبايت، مضغوط من GIF المالك؛ يُنسخ للويب باسم splash.webp)، assets/quran
+assets/icon (الشعار الجديد: icon/brand/icon_fg/icon_bg)، assets/loading/loading.webp (الشعار المتحرك، ~٢٠٠ كيلوبايت، مضغوط من GIF المالك؛ يُنسخ للويب باسم splash.webp)، assets/quran، assets/sounds/correct.mp3 (رنّة قصيرة عند الإجابة الصحيحة في الأسئلة)
 setup.ps1                            بناء محلي على ويندوز
 ```
 
