@@ -43,6 +43,46 @@ class QuizScreen extends StatefulWidget {
 class _QuizScreenState extends State<QuizScreen> {
   SharedPreferences get p => widget.prefs;
 
+  /// يختار المستخدم عدد الأسئلة (٢٠، ٢٥، ٥٠، ٧٥، ١٠٠ أو الكل)، ثم تبدأ الأسئلة:
+  /// غير المجاب عنها أولاً بترتيب عشوائي، ثم المجاب عنها.
+  Future<void> _choose(String title, List<QuizQ> list) async {
+    final counts = [for (final c in const [20, 25, 50, 75, 100]) if (c < list.length) c];
+    final n = await showModalBottomSheet<int>(
+      context: context,
+      showDragHandle: true,
+      backgroundColor: cardColor(context),
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text(tr(title), style: Theme.of(ctx).textTheme.titleMedium),
+          const SizedBox(height: 4),
+          Text(tr('كم سؤالاً تريد؟'), style: TextStyle(color: Theme.of(ctx).colorScheme.onSurfaceVariant)),
+          const SizedBox(height: 14),
+          Wrap(spacing: 10, runSpacing: 10, children: [
+            for (final c in counts)
+              ChoiceChip(
+                label: Text(arNum(c), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                selected: false,
+                onSelected: (_) => Navigator.of(ctx).pop(c),
+              ),
+            ChoiceChip(
+              label: Text(trf('الكل ({0})', [arNum(list.length)]),
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+              selected: false,
+              onSelected: (_) => Navigator.of(ctx).pop(list.length),
+            ),
+          ]),
+        ]),
+      ),
+    );
+    if (n == null) return;
+    final done = _ids(p, 'quiz_done');
+    final rnd = Random();
+    final fresh = list.where((q) => !done.contains(q.id)).toList()..shuffle(rnd);
+    final seen = list.where((q) => done.contains(q.id)).toList()..shuffle(rnd);
+    await _play([...fresh, ...seen].take(n).toList(), restart: true);
+  }
+
   Future<void> _play(List<QuizQ> list, {bool restart = false}) async {
     await Navigator.of(context).push(MaterialPageRoute(
       builder: (_) => QuizPlayScreen(prefs: p, questions: list, restart: restart),
@@ -90,13 +130,13 @@ class _QuizScreenState extends State<QuizScreen> {
           ]),
         ),
         Text(tr('الأقسام'), style: tt.titleMedium),
-        for (final e in quizCats.entries)
+        for (final e in [...quizCats.entries, const MapEntry('mixed', 'منوعة')])
           () {
-            final list = quizQuestions.where((q) => q.cat == e.key).toList();
+            final list = e.key == 'mixed' ? quizQuestions : quizQuestions.where((q) => q.cat == e.key).toList();
             final n = list.where((q) => done.contains(q.id)).length;
             final r = list.where((q) => right.contains(q.id)).length;
             return LiftTile(
-              onTap: () => _play(list, restart: n >= list.length),
+              onTap: () => _choose(e.value, list),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Row(children: [
                   Icon(_catIcon(e.key), color: cs.primary),
@@ -133,6 +173,7 @@ IconData _catIcon(String c) => switch (c) {
       'quran' => Icons.menu_book_outlined,
       'seerah' => Icons.mosque_outlined,
       'aqeedah' => Icons.verified_outlined,
+      'mixed' => Icons.shuffle,
       _ => Icons.auto_stories_outlined,
     };
 

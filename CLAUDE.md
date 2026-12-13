@@ -40,7 +40,7 @@
 - **CI:** GitHub Actions.
   - `build-apk.yml` يبني APK وAAB (للرفع على Google Play) برقم بناء `GITHUB_RUN_NUMBER`، وينشرهما في release باسم `latest`.
   - `ios.yml` يدوي فقط: بناء iOS بدون توقيع (التوقيع والرفع لـ TestFlight بعد تفعيل حساب Apple Developer). **لا تشغّله إلا إذا طلب المالك صراحة**: البناء الحالي APK والويب فقط.
-  - `cloudflare.yml` يبني نسخة الويب وينشرها على Cloudflare Pages (`alrafeeq-alsaleh.pages.dev`) مع `web_static/*.html` عند كل push إلى main. يحتاج secrets: `CLOUDFLARE_API_TOKEN` و`CLOUDFLARE_ACCOUNT_ID`.
+  - `cloudflare.yml` يبني نسخة الويب وينشرها على Cloudflare Pages (`alrafeeq-alsaleh.pages.dev`) مع `web_static/*.html` عند كل push إلى main. والـ push إلى فرع الجلسة `main-gjm1ou` ينشر نسخة تجريبية للمالك على `preview.alrafeeq-alsaleh.pages.dev` (noindex) دون المساس بالموقع الرسمي. يحتاج secrets: `CLOUDFLARE_API_TOKEN` و`CLOUDFLARE_ACCOUNT_ID`.
   - `netlify.yml` صار يدوياً فقط (نفد رصيد Netlify المجاني في ديسمبر ٢٠٢٦).
   - `pages.yml` (GitHub Pages) صار يدوياً فقط، لأن المستودع خاص والخطة مجانية.
 
@@ -71,7 +71,7 @@ lib/
   calendar.dart        CalendarScreen: شهر ميلادي مع اليوم الهجري، مواعيد المستخدم (prefs 'events': مهمة/اختبار/موعد مع تذكير يوم الموعد أو قبله)، والمواسم تلقائياً
   goals.dart           GoalsScreen: قائمة أهداف السنة: الختمات أولها (goal_khatmas، من pages_log)، ثم أي هدف يضيفه المستخدم (prefs 'goals'، مع عدد اختياري n/c وأهداف شهرية)
   quiz_data.dart       «أسئلة دينية»: أسئلة سهلة في المتفق عليه فقط، لكل سؤال تلميح وشرح ومصدر (الصحيح أول اختيار، وتُخلط عند العرض). لا خلاف فقهي، ولا آيات محرّفة في الاختيارات، والمالك يراجع قبل النشر
-  quiz.dart            QuizScreen (سؤال اليوم + الأقسام والتقدّم: prefs quiz_done/quiz_right) وQuizPlayScreen (تلميح قبل الإجابة، ثم الشرح والمصدر و«أبلغ عن خطأ»)
+  quiz.dart            QuizScreen (تبويب: سؤال اليوم + الأقسام وقسم «منوعة» واختيار عدد الأسئلة ٢٠/٢٥/٥٠/٧٥/١٠٠/الكل، والتقدّم: prefs quiz_done/quiz_right) وQuizPlayScreen (تلميح قبل الإجابة، ثم الشرح والمصدر و«أبلغ عن خطأ»)
   bookmarks.dart       الآيات المحفوظة مع ملاحظة (prefs 'bookmarks')، وصفحة «آياتي المحفوظة»
   my_groups.dart       مجموعات المستخدم المتعددة (prefs 'groups' + اكتشافها من الخادم)، وشريط التبديل بينها
   tafsir.dart          تفسير الآية بالعربية فقط من مصدر واحد: التفسير الميسر (مجمع الملك فهد)، api.quran.com tafsir 16
