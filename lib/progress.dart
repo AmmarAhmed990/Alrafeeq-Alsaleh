@@ -4,14 +4,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import 'ayat_data.dart';
-import 'config.dart';
 import 'data.dart';
 import 'hadith_data.dart';
 import 'i18n.dart';
 import 'responsive.dart';
+import 'share_card.dart';
+import 'shimmer.dart';
 import 'surahs.dart';
 import 'tafsir.dart';
 import 'widgets.dart';
@@ -191,8 +191,8 @@ class AyahOfDayCard extends StatefulWidget {
 }
 
 class _AyahOfDayCardState extends State<AyahOfDayCard> {
-  bool open = false;
-  Future<String>? tafsir;
+  late final (int, int, String) a = ayah;
+  late final Future<String> tafsir = fetchTafsir(a.$1, a.$2); // التفسير يظهر مباشرة تحت الآية
 
   (int, int, String) get ayah {
     final n = DateTime.now();
@@ -203,22 +203,9 @@ class _AyahOfDayCardState extends State<AyahOfDayCard> {
   String _ref((int, int, String) a) =>
       trf('{0} · الآية {1}', [trf('سورة {0}', [surahName(a.$1 - 1, surahNames[a.$1 - 1])]), arNum(a.$2)]);
 
-  Future<void> _share((int, int, String) a) async {
-    final text = '﴿${a.$3}﴾\n${_ref(a)}\n\n${tr('آية اليوم من تطبيق الرفيق الصالح')}\n$webUrl';
-    final ok = await launchUrl(Uri.parse('https://wa.me/?text=${Uri.encodeComponent(text)}'),
-        mode: LaunchMode.externalApplication);
-    if (!ok) {
-      await Clipboard.setData(ClipboardData(text: text));
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('نُسخت الآية'))));
-      }
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final a = ayah;
     return Panel(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
@@ -226,8 +213,9 @@ class _AyahOfDayCardState extends State<AyahOfDayCard> {
           const SizedBox(width: 8),
           Expanded(child: Text(tr('آية اليوم'), style: Theme.of(context).textTheme.titleMedium)),
           IconButton(
-            tooltip: tr('مشاركة'),
-            onPressed: () => _share(a),
+            tooltip: tr('مشاركة كصورة'),
+            onPressed: () => showShareCard(context,
+                title: tr('آية اليوم'), text: a.$3, reference: _ref(a), quran: true),
             icon: const Icon(Icons.share_outlined),
           ),
         ]),
@@ -239,40 +227,50 @@ class _AyahOfDayCardState extends State<AyahOfDayCard> {
           style: GoogleFonts.amiriQuran(fontSize: 22, height: 2.0, color: cs.onSurface),
         ),
         Text(_ref(a), textAlign: TextAlign.center, style: TextStyle(color: cs.onSurfaceVariant, fontSize: 13)),
-        const SizedBox(height: 8),
-        Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: TextButton.icon(
-            onPressed: () => setState(() {
-              open = !open;
-              tafsir ??= fetchTafsir(a.$1, a.$2);
-            }),
-            icon: Icon(open ? Icons.expand_less : Icons.expand_more),
-            label: Text(tr('التفسير الميسر')),
+        const SizedBox(height: 14),
+        _ExplainBox(
+          title: tr('التفسير الميسر'),
+          child: FutureBuilder<String>(
+            future: tafsir,
+            builder: (_, s) {
+              if (s.connectionState != ConnectionState.done) return const SkeletonLines(lines: 3);
+              if (s.hasError || (s.data ?? '').isEmpty) {
+                return Text(tr('تعذّر تحميل التفسير. تأكد من الاتصال بالإنترنت.'));
+              }
+              return Text(s.data!,
+                  textDirection: TextDirection.rtl,
+                  style: GoogleFonts.amiri(fontSize: 16.5, height: 1.9, color: cs.onSurface));
+            },
           ),
         ),
-        AnimatedSize(
-          duration: const Duration(milliseconds: 220),
-          child: !open
-              ? const SizedBox(width: double.infinity)
-              : FutureBuilder<String>(
-                  future: tafsir,
-                  builder: (_, s) {
-                    if (s.connectionState != ConnectionState.done) {
-                      return const Padding(
-                        padding: EdgeInsets.all(16),
-                        child: Center(child: CircularProgressIndicator()),
-                      );
-                    }
-                    if (s.hasError || (s.data ?? '').isEmpty) {
-                      return Text(tr('تعذّر تحميل التفسير. تأكد من الاتصال بالإنترنت.'));
-                    }
-                    return Text(s.data!,
-                        textDirection: TextDirection.rtl,
-                        style: GoogleFonts.amiri(fontSize: 17, height: 1.9, color: cs.onSurface));
-                  },
-                ),
-        ),
+      ]),
+    );
+  }
+}
+
+/// صندوق الشرح تحت الآية أو الحديث.
+class _ExplainBox extends StatelessWidget {
+  final String title;
+  final Widget child;
+  const _ExplainBox({required this.title, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+      decoration: BoxDecoration(
+        color: cs.primaryContainer.withOpacity(0.45),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Icon(Icons.menu_book_outlined, size: 16, color: cs.primary),
+          const SizedBox(width: 6),
+          Text(title, style: TextStyle(color: cs.primary, fontWeight: FontWeight.w700, fontSize: 13)),
+        ]),
+        const SizedBox(height: 6),
+        child,
       ]),
     );
   }
@@ -282,28 +280,19 @@ class _AyahOfDayCardState extends State<AyahOfDayCard> {
 class HadithOfDayCard extends StatelessWidget {
   const HadithOfDayCard({super.key});
 
-  static (String, String) get today {
+  static int get _index {
     final n = DateTime.now();
     final day = DateTime(n.year, n.month, n.day).difference(DateTime(2024)).inDays;
-    return hadithOfDay[(day * 7 + 3) % hadithOfDay.length];
+    return (day * 7 + 3) % hadithOfDay.length;
   }
 
-  Future<void> _share(BuildContext context, (String, String) h) async {
-    final text = '${tr('قال رسول الله ﷺ')}: «${h.$1}»\n${h.$2}\n\n${tr('حديث اليوم من تطبيق الرفيق الصالح')}\n$webUrl';
-    final ok = await launchUrl(Uri.parse('https://wa.me/?text=${Uri.encodeComponent(text)}'),
-        mode: LaunchMode.externalApplication);
-    if (!ok) {
-      await Clipboard.setData(ClipboardData(text: text));
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('نُسخ الحديث'))));
-      }
-    }
-  }
+  static (String, String) get today => hadithOfDay[_index];
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final h = today;
+    final meaning = _index < hadithMeanings.length ? hadithMeanings[_index] : '';
     return Panel(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
@@ -311,8 +300,9 @@ class HadithOfDayCard extends StatelessWidget {
           const SizedBox(width: 8),
           Expanded(child: Text(tr('حديث اليوم'), style: Theme.of(context).textTheme.titleMedium)),
           IconButton(
-            tooltip: tr('مشاركة'),
-            onPressed: () => _share(context, h),
+            tooltip: tr('مشاركة كصورة'),
+            onPressed: () => showShareCard(context,
+                title: tr('قال رسول الله ﷺ'), text: h.$1, reference: h.$2, quran: false),
             icon: const Icon(Icons.share_outlined),
           ),
         ]),
@@ -326,6 +316,15 @@ class HadithOfDayCard extends StatelessWidget {
         ),
         const SizedBox(height: 4),
         Text(h.$2, textAlign: TextAlign.center, style: TextStyle(color: cs.onSurfaceVariant, fontSize: 13)),
+        if (meaning.isNotEmpty) ...[
+          const SizedBox(height: 14),
+          _ExplainBox(
+            title: tr('معنى الحديث'),
+            child: Text(meaning,
+                textDirection: TextDirection.rtl,
+                style: GoogleFonts.amiri(fontSize: 16.5, height: 1.9, color: cs.onSurface)),
+          ),
+        ],
       ]),
     );
   }

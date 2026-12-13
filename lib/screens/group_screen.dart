@@ -1,3 +1,4 @@
+import '../shimmer.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -629,10 +630,18 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
     final sub = _subStyle(context);
 
     if (!loaded) {
+      // وميض بدل مؤشر التحميل
       return Panel(
-        child: Padding(
-          padding: EdgeInsets.symmetric(vertical: 12),
-          child: Center(child: LoadingView(size: 56, message: tr('نحمّل الختمة'))),
+        child: Shimmer(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            SkeletonBox(width: 160, height: 20),
+            SizedBox(height: 14),
+            SkeletonBox(height: 12),
+            SizedBox(height: 10),
+            SkeletonBox(width: 220, height: 12),
+            SizedBox(height: 18),
+            SkeletonBox(height: 48, radius: 14),
+          ]),
         ),
       );
     }

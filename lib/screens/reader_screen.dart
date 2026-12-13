@@ -1,3 +1,4 @@
+import '../shimmer.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -12,7 +13,6 @@ import '../recitation.dart';
 import '../surahs.dart';
 import '../tafsir.dart';
 import '../bookmarks.dart';
-import '../widgets.dart';
 import '../i18n.dart';
 
 // ألوان القراءة: ورق بني فاتح هادئ وحبر بني غامق، وفي الوضع الداكن ورق داكن دافئ وحبر فاتح.
@@ -452,7 +452,14 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
                   future: future,
                   builder: (context, snap) {
                     if (snap.connectionState != ConnectionState.done) {
-                      return Center(child: LoadingView(size: 64, message: tr('نحمّل الصفحة')));
+                      // وميض أسطر الصفحة بدل مؤشر التحميل
+                      return Padding(
+                        padding: EdgeInsets.fromLTRB(24, 28, 24, 24),
+                        child: SingleChildScrollView(
+                          physics: NeverScrollableScrollPhysics(),
+                          child: SkeletonLines(lines: 14, height: 18, gap: 22),
+                        ),
+                      );
                     }
                     if (snap.hasError || snap.data == null || snap.data!.isEmpty) {
                       return Center(

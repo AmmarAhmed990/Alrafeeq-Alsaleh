@@ -1,3 +1,4 @@
+import 'shimmer.dart';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -97,8 +98,8 @@ class _TafsirSheetState extends State<_TafsirSheet> {
             builder: (_, snap) {
               if (snap.connectionState != ConnectionState.done) {
                 return const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 40),
-                  child: Center(child: CircularProgressIndicator()),
+                  padding: EdgeInsets.symmetric(vertical: 8),
+                  child: SkeletonLines(lines: 5),
                 );
               }
               if (snap.hasError || (snap.data ?? '').isEmpty) {
