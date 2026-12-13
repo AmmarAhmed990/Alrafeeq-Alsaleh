@@ -7,8 +7,7 @@ name: Deploy web app to Cloudflare Pages
 on:
   workflow_dispatch:
   push:
-    # main: الموقع الرسمي. main-gjm1ou: نسخة تجريبية للمالك فقط على preview.alrafeeq-alsaleh.pages.dev
-    branches: [main, main-gjm1ou]
+    branches: [main]
 
 permissions:
   contents: read

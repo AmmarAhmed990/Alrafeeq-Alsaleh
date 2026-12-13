@@ -46,7 +46,8 @@ class _QuizScreenState extends State<QuizScreen> {
   /// يختار المستخدم عدد الأسئلة (٢٠، ٢٥، ٥٠، ٧٥، ١٠٠ أو الكل)، ثم تبدأ الأسئلة:
   /// غير المجاب عنها أولاً بترتيب عشوائي، ثم المجاب عنها.
   Future<void> _choose(String title, List<QuizQ> list) async {
-    final counts = [for (final c in const [20, 25, 50, 75, 100]) if (c < list.length) c];
+    // لا نُظهر عدد الأسئلة في البنك: الخيارات فقط بما يتسع له القسم
+    final counts = [for (final c in const [20, 25, 50, 75, 100]) if (c <= list.length) c];
     final n = await showModalBottomSheet<int>(
       context: context,
       showDragHandle: true,
@@ -65,12 +66,6 @@ class _QuizScreenState extends State<QuizScreen> {
                 selected: false,
                 onSelected: (_) => Navigator.of(ctx).pop(c),
               ),
-            ChoiceChip(
-              label: Text(trf('الكل ({0})', [arNum(list.length)]),
-                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-              selected: false,
-              onSelected: (_) => Navigator.of(ctx).pop(list.length),
-            ),
           ]),
         ]),
       ),
@@ -142,8 +137,6 @@ class _QuizScreenState extends State<QuizScreen> {
                   Icon(_catIcon(e.key), color: cs.primary),
                   const SizedBox(width: 10),
                   Expanded(child: Text(tr(e.value), style: tt.titleMedium)),
-                  Text(trf('{0} من {1}', [arNum(n), arNum(list.length)]),
-                      style: TextStyle(color: cs.onSurfaceVariant)),
                 ]),
                 const SizedBox(height: 10),
                 ClipRRect(
@@ -174,6 +167,8 @@ IconData _catIcon(String c) => switch (c) {
       'seerah' => Icons.mosque_outlined,
       'aqeedah' => Icons.verified_outlined,
       'mixed' => Icons.shuffle,
+      'sahaba' => Icons.groups_outlined,
+      'anbiya' => Icons.history_edu_outlined,
       _ => Icons.auto_stories_outlined,
     };
 
