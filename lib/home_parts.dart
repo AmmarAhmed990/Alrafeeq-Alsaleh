@@ -4,10 +4,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'calendar.dart';
 import 'data.dart';
-import 'goals.dart';
 import 'i18n.dart';
 import 'progress.dart';
-import 'qibla.dart';
 import 'screens/adhkar_screen.dart';
 
 /// سطر حالة المجموعة داخل بطاقة الورد: «مجموعة كذا: ٥ من ٨ أنهوا وردهم» وزر «أنهيت وردي».
@@ -141,7 +139,7 @@ class InspirationCard extends StatelessWidget {
   }
 }
 
-/// صف اختصارات صغير: التقويم، أهدافي، الأذكار، القبلة.
+/// صف اختصارات صغير: التقويم، الأذكار (أهدافي من عنوان «يومي وأهدافي»، والقبلة من بطاقة المواقيت).
 class ShortcutsRow extends StatelessWidget {
   final SharedPreferences prefs;
   final VoidCallback? onReturn;
@@ -157,9 +155,7 @@ class ShortcutsRow extends StatelessWidget {
 
     final items = <(IconData, String, VoidCallback)>[
       (Icons.calendar_month_outlined, 'التقويم', () => go(CalendarScreen(prefs: prefs))),
-      (Icons.flag_outlined, 'أهدافي', () => go(GoalsScreen(prefs: prefs))),
       (Icons.auto_stories_outlined, 'الأذكار', () => go(const AdhkarListScreen())),
-      (Icons.explore_outlined, 'القبلة', () => go(QiblaScreen(prefs: prefs))),
     ];
     return Row(children: [
       for (final (icon, label, onTap) in items)

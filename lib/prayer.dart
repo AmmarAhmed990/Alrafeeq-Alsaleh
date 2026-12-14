@@ -7,6 +7,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'adhkar.dart';
+import 'calendar.dart' show gregorianMonths, hijriMonths, hijriOf;
 import 'data.dart';
 import 'i18n.dart';
 import 'notifier.dart';
@@ -137,6 +138,30 @@ Future<bool> pickPrayerLocation(BuildContext context, SharedPreferences p) async
 String _hm(BuildContext c, DateTime t) => TimeOfDay.fromDateTime(t).format(c);
 
 /// بطاقة مواقيت الصلاة في الرئيسية: الصلوات الخمس والصلاة القادمة مع العدّ التنازلي.
+/// «الأحد ١٤ ديسمبر · ٢٣ جمادى الآخرة ١٤٤٨هـ»
+String todayLabel(DateTime d) {
+  const days = ['الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت', 'الأحد'];
+  final g = '${tr(days[d.weekday - 1])} ${arNum(d.day)} ${tr(gregorianMonths[d.month - 1])}';
+  final h = hijriOf(d);
+  return h == null ? g : '$g · ${arNum(h.hDay)} ${tr(hijriMonths[h.hMonth - 1])} ${arNum(h.hYear)}هـ';
+}
+
+/// زر صغير بحدود ناعمة (المدينة، القبلة).
+Widget _pill(BuildContext context, IconData icon, String label, VoidCallback onTap) {
+  final cs = Theme.of(context).colorScheme;
+  return OutlinedButton.icon(
+    onPressed: onTap,
+    style: OutlinedButton.styleFrom(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      visualDensity: VisualDensity.compact,
+      side: BorderSide(color: cs.outlineVariant),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+    ),
+    icon: Icon(icon, size: 18),
+    label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+  );
+}
+
 class PrayerTimesCard extends StatefulWidget {
   final SharedPreferences prefs;
   const PrayerTimesCard({super.key, required this.prefs});
@@ -202,24 +227,44 @@ class _PrayerTimesCardState extends State<PrayerTimesCard> {
 
     return Panel(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        // العنوان وتاريخ اليوم (ميلادي وهجري) في سطر هادئ تحته
         Row(children: [
           Icon(Icons.mosque_outlined, color: cs.primary),
           const SizedBox(width: 8),
-          Expanded(child: Text(tr('مواقيت الصلاة'), style: tt.titleMedium)),
-          TextButton.icon(
-            onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => QiblaScreen(prefs: p))),
-            icon: const Icon(Icons.explore_outlined, size: 18),
-            label: Text(tr('القبلة')),
-          ),
-          TextButton.icon(
-            onPressed: () async {
-              if (await pickPrayerLocation(context, p) && mounted) setState(() {});
-            },
-            icon: const Icon(Icons.location_on_outlined, size: 18),
-            label: Text(tr(p.getString(PKey.city) ?? 'موقعي الحالي')),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(tr('مواقيت الصلاة'), style: tt.titleMedium),
+              Text(todayLabel(now),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 12.5, color: cs.onSurfaceVariant)),
+            ]),
           ),
         ]),
-        const SizedBox(height: 4),
+        const SizedBox(height: 8),
+        // المدينة والقبلة كزرّين صغيرين متساويين
+        Row(children: [
+          Expanded(
+            child: _pill(
+              context,
+              Icons.location_on_outlined,
+              tr(p.getString(PKey.city) ?? 'موقعي الحالي'),
+              () async {
+                if (await pickPrayerLocation(context, p) && mounted) setState(() {});
+              },
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: _pill(
+              context,
+              Icons.explore_outlined,
+              tr('القبلة'),
+              () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => QiblaScreen(prefs: p))),
+            ),
+          ),
+        ]),
+        const SizedBox(height: 10),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           decoration: BoxDecoration(color: cs.primaryContainer, borderRadius: BorderRadius.circular(16)),
@@ -259,19 +304,20 @@ class _PrayerTimesCardState extends State<PrayerTimesCard> {
               ]),
             ),
         ]),
-        const SizedBox(height: 8),
-        Row(children: [
-          Expanded(
-            child: Text(trf('الشروق {0} · حسب تقويم أم القرى', [_hm(context, today.sunrise)]),
-                style: TextStyle(fontSize: 11.5, color: cs.onSurfaceVariant)),
-          ),
-          TextButton(
+        const SizedBox(height: 10),
+        Text(trf('الشروق {0} · حسب تقويم أم القرى', [_hm(context, today.sunrise)]),
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 11.5, color: cs.onSurfaceVariant)),
+        const SizedBox(height: 4),
+        Center(
+          child: TextButton.icon(
             onPressed: () => Navigator.of(context).push(MaterialPageRoute(
               builder: (_) => AdhkarScreen(category: adhanDuas),
             )),
-            child: Text(tr('أدعية بين الأذان والإقامة')),
+            icon: const Icon(Icons.volunteer_activism_outlined, size: 18),
+            label: Text(tr('أدعية بين الأذان والإقامة')),
           ),
-        ]),
+        ),
       ]),
     );
   }
