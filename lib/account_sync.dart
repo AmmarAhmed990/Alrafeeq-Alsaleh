@@ -57,8 +57,12 @@ class AccountSync {
         .toString();
   }
 
+  static bool _started = false;
+
   static void start(SharedPreferences p) {
     _p = p;
+    if (_started) return; // يُستدعى من Root (شاشة الدخول) ومن HomeShell: مرة واحدة تكفي
+    _started = true;
     _sub ??= _sb.auth.onAuthStateChange.listen((s) async {
       if ((s.event == AuthChangeEvent.signedIn || s.event == AuthChangeEvent.userUpdated) &&
           signedIn) {

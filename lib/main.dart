@@ -8,10 +8,12 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'appearance.dart';
 import 'config.dart';
 import 'data.dart';
+import 'account_sync.dart';
 import 'notifier.dart';
 import 'widgets.dart';
 import 'screens/home_shell.dart';
 import 'screens/onboarding_screen.dart';
+import 'screens/sign_in_screen.dart';
 import 'i18n.dart';
 
 Future<void> main() async {
@@ -218,8 +220,16 @@ class _RootState extends State<Root> {
     } catch (_) {
       ok = false; // القراءة تشتغل بدون دخول. المجموعات تحتاجه.
     }
+    // متابعة الدخول وتغيّره قبل الدخول إلى التطبيق (الدخول إلزامي)
+    AccountSync.start(p);
     String? s;
     if (kIsWeb) s = parseCode(Uri.base.queryParameters['g'] ?? '');
+    // رابط الدعوة يُحفظ، لأن الرجوع من صفحة Google يأتي بلا رمز المجموعة
+    if (s != null) {
+      await p.setString('pending_invite', s);
+    } else {
+      s = p.getString('pending_invite');
+    }
     // الجولة التعريفية أول مرة فقط، ولا تظهر لمن جاء برابط دعوة أو لمن يستخدم التطبيق من قبل.
     final fresh = !(p.getBool('onboarded') ?? false) &&
         s == null &&
@@ -241,12 +251,26 @@ class _RootState extends State<Root> {
   @override
   Widget build(BuildContext context) {
     // تلاشي ناعم من شاشة التحميل إلى التطبيق.
+    // الدخول إلزامي: يُعاد البناء عند كل تغيّر في حالة الحساب
+    return ValueListenableBuilder<int>(
+      valueListenable: accountTick,
+      builder: (_, __, ___) => _body(),
+    );
+  }
+
+  Widget _body() {
+    final mustSignIn = ready && !onboard && !AccountSync.signedIn;
+    if (ready && AccountSync.signedIn && prefs?.getString('pending_invite') != null) {
+      prefs!.remove('pending_invite'); // استُخدم رابط الدعوة بعد الدخول
+    }
     return AnimatedSwitcher(
       duration: Duration(milliseconds: 450),
       switchInCurve: Curves.easeOut,
       switchOutCurve: Curves.easeIn,
       child: !ready
           ? BootSplash(key: ValueKey('boot'))
+          : mustSignIn
+              ? SignInScreen(key: ValueKey('signin'))
           : onboard
               ? OnboardingScreen(
                   key: ValueKey('onboarding'),

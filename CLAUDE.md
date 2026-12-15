@@ -81,7 +81,7 @@ lib/
   contact.dart         فتح Gmail للتواصل
   responsive.dart      نقاط القطع للويب
   widgets.dart         PageColumn، Panel، LiftTile، SoftCard، MottoCard، BootSplash…
-  screens/             home_shell (التنقل بخمس تبويبات: الرئيسية، المجموعة، أسئلة دينية، سور القرآن، حسابي)، home، group، surahs، reader،
+  screens/             sign_in_screen (الدخول الإلزامي)، home_shell (التنقل بخمس تبويبات: الرئيسية، المجموعة، أسئلة دينية، سور القرآن، حسابي)، home، group، surahs، reader،
                        adhkar، account، rafeeq، landing
 supabase/functions/rafeeq/index.ts   دالة المساعد (Deno)
 schema.sql                           الجداول وسياسات RLS والدوال
@@ -98,7 +98,7 @@ setup.ps1                            بناء محلي على ويندوز
 
 ## قرارات التصميم
 
-- **Supabase وحده للخلفية.** المستخدم يبدأ مجهول الهوية بلا تسجيل، وتسجيل الدخول بـ Google اختياري للمزامنة واستعادة الحساب، وهو شرط لاستخدام رفيق. إذا ظهر الخطأ «Identity is already linked» يرجع التطبيق إلى `signInWithOAuth` عبر `_fallbackIfAlreadyLinked` وعلامة `google_known`.
+- **Supabase وحده للخلفية.** **الدخول إلزامي** (طلب المالك، ديسمبر ٢٠٢٦): بعد الجولة التعريفية تظهر `SignInScreen` ولا يُستخدم التطبيق قبل الدخول بـ Google (وApple في iOS). يبدأ المستخدم مجهولاً ثم يُربط الحساب بـ linkIdentity فلا تضيع بياناته. رابط الدعوة يُحفظ في prefs `pending_invite` حتى يعود من صفحة Google. إذا ظهر الخطأ «Identity is already linked» يرجع التطبيق إلى `signInWithOAuth` عبر `_fallbackIfAlreadyLinked` وعلامة `google_known`.
 - **البيانات الشخصية محلية أولاً.** الورد والمهام والإعدادات تُحفظ في `SharedPreferences`، ثم تُرفع صفاً واحداً في `profiles.data` (jsonb) عند الدخول. اللغة (`lang`، الافتراضي عربي) والمظهر (`theme`) لا يُزامَنان: يبقيان على الجهاز، حتى لا ترجعهما قيمة قديمة من الخادم.
 - **بيانات المجموعة.** الجداول: `groups` و`members` و`requests` و`allowed` و`completions` و`nudges`، وحذف المجموعة يحذف سجلاتها كلها (on delete cascade). الصلاحيات عبر الدوال `is_host` و`is_member` و`is_allowed` (security definer).
 - **رفيق:**
