@@ -184,6 +184,15 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
       }
 
       if (!mounted) return;
+      // إشعار إذا انتقلت قيادة المجموعة
+      if (loaded && group != null && full != null && group!['ownerUid'] != full['ownerUid']) {
+        if (full['ownerUid'] == uid) {
+          _snack(tr('صرت مضيف المجموعة'));
+        } else {
+          final nm = mem.where((m) => m['user_id'] == full!['ownerUid']).map((m) => '${m['name']}').firstOrNull;
+          if (nm != null) _snack(trf('صار «{0}» مضيف المجموعة', [nm]));
+        }
+      }
       // إشعار بقية الأعضاء إذا غادر أحدهم المجموعة
       if (loaded) {
         final now = {for (final m in mem) m['user_id']};
@@ -285,33 +294,62 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
   }
 
   /// مغادرة المجموعة: بلا موافقة المضيف. تُحذف إنجازاتي وعضويتي وموافقتي، ويصل التحديث لبقية الأعضاء.
+  /// أقدم عضو انضم بعد المضيف (يصير المضيف إذا غادر المضيف).
+  Json? get _successor {
+    final others = members.where((m) => m['id'] != uid).toList()
+      ..sort((a, b) => (a['joinedAt'] as int).compareTo(b['joinedAt'] as int));
+    return others.isEmpty ? null : others.first;
+  }
+
+  /// مغادرة المجموعة بلا موافقة المضيف. إذا غادر المضيف تنتقل القيادة لأقدم عضو بعده،
+  /// وإذا لم يبق أحد تُحذف المجموعة (الدالة leave_group في الخادم).
   Future<void> _leaveGroup() async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (c) => AlertDialog(
-        title: Text(tr('مغادرة المجموعة؟')),
-        content: Text(tr('ستخرج من المجموعة وتُحذف علامات إنجازك فيها. يمكنك الانضمام مرة أخرى برابط الدعوة.')),
-        actions: [
-          TextButton(onPressed: () => Navigator.of(c).pop(false), child: Text(tr('إلغاء'))),
-          FilledButton(
-            onPressed: () => Navigator.of(c).pop(true),
-            style: FilledButton.styleFrom(backgroundColor: Theme.of(c).colorScheme.error),
-            child: Text(tr('مغادرة')),
-          ),
-        ],
-      ),
-    );
+    final next = isOwner ? _successor : null;
+    final body = !isOwner
+        ? tr('ستخرج من المجموعة وتُحذف علامات إنجازك فيها. يمكنك الانضمام مرة أخرى برابط الدعوة.')
+        : next != null
+            ? trf('أنت المضيف. إذا غادرت صار «{0}» مضيف المجموعة.', ['${next['name']}'])
+            : tr('أنت المضيف ولا يوجد أعضاء غيرك، فستُحذف المجموعة إذا غادرت.');
+    final ok = await _confirm(tr('مغادرة المجموعة؟'), body, tr('مغادرة'));
     if (ok != true) return;
     try {
-      await sb.from('completions').delete().eq('group_code', widget.code).eq('user_id', uid);
-      await sb.from('allowed').delete().eq('group_code', widget.code).eq('user_id', uid);
-      await sb.from('members').delete().eq('group_code', widget.code).eq('user_id', uid);
+      await sb.rpc('leave_group', params: {'gcode': widget.code});
       _snack(tr('غادرت المجموعة'));
       widget.onLeave(); // تختفي من قائمة مجموعاتي على هذا الجهاز
     } catch (_) {
       _snack(tr('ما انحفظ. جرّب مرة ثانية.'));
     }
   }
+
+  /// حذف المجموعة نهائياً (للمضيف فقط): تُحذف كل سجلاتها لجميع الأعضاء.
+  Future<void> _deleteGroup() async {
+    final ok = await _confirm(tr('حذف المجموعة؟'),
+        tr('ستُحذف المجموعة وكل إنجازات أعضائها نهائياً، ولا يمكن التراجع.'), tr('حذف'));
+    if (ok != true) return;
+    try {
+      await sb.rpc('delete_group', params: {'gcode': widget.code});
+      _snack(tr('حُذفت المجموعة'));
+      widget.onLeave();
+    } catch (_) {
+      _snack(tr('ما انحفظ. جرّب مرة ثانية.'));
+    }
+  }
+
+  Future<bool?> _confirm(String title, String body, String action) => showDialog<bool>(
+        context: context,
+        builder: (c) => AlertDialog(
+          title: Text(title),
+          content: Text(body),
+          actions: [
+            TextButton(onPressed: () => Navigator.of(c).pop(false), child: Text(tr('إلغاء'))),
+            FilledButton(
+              onPressed: () => Navigator.of(c).pop(true),
+              style: FilledButton.styleFrom(backgroundColor: Theme.of(c).colorScheme.error),
+              child: Text(action),
+            ),
+          ],
+        ),
+      );
 
   void _snack(String msg) {
     if (!mounted) return;
@@ -619,14 +657,24 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
       if (hb != null) parts.add(hb);
       if (info != null && members.isNotEmpty) parts.add(_roster());
       if (isOwner) parts.add(_settingsCard());
+      final red = Theme.of(context).colorScheme.error;
       parts.add(Center(
-        child: me != null && !isOwner
-            ? TextButton.icon(
-                onPressed: _leaveGroup,
-                style: TextButton.styleFrom(foregroundColor: Theme.of(context).colorScheme.error),
-                icon: Icon(Icons.logout),
-                label: Text(tr('مغادرة المجموعة')),
-              )
+        child: me != null || isOwner
+            ? Wrap(alignment: WrapAlignment.center, spacing: 8, children: [
+                TextButton.icon(
+                  onPressed: _leaveGroup,
+                  style: TextButton.styleFrom(foregroundColor: red),
+                  icon: Icon(Icons.logout),
+                  label: Text(tr('مغادرة المجموعة')),
+                ),
+                if (isOwner)
+                  TextButton.icon(
+                    onPressed: _deleteGroup,
+                    style: TextButton.styleFrom(foregroundColor: red),
+                    icon: Icon(Icons.delete_outline),
+                    label: Text(tr('حذف المجموعة')),
+                  ),
+              ])
             : TextButton(
                 onPressed: widget.onLeave,
                 child: Text(tr('إخفاء هذه المجموعة من هذا الجهاز')),

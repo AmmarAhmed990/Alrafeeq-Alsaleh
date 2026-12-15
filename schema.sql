@@ -319,3 +319,38 @@ language sql stable security definer set search_path = public as $$
 $$;
 revoke all on function public.group_preview(text) from public, anon;
 grant execute on function public.group_preview(text) to authenticated;
+
+-- مغادرة المجموعة بلا موافقة المضيف. إذا غادر المضيف صار أقدم عضو بعده هو المضيف،
+-- وإذا لم يبق أحد تُحذف المجموعة. ترجع: left / transferred / deleted / missing.
+create or replace function public.leave_group(gcode text) returns text
+language plpgsql security definer set search_path = public as $$
+declare me uuid := auth.uid(); owner uuid; next_owner uuid;
+begin
+  if me is null then raise exception 'not signed in'; end if;
+  select owner_id into owner from public.groups where code = gcode;
+  if owner is null then return 'missing'; end if;
+  if owner = me then
+    select user_id into next_owner from public.members
+      where group_code = gcode and user_id <> me order by joined_at asc limit 1;
+    if next_owner is null then delete from public.groups where code = gcode; return 'deleted'; end if;
+    update public.groups set owner_id = next_owner where code = gcode;
+  end if;
+  delete from public.completions where group_code = gcode and user_id = me;
+  delete from public.nudges where group_code = gcode and (from_id = me or to_id = me);
+  delete from public.requests where group_code = gcode and user_id = me;
+  delete from public.allowed where group_code = gcode and user_id = me;
+  delete from public.members where group_code = gcode and user_id = me;
+  return case when owner = me then 'transferred' else 'left' end;
+end $$;
+revoke all on function public.leave_group(text) from public, anon;
+grant execute on function public.leave_group(text) to authenticated;
+
+-- حذف المجموعة نهائياً (للمضيف فقط)؛ السجلات تُحذف بـ on delete cascade.
+create or replace function public.delete_group(gcode text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  delete from public.groups where code = gcode and owner_id = auth.uid();
+  if not found then raise exception 'not the host'; end if;
+end $$;
+revoke all on function public.delete_group(text) from public, anon;
+grant execute on function public.delete_group(text) to authenticated;
