@@ -184,6 +184,15 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
       }
 
       if (!mounted) return;
+      // إشعار بقية الأعضاء إذا غادر أحدهم المجموعة
+      if (loaded) {
+        final now = {for (final m in mem) m['user_id']};
+        for (final old in members) {
+          if (!now.contains(old['id']) && old['id'] != uid) {
+            _snack(trf('{0} غادر المجموعة', ['${old['name']}']));
+          }
+        }
+      }
       setState(() {
         group = full;
         preview = prev;
@@ -273,6 +282,35 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
       }
     });
     return n;
+  }
+
+  /// مغادرة المجموعة: بلا موافقة المضيف. تُحذف إنجازاتي وعضويتي وموافقتي، ويصل التحديث لبقية الأعضاء.
+  Future<void> _leaveGroup() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(tr('مغادرة المجموعة؟')),
+        content: Text(tr('ستخرج من المجموعة وتُحذف علامات إنجازك فيها. يمكنك الانضمام مرة أخرى برابط الدعوة.')),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(c).pop(false), child: Text(tr('إلغاء'))),
+          FilledButton(
+            onPressed: () => Navigator.of(c).pop(true),
+            style: FilledButton.styleFrom(backgroundColor: Theme.of(c).colorScheme.error),
+            child: Text(tr('مغادرة')),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      await sb.from('completions').delete().eq('group_code', widget.code).eq('user_id', uid);
+      await sb.from('allowed').delete().eq('group_code', widget.code).eq('user_id', uid);
+      await sb.from('members').delete().eq('group_code', widget.code).eq('user_id', uid);
+      _snack(tr('غادرت المجموعة'));
+      widget.onLeave(); // تختفي من قائمة مجموعاتي على هذا الجهاز
+    } catch (_) {
+      _snack(tr('ما انحفظ. جرّب مرة ثانية.'));
+    }
   }
 
   void _snack(String msg) {
@@ -582,10 +620,17 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
       if (info != null && members.isNotEmpty) parts.add(_roster());
       if (isOwner) parts.add(_settingsCard());
       parts.add(Center(
-        child: TextButton(
-          onPressed: widget.onLeave,
-          child: Text(tr('إخفاء هذه المجموعة من هذا الجهاز')),
-        ),
+        child: me != null && !isOwner
+            ? TextButton.icon(
+                onPressed: _leaveGroup,
+                style: TextButton.styleFrom(foregroundColor: Theme.of(context).colorScheme.error),
+                icon: Icon(Icons.logout),
+                label: Text(tr('مغادرة المجموعة')),
+              )
+            : TextButton(
+                onPressed: widget.onLeave,
+                child: Text(tr('إخفاء هذه المجموعة من هذا الجهاز')),
+              ),
       ));
     }
 

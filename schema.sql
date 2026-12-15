@@ -119,7 +119,7 @@ revoke update on public.members from anon, authenticated;
 grant update (name) on public.members to authenticated;
 drop policy if exists members_delete on public.members;
 create policy members_delete on public.members for delete to authenticated
-  using (public.is_host(group_code));
+  using (user_id = auth.uid() or public.is_host(group_code));
 
 -- completions: members read; you mark only yourself; the host can clean up removed members.
 drop policy if exists completions_select on public.completions;
@@ -141,7 +141,7 @@ create policy allowed_insert on public.allowed for insert to authenticated
   with check (public.is_host(group_code));
 drop policy if exists allowed_delete on public.allowed;
 create policy allowed_delete on public.allowed for delete to authenticated
-  using (public.is_host(group_code));
+  using (user_id = auth.uid() or public.is_host(group_code));
 
 -- requests: you send and cancel your own; the host reads and clears them.
 drop policy if exists requests_select on public.requests;
