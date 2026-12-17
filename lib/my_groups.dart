@@ -16,7 +16,8 @@ List<String> savedGroups(SharedPreferences p) {
 
 Future<void> saveGroups(SharedPreferences p, List<String> l) => p.setStringList('groups', l);
 
-/// يضيف المجموعات التي المستخدم عضو أو مضيف فيها على الخادم (مفيد عند الدخول من جهاز جديد).
+/// القائمة من الخادم: المجموعات التي المستخدم عضو أو مضيف فيها، أو ينتظر موافقة المضيف.
+/// المجموعة التي غادرها أو حُذفت تختفي، حتى لو رجعت في قائمة قديمة من مزامنة الحساب.
 Future<List<String>> discoverGroups(SharedPreferences p) async {
   final l = savedGroups(p);
   try {
@@ -25,10 +26,19 @@ Future<List<String>> discoverGroups(SharedPreferences p) async {
     if (uid == null) return l;
     final mem = await sb.from('members').select('group_code').eq('user_id', uid);
     final own = await sb.from('groups').select('code').eq('owner_id', uid);
-    for (final r in [...mem.map((e) => '${e['group_code']}'), ...own.map((e) => '${e['code']}')]) {
-      if (!l.contains(r)) l.add(r);
+    final req = await sb.from('requests').select('group_code').eq('user_id', uid);
+    final mine = <String>{
+      ...mem.map((e) => '${e['group_code']}'),
+      ...own.map((e) => '${e['code']}'),
+      ...req.map((e) => '${e['group_code']}'),
+    };
+    l.removeWhere((c) => !mine.contains(c));
+    for (final c in mine) {
+      if (!l.contains(c)) l.add(c);
     }
     await saveGroups(p, l);
+    final last = p.getString('last');
+    if (last != null && !mine.contains(last)) await p.remove('last');
   } catch (_) {}
   return l;
 }

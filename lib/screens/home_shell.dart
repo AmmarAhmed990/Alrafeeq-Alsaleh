@@ -73,6 +73,7 @@ class _HomeShellState extends State<HomeShell> {
     setState(() {
       groups = l;
       names = n;
+      if (code != null && !l.contains(code)) code = null; // غادرها أو حُذفت
       if (code == null && l.isNotEmpty) code = widget.prefs.getString('last') ?? l.first;
     });
   }
