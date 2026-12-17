@@ -501,7 +501,7 @@ const _en = <String, String>{
   'سؤال اليوم': 'Question of the day',
   'الأقسام': 'Sections',
   'أجبت صحيحاً عن {0}': '{0} answered correctly',
-  'الأسئلة سهلة وفي المتفق عليه، ولكل سؤال مصدره. إن وجدت خطأً فاضغط «أبلغ عن خطأ».': 'Questions are easy, on agreed-upon matters, and each has a source. Found a mistake? Tap “Report a mistake”.',
+  'إن وجدت خطأً فاضغط «أبلغ عن خطأ».': 'Found a mistake? Tap “Report a mistake”.',
   'سؤال {0} من {1}': 'Question {0} of {1}',
   'تلميح': 'Hint',
   'إجابة صحيحة، بارك الله فيك': 'Correct, may Allah bless you',

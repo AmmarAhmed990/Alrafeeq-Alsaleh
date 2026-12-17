@@ -124,7 +124,7 @@ class _QuizScreenState extends State<QuizScreen> {
             ]),
           );
         }(),
-        Text(tr('الأسئلة سهلة وفي المتفق عليه، ولكل سؤال مصدره. إن وجدت خطأً فاضغط «أبلغ عن خطأ».'),
+        Text(tr('إن وجدت خطأً فاضغط «أبلغ عن خطأ».'),
             textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5, color: cs.onSurfaceVariant)),
       ]),
     );
