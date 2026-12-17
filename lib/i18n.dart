@@ -462,6 +462,8 @@ const _en = <String, String>{
   'أسبوع جديد يبدأ. صفحة واحدة اليوم بداية جميلة.': 'A new week begins. One page today is a beautiful start.',
   'أيام قراءة': 'Reading days',
   'آية اليوم': 'Verse of the day',
+  'زهري': 'Rose',
+  'ضبابي': 'Mist',
   'أنت المضيف. إذا غادرت صار «{0}» مضيف المجموعة.': 'You are the host. If you leave, “{0}” becomes the host.',
   'أنت المضيف ولا يوجد أعضاء غيرك، فستُحذف المجموعة إذا غادرت.': 'You are the host and there are no other members, so the group will be deleted if you leave.',
   'حذف المجموعة؟': 'Delete the group?',

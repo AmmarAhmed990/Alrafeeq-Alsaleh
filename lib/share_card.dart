@@ -5,9 +5,7 @@ import 'package:flutter/rendering.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:share_plus/share_plus.dart';
 
-import 'config.dart';
 import 'i18n.dart';
-import 'widgets.dart';
 
 /// خلفيات بطاقة المشاركة.
 class _Style {
@@ -21,6 +19,8 @@ const _styles = [
   _Style('زمردي', [Color(0xFF07241B), Color(0xFF145A43)], Color(0xFFFBF7EE), Color(0xFFD9B45A)),
   _Style('ليلي', [Color(0xFF0A1630), Color(0xFF1F3B70)], Color(0xFFF4F1E8), Color(0xFFE0C077)),
   _Style('رملي', [Color(0xFFFAF3E3), Color(0xFFE8D6AE)], Color(0xFF1B4332), Color(0xFFA47A2C)),
+  _Style('زهري', [Color(0xFFFBF1EE), Color(0xFFEBCFCB)], Color(0xFF4A2C2A), Color(0xFFB07A6E)),
+  _Style('ضبابي', [Color(0xFFEEF2F1), Color(0xFFC9D6D3)], Color(0xFF233B3A), Color(0xFF6C8C87)),
 ];
 
 /// يعرض معاينة صورة جميلة للآية أو الحديث، ويشاركها كصورة PNG (1080×1350).
@@ -61,8 +61,7 @@ class _ShareDialogState extends State<_ShareDialog> {
       final bytes = data!.buffer.asUint8List();
       await SharePlus.instance.share(ShareParams(
         files: [XFile.fromData(bytes, mimeType: 'image/png', name: 'alrafeeq.png')],
-        text: '${widget.reference}\n${tr('من تطبيق الرفيق الصالح')}\n$webUrl',
-      ));
+      )); // الصورة وحدها، بلا نص أو رابط
       if (mounted) Navigator.of(context).pop();
     } catch (_) {
       if (mounted) {
@@ -205,17 +204,7 @@ class _Card extends StatelessWidget {
               Text(reference,
                   textAlign: TextAlign.center,
                   style: GoogleFonts.amiri(fontSize: 13.5, color: style.accent, fontWeight: FontWeight.w700)),
-              const SizedBox(height: 14),
-              Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                const Brand(size: 22),
-                const SizedBox(width: 8),
-                Text('الرفيق الصالح',
-                    style: GoogleFonts.amiri(fontSize: 13, fontWeight: FontWeight.w700, color: style.text.withOpacity(0.9))),
-              ]),
-              const SizedBox(height: 2),
-              Text(Uri.parse(webUrl).host,
-                  textDirection: TextDirection.ltr,
-                  style: TextStyle(fontSize: 9, letterSpacing: 0.3, color: style.text.withOpacity(0.55))),
+              const SizedBox(height: 6),
             ]),
           ),
         ]),

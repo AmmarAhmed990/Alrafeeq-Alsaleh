@@ -100,31 +100,30 @@ class _QuizScreenState extends State<QuizScreen> {
             const Icon(Icons.chevron_left),
           ]),
         ),
-        Text(tr('الأقسام'), style: tt.titleMedium),
-        for (final e in [...quizCats.entries, const MapEntry('mixed', 'منوعة')])
-          () {
-            final list = e.key == 'mixed' ? quizQuestions : quizQuestions.where((q) => q.cat == e.key).toList();
-            final n = list.where((q) => done.contains(q.id)).length;
-            return LiftTile(
-              onTap: () => _choose(e.value, list),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Row(children: [
-                  Icon(_catIcon(e.key), color: cs.primary),
-                  const SizedBox(width: 10),
-                  Expanded(child: Text(tr(e.value), style: tt.titleMedium)),
-                ]),
-                const SizedBox(height: 10),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(6),
-                  child: LinearProgressIndicator(
-                    value: list.isEmpty ? 0 : n / list.length,
-                    minHeight: 8,
-                    backgroundColor: cs.primaryContainer,
-                  ),
-                ),
+        // قسم واحد فقط: «منوعة» من كل الأسئلة (طلب المالك).
+        () {
+          final n = quizQuestions.where((q) => done.contains(q.id)).length;
+          return LiftTile(
+            onTap: () => _choose('منوعة', quizQuestions),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Row(children: [
+                Icon(_catIcon('mixed'), color: cs.primary),
+                const SizedBox(width: 10),
+                Expanded(child: Text(tr('منوعة'), style: tt.titleMedium)),
+                const Icon(Icons.chevron_left),
               ]),
-            );
-          }(),
+              const SizedBox(height: 10),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(6),
+                child: LinearProgressIndicator(
+                  value: quizQuestions.isEmpty ? 0 : n / quizQuestions.length,
+                  minHeight: 8,
+                  backgroundColor: cs.primaryContainer,
+                ),
+              ),
+            ]),
+          );
+        }(),
         Text(tr('الأسئلة سهلة وفي المتفق عليه، ولكل سؤال مصدره. إن وجدت خطأً فاضغط «أبلغ عن خطأ».'),
             textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5, color: cs.onSurfaceVariant)),
       ]),
