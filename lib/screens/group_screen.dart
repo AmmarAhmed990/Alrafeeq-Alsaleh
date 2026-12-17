@@ -702,6 +702,7 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
       body: PageColumn(children: [
         if (isWide(context))
           Row(children: [
+            if (Navigator.of(context).canPop()) const BackButton(),
             Expanded(
               child: Text((info?['name'] as String?) ?? tr('الرفيق الصالح'),
                   style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),

@@ -13,8 +13,6 @@ import '../notifier.dart';
 import '../prayer.dart';
 import '../responsive.dart';
 import '../widgets.dart';
-import '../progress.dart';
-import '../personal_wird.dart';
 import '../web_push_card.dart';
 import 'reader_screen.dart';
 import 'onboarding_screen.dart';
@@ -314,23 +312,6 @@ class _AccountScreenState extends State<AccountScreen> {
     );
   }
 
-  // الورد الشخصي: عدد الصفحات يوميا (null = غير مفعل)
-  int? get ppd => p.getInt('pw_ppd');
-  String get todayKey => dateKey(DateTime.now());
-  List<String> get doneDays => p.getStringList('pw_done') ?? [];
-  bool get doneToday => doneDays.contains(todayKey);
-
-  Future<void> _setPpd(int? v) async {
-    await setPersonalPpd(p, todayKey, v);
-    if (mounted) setState(() {});
-  }
-
-  Future<void> _markPersonalDone() async {
-    final n = await markPersonalDone(p, todayKey);
-    if (n > 0) await logPages(p, n);
-    if (mounted) setState(() {});
-  }
-
   Future<void> _toggleNotif(String key, bool v, {bool def = false}) async {
     await p.setBool(key, v);
     if (v) await Notifier.askPermission();
@@ -370,60 +351,6 @@ class _AccountScreenState extends State<AccountScreen> {
           ),
         ),
     ]);
-  }
-
-  Widget _personalWird() {
-    final tt = Theme.of(context).textTheme;
-    final cs = Theme.of(context).colorScheme;
-    final v = ppd;
-    Widget body;
-    if (v == null) {
-      body = Text(tr('اختر كم صفحة تقرأ كل يوم، ويحسب لك التطبيق ورد اليوم.'));
-    } else {
-      final pl = personalPlan(p, todayKey);
-      if (pl == null || !pl.active) {
-        body = Text(tr('أكملت ختمتك الشخصية. تقبل الله منك. ابدأ من جديد بإعادة اختيار العدد.'));
-      } else {
-        body = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text(trf('ورد اليوم: صفحة {0} إلى {1}', [arNum(pl.from), arNum(pl.to)]),
-              style: TextStyle(color: cs.primary, fontWeight: FontWeight.bold, fontSize: 16)),
-          Text(trf('قرأت {0} من ٦٠٤ صفحة', [arNum(pl.read)])),
-          SizedBox(height: 10),
-          FilledButton.icon(
-            onPressed: () => Navigator.of(context).push(MaterialPageRoute(
-              builder: (_) => ReaderScreen(
-                from: pl.from,
-                to: pl.to,
-                alreadyDone: doneToday,
-                onMarkDone: _markPersonalDone,
-                prefs: p,
-              ),
-            )),
-            icon: Icon(doneToday ? Icons.check_circle : Icons.menu_book),
-            label: Text(doneToday ? tr('أنهيت وردك اليوم') : tr('اقرأ وردك')),
-          ),
-        ]);
-      }
-    }
-    return Panel(
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text(tr('وردي الشخصي'), style: tt.titleMedium),
-        SizedBox(height: 10),
-        body,
-        SizedBox(height: 10),
-        Row(children: [
-          Text(tr('الصفحات في اليوم: ')),
-          DropdownButton<int>(
-            value: v != null && [1, 2, 3, 4, 5, 6, 8, 10, 15, 20].contains(v) ? v : null,
-            hint: Text(v == null ? tr('اختر') : arNum(v)),
-            items: [for (final n in [1, 2, 3, 4, 5, 6, 8, 10, 15, 20]) DropdownMenuItem(value: n, child: Text(arNum(n)))],
-            onChanged: _setPpd,
-          ),
-          Spacer(),
-          if (v != null) TextButton(onPressed: () => _setPpd(null), child: Text(tr('إيقاف'))),
-        ]),
-      ]),
-    );
   }
 
   /// منبه الحوقلة: تشغيل/إيقاف، واختيار التكرار.
@@ -607,7 +534,6 @@ class _AccountScreenState extends State<AccountScreen> {
             ),
           ]),
         ),
-        _personalWird(),
         _reminders(),
         if (last != null)
           Panel(

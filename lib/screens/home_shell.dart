@@ -10,6 +10,7 @@ import 'group_screen.dart';
 import 'home_screen.dart';
 import 'landing_screen.dart';
 import 'surahs_screen.dart';
+import 'wird_screen.dart';
 import '../i18n.dart';
 import '../my_groups.dart';
 import '../quiz.dart';
@@ -22,14 +23,14 @@ class _Dest {
 
 const _dests = [
   _Dest('الرئيسية', Icons.home_outlined, Icons.home),
-  _Dest('المجموعة', Icons.groups_outlined, Icons.groups),
+  _Dest('الورد', Icons.auto_stories_outlined, Icons.auto_stories),
   _Dest('أسئلة دينية', Icons.quiz_outlined, Icons.quiz),
   _Dest('سور القرآن', Icons.menu_book_outlined, Icons.menu_book),
   _Dest('حسابي', Icons.person_outline, Icons.person),
 ];
 
 /// الجوال: شريط سفلي. الشاشات العريضة: شريط علوي ثابت فيه الشعار والروابط.
-/// الترتيب: الرئيسية، المجموعة، أسئلة دينية، سور القرآن، حسابي (من اليمين لليسار).
+/// الترتيب: الرئيسية، الورد، أسئلة دينية، سور القرآن، حسابي (من اليمين لليسار).
 class HomeShell extends StatefulWidget {
   final SharedPreferences prefs;
   final String? initialCode;
@@ -55,6 +56,13 @@ class _HomeShellState extends State<HomeShell> {
     groups = savedGroups(widget.prefs);
     if (code != null && !groups.contains(code)) groups.insert(0, code!);
     _refreshGroups();
+    // رابط دعوة: افتح تبويب الورد ثم المجموعة مباشرة
+    if (widget.initialCode != null) {
+      tab = 1;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _push(widget.initialCode!);
+      });
+    }
   }
 
   /// يجلب مجموعات المستخدم من الخادم وأسماءها.
@@ -85,20 +93,37 @@ class _HomeShellState extends State<HomeShell> {
     super.dispose();
   }
 
+  /// بعد إنشاء مجموعة أو الانضمام: تُحفظ في القائمة وتُفتح.
   void _open(String c) {
-    widget.prefs.setString('last', c);
     if (!groups.contains(c)) groups.add(c);
     saveGroups(widget.prefs, groups);
-    setState(() {
-      code = c;
-      tab = 1;
-    });
+    setState(() => tab = 1);
+    _push(c);
     _refreshGroups();
   }
 
-  /// يخفي المجموعة الحالية من هذا الجهاز وينتقل لمجموعة أخرى إن وُجدت.
-  void _leave() {
-    groups.remove(code);
+  /// يفتح صفحة المجموعة فوق تبويب الورد.
+  Future<void> _push(String c) async {
+    widget.prefs.setString('last', c);
+    setState(() => code = c);
+    await Navigator.of(context).push(MaterialPageRoute(
+      builder: (ctx) => GroupScreen(
+        key: ValueKey('$c:${AccountSync.user?.id}'),
+        code: c,
+        prefs: widget.prefs,
+        onLeave: () {
+          Navigator.of(ctx).pop();
+          _leave(c);
+        },
+      ),
+    ));
+    if (mounted) setState(() => homeTick++); // تحديث بطاقات الورد والرئيسية
+    _refreshGroups();
+  }
+
+  /// يخفي المجموعة من هذا الجهاز (بعد المغادرة أو الحذف).
+  void _leave(String c) {
+    groups.remove(c);
     saveGroups(widget.prefs, groups);
     final next = groups.isNotEmpty ? groups.first : null;
     if (next == null) {
@@ -107,11 +132,6 @@ class _HomeShellState extends State<HomeShell> {
       widget.prefs.setString('last', next);
     }
     setState(() => code = next);
-  }
-
-  void _switchTo(String c) {
-    widget.prefs.setString('last', c);
-    setState(() => code = c);
   }
 
   /// إنشاء مجموعة جديدة أو الانضمام لأخرى، مع بقاء المجموعات الحالية.
@@ -129,7 +149,7 @@ class _HomeShellState extends State<HomeShell> {
   }
 
   void _select(int i) => setState(() {
-        if (i == 0) homeTick++;
+        if (i <= 1) homeTick++; // يحدّث الرئيسية والورد عند فتحهما
         tab = i;
       });
 
@@ -142,24 +162,20 @@ class _HomeShellState extends State<HomeShell> {
         HomeScreen(
           key: ValueKey('home$homeTick'),
           prefs: widget.prefs,
-          onGoAccount: () => setState(() => tab = 4),
-          onGoGroup: () => setState(() => tab = 1),
+          onGoAccount: () => setState(() => tab = 1), // «حدد وردك» صار في تبويب الورد
+          onGoGroup: () {
+            setState(() => tab = 1);
+            if (code != null) _push(code!);
+          },
         ),
-        code == null
-            ? LandingScreen(prefs: widget.prefs, onOpen: _open)
-            : GroupScreen(
-                key: ValueKey('$code:${AccountSync.user?.id}'),
-                code: code!,
-                prefs: widget.prefs,
-                onLeave: _leave,
-                switcher: GroupSwitcher(
-                  codes: groups,
-                  names: names,
-                  current: code!,
-                  onSwitch: _switchTo,
-                  onAdd: _addGroup,
-                ),
-              ),
+        WirdScreen(
+          key: ValueKey('wird$homeTick'),
+          prefs: widget.prefs,
+          groups: groups,
+          names: names,
+          onOpenGroup: _push,
+          onAddGroup: _addGroup,
+        ),
         QuizScreen(prefs: widget.prefs, tab: true),
         SurahsScreen(prefs: widget.prefs),
         AccountScreen(prefs: widget.prefs),
