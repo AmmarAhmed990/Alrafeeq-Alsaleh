@@ -67,6 +67,7 @@ jobs:
           flutter build web --release --base-href / --no-web-resources-cdn
           cp ../web_static/*.html build/web/
           cp ../web_static/_headers build/web/
+          cp ../web_static/push.js ../web_static/push-sw.js build/web/
           # النسخة التجريبية لا تظهر في محركات البحث
           if [ "$GITHUB_REF_NAME" != "main" ]; then printf '/*\n  X-Robots-Tag: noindex, nofollow\n' >> build/web/_headers; fi
           # الملفات الثابتة تحت v/<الإصدار>/ حتى لا يستخدم المتصفح نسخة قديمة (يطابق assetBase في flutter_bootstrap.js)

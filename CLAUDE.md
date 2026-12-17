@@ -25,7 +25,7 @@
 - **Supabase** هو الخلفية الوحيدة. لا Firebase إطلاقاً، فلا تضفه.
   - المصادقة: anonymous auth، ثم ربط حساب Google بـ `linkIdentity` / `signInWithOAuth`. رابط العودة: `alrafeeq://login-callback`.
   - Postgres مع RLS. الجداول في `schema.sql`.
-  - Edge Function اسمها `rafeeq` (Deno) للمساعد.
+  - Edge Function اسمها `rafeeq` (Deno) للمساعد، و`push-send` لإشعارات الويب.
 - **الحزم:**
   - `supabase_flutter`، `shared_preferences`، `url_launcher`، `http`.
   - `google_fonts`: لـ TextStyles فقط. خط Tajawal مضمَّن عبر `tools/patch_pubspec.py`.
@@ -33,7 +33,7 @@
   - `audioplayers:^6.0.0`، `hijri` (تقويم أم القرى)، `app_links`.
   - `adhan:2.0.0+1` (مواقيت الصلاة)، `geolocator:^14.0.0` (الموقع، اختياري)، `flutter_compass:^0.8.1` (بوصلة القبلة، أندرويد فقط)، `share_plus:^13.0.0` (مشاركة صورة الآية/الحديث؛ في الويب Web Share API أو تنزيل).
 - **مصادر المحتوى:**
-  - نص المصحف من alquran.cloud، ويُحفظ على الجهاز بعد أول قراءة. `assets/quran/pages.json` فارغ (`{}`) حالياً.
+  - نص المصحف (الرسم العثماني) مضمَّن كاملاً في `assets/quran/pages.json` (٦٠٤ صفحات، ~١٫٨ ميجا، مأخوذ من alquran.cloud ومطابق لنقطة `/page/n`)، فالقراءة بلا إنترنت. في الويب يُحمَّل الملف عند فتح القارئ فقط.
   - التلاوة بصوت علي جابر من quran.com: QDC reciter 158، مع توقيت كل آية.
   - الأذكار من حصن المسلم مع أرقام الأحاديث.
 - **الذكاء الاصطناعي:** دالة `rafeeq` تستخدم Gemini إذا وُجد `GEMINI_API_KEY`، وإلا Claude عبر `ANTHROPIC_API_KEY`. المفاتيح في Supabase Edge Function secrets فقط، ولا تُكتب في الكود ولا في المحادثة.
@@ -77,6 +77,8 @@ lib/
   bookmarks.dart       الآيات المحفوظة مع ملاحظة (prefs 'bookmarks')، وصفحة «آياتي المحفوظة»
   my_groups.dart       مجموعات المستخدم المتعددة (prefs 'groups' + اكتشافها من الخادم)، وشريط التبديل بينها
   tafsir.dart          تفسير الآية بالعربية فقط من مصدر واحد: التفسير الميسر (مجمع الملك فهد)، api.quran.com tafsir 16
+  web_push.dart        WebPush: إشعارات الويب (اشتراك المتصفح، رفع جدول التذكيرات عبر set_push_queue). الجسر web_push_bridge_web.dart (dart:js_interop) / _stub
+  web_push_card.dart   WebPushCard: زر التفعيل في حسابي ← التذكيرات، وبطاقة مختصرة قابلة للإخفاء في الرئيسية (prefs push_hint_hidden)، وخطوات «إضافة إلى الشاشة الرئيسية» للآيفون
   rafeeq_agent.dart    RafeeqAgent: سياق المستخدم، تنفيذ الأدوات، الاتصال بالدالة
   contact.dart         فتح Gmail للتواصل
   responsive.dart      نقاط القطع للويب
@@ -84,6 +86,7 @@ lib/
   screens/             sign_in_screen (الدخول الإلزامي)، home_shell (التنقل بخمس تبويبات: الرئيسية، المجموعة، أسئلة دينية، سور القرآن، حسابي)، home، group، surahs، reader،
                        adhkar، account، rafeeq، landing
 supabase/functions/rafeeq/index.ts   دالة المساعد (Deno)
+supabase/functions/push-send/index.ts  يرسل إشعارات الويب التي حان وقتها (jsr:@negrel/webpush). يستدعيه pg_cron كل دقيقة بترويسة x-cron-secret، وverify_jwt=false
 schema.sql                           الجداول وسياسات RLS والدوال
 tools/patch_android.py               تعديلات AndroidManifest وGradle
 tools/patch_pubspec.py               الأصول والخطوط في pubspec
@@ -91,7 +94,7 @@ tools/patch_signing.py               توقيع APK/AAB الإصدار بمفت�
 tools/patch_ios.py                   Info.plist: الاسم، رابط alrafeeq://، وصف إذن الموقع، تشغيل الصوت في الخلفية، iOS 13
 tools/patch_web.py                   web/index.html: العنوان والوصف وشاشة تحميل HTML فورية وتحميل مسبق لـ main.dart.js وCanvasKit (الويب يُبنى بـ --no-web-resources-cdn)
 web_static/_headers                  التخزين في المتصفح: الملفات الثابتة تحت /v/<أول ٨ من الـ commit>/assets/ (assetBase في flutter_bootstrap.js يكتبه patch_web.py، وcloudflare.yml ينقل assets إليها) فتُخزَّن سنة؛ والباقي no-cache
-web_static/                          privacy.html، terms.html
+web_static/                          privacy.html، terms.html، push.js (window.rafeeqPush)، push-sw.js (service worker للإشعارات فقط)
 assets/icon (الشعار الجديد: icon/brand/icon_fg/icon_bg)، assets/loading/loading.webp (الشعار المتحرك، ~٢٠٠ كيلوبايت، مضغوط من GIF المالك؛ يُنسخ للويب باسم splash.webp)، assets/quran، assets/sounds/correct.mp3 (رنّة قصيرة عند الإجابة الصحيحة في الأسئلة)
 setup.ps1                            بناء محلي على ويندوز
 ```
@@ -139,9 +142,10 @@ setup.ps1                            بناء محلي على ويندوز
 - زر «ما هي الختمة الجماعية؟» في المجموعة، وحذف الاقتباس منها.
 - جولة تعريفية أول مرة (٣ شاشات، تخطٍّ، تُعاد من حسابي، ولا تظهر لمن جاء برابط دعوة).
 - رفيق لا يذكر حديثاً بلا مصدر (الكتاب والرقم والحكم).
-- مواقيت الصلاة في الرئيسية مع تذكير قبل الأذان بعشر دقائق، وتذكير وأدعية بين الأذان والإقامة (قسم أذكار `adhan`). التذكيرات لسبعة أيام وتتجدد عند فتح التطبيق، ولا تنبيهات في الويب.
+- مواقيت الصلاة في الرئيسية مع تذكير قبل الأذان بعشر دقائق، وتذكير وأدعية بين الأذان والإقامة (قسم أذكار `adhan`). التذكيرات لسبعة أيام وتتجدد عند فتح التطبيق.
 - مغادرة المجموعة بلا موافقة المضيف (زر «مغادرة المجموعة» للأعضاء غير المضيف): يحذف إنجازاته وعضويته وموافقته، ويظهر لبقية الأعضاء «فلان غادر المجموعة». سياستا `members_delete` و`allowed_delete` تسمحان للعضو بحذف صفّه.
 - المضيف يستطيع مغادرة المجموعة (دالة `leave_group`: يصير أقدم عضو انضم بعده هو المضيف، وإن لم يبق أحد تُحذف) أو حذفها نهائياً (دالة `delete_group`). ويظهر للأعضاء «صار فلان مضيف المجموعة».
+- إشعارات الويب (ديسمبر ٢٠٢٦): في الويب يجمع `Notifier.apply` مواعيد التذكيرات لعشرة أيام بدل جدولتها، ويرفعها `WebPush.sync` إلى `push_queue` (يستبدلها كلها، حد ٤٠٠). الخادم يرسلها بـ `push-send`. الجداول `push_subs`/`push_queue` بلا سياسات RLS، والوصول عبر الدوال `save_push_sub`، `remove_push_sub`، `set_push_queue` (للمستخدم) و`take_due_pushes`، `drop_push_sub`، `push_secret` (لـ service_role فقط). مفتاح VAPID الخاص وسر cron في Supabase Vault، والعام في `config.dart` (`vapidPublicKey`). الآيفون: iOS 16.4+ وبعد «إضافة إلى الشاشة الرئيسية» فقط.
 - أكثر من مجموعة للمستخدم الواحد (إنشاء وانضمام)، مع شريط تبديل أعلى تبويب المجموعة.
 - المجموعة خاصة (بموافقة المضيف، الافتراضي) أو عامة (`groups.is_public`: من معه الرابط ينضم مباشرة)، تُختار عند الإنشاء وتُغيَّر من إعدادات المضيف.
 - حفظ الآيات مع ملاحظة (من قائمة الضغط على الآية)، وصفحة «آياتي المحفوظة» في السور.
@@ -171,6 +175,5 @@ setup.ps1                            بناء محلي على ويندوز
 - [ ] **Google Play:** حساب مطوّر (٢٥ دولاراً)، ورفع `app-release.aab` من release `latest`، وتعبئة Data safety والتصنيف، وتجربة مغلقة ١٢ مختبِراً لـ ١٤ يوماً للحسابات الشخصية الجديدة.
 - [ ] التأكد من وجود `GEMINI_API_KEY` في secrets الخاصة بـ Supabase.
 - [ ] قرار حد رفيق: يبقى ٣٠ رسالة يومياً، أم يُرفع عند تفعيل الفوترة؟ (سؤال مفتوح في الـ PRD.)
-- [ ] تعبئة `assets/quran/pages.json` لقراءة المصحف بدون إنترنت (اختياري)، وتعبئة `localQuranCredit` معه.
 - [ ] مراجعة أرقام صفحات بداية السور في `surahs.dart` مع المصحف المطبوع.
 - [ ] في Google Cloud: حذف مفاتيح «auto created by Firebase» فقط. لا تحذف OAuth client الخاص بالدخول بـ Google، ولا مفتاح Gemini.

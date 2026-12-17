@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -8,6 +9,7 @@ import 'data.dart';
 import 'i18n.dart';
 import 'prayer.dart';
 import 'seasons.dart';
+import 'web_push.dart';
 
 /// أرقام التنبيهات.
 class NId {
@@ -83,6 +85,17 @@ class Notifier {
     }
   }
 
+  /// في الويب: بدل الجدولة على الجهاز تُجمع المواعيد (لـ ١٠ أيام) وتُرفع للخادم (WebPush.sync).
+  static List<Map<String, String>>? _collect;
+  static const _webDays = 10;
+
+  static void _add(DateTime at, String title, String body) {
+    final now = DateTime.now();
+    if (at.isAfter(now) && at.isBefore(now.add(const Duration(days: _webDays)))) {
+      _collect!.add({'at': at.toUtc().toIso8601String(), 'title': title, 'body': body});
+    }
+  }
+
   static tz.TZDateTime _next(int h, int m) {
     final now = tz.TZDateTime.now(tz.local);
     var d = tz.TZDateTime(tz.local, now.year, now.month, now.day, h, m);
@@ -102,6 +115,7 @@ class Notifier {
 
   /// تنبيه مرة واحدة في وقت محدد (إن كان في المستقبل).
   static Future<void> _once(int id, String title, String body, DateTime at, {bool exact = false}) async {
+    if (_collect != null) return _add(at, title, body);
     final t = tz.TZDateTime(tz.local, at.year, at.month, at.day, at.hour, at.minute);
     if (!t.isAfter(tz.TZDateTime.now(tz.local))) return;
     if (exact) {
@@ -118,6 +132,14 @@ class Notifier {
 
   /// تنبيه أسبوعي في يوم معيّن (DateTime.monday..sunday).
   static Future<void> _weekly(int id, String title, String body, int weekday, int h, int m) async {
+    if (_collect != null) {
+      final n = DateTime.now();
+      for (var d = 0; d <= _webDays; d++) {
+        final at = DateTime(n.year, n.month, n.day + d, h, m);
+        if (at.weekday == weekday) _add(at, title, body);
+      }
+      return;
+    }
     var d = _next(h, m);
     while (d.weekday != weekday) {
       d = d.add(const Duration(days: 1));
@@ -127,8 +149,15 @@ class Notifier {
         matchDateTimeComponents: DateTimeComponents.dayOfWeekAndTime);
   }
 
-  static Future<void> _daily(int id, String title, String body, int h, int m) {
-    return _plugin.zonedSchedule(
+  static Future<void> _daily(int id, String title, String body, int h, int m) async {
+    if (_collect != null) {
+      final n = DateTime.now();
+      for (var d = 0; d <= _webDays; d++) {
+        _add(DateTime(n.year, n.month, n.day + d, h, m), title, body);
+      }
+      return;
+    }
+    await _plugin.zonedSchedule(
       id,
       title,
       body,
@@ -149,10 +178,14 @@ class Notifier {
 
   /// يعيد جدولة كل التنبيهات حسب الإعدادات المحفوظة.
   static Future<void> apply(SharedPreferences p) async {
-    await init();
-    if (!_ready) return;
+    if (kIsWeb) {
+      _collect = [];
+    } else {
+      await init();
+      if (!_ready) return;
+    }
     try {
-      await _plugin.cancelAll();
+      if (!kIsWeb) await _plugin.cancelAll();
       if (p.getBool(NKey.wirdOn) ?? false) {
         await _daily(NId.wird, tr('وردك اليومي'), tr('حان وقت وردك. أحب الأعمال إلى الله أدومها وإن قلّ.'),
             p.getInt(NKey.wirdH) ?? 20, p.getInt(NKey.wirdM) ?? 0);
@@ -238,6 +271,11 @@ class Notifier {
         }
       }
     } catch (_) {}
+    if (kIsWeb) {
+      final items = _collect!;
+      _collect = null;
+      await WebPush.sync(items);
+    }
   }
 }
 

@@ -354,3 +354,110 @@ begin
 end $$;
 revoke all on function public.delete_group(text) from public, anon;
 grant execute on function public.delete_group(text) to authenticated;
+
+-- إشعارات الويب (Web Push) لمستخدمي الموقع، خصوصاً الآيفون بعد إضافة الموقع للشاشة الرئيسية.
+-- الجهاز يحسب مواعيد تذكيراته (١٠ أيام قادمة) ويرفعها إلى push_queue، والخادم يرسلها في وقتها.
+create extension if not exists pg_cron;
+create extension if not exists pg_net;
+
+create table if not exists public.push_subs (
+  endpoint text primary key,
+  user_id uuid not null references auth.users on delete cascade,
+  p256dh text not null,
+  auth text not null,
+  created_at timestamptz not null default now()
+);
+create index if not exists push_subs_user on public.push_subs(user_id);
+
+create table if not exists public.push_queue (
+  id bigserial primary key,
+  user_id uuid not null references auth.users on delete cascade,
+  at timestamptz not null,
+  title text not null,
+  body text not null
+);
+create index if not exists push_queue_at on public.push_queue(at);
+create index if not exists push_queue_user on public.push_queue(user_id);
+
+-- بلا سياسات RLS: الوصول عبر الدوال فقط.
+alter table public.push_subs enable row level security;
+alter table public.push_queue enable row level security;
+
+create or replace function public.save_push_sub(p_endpoint text, p_p256dh text, p_auth text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then raise exception 'not signed in'; end if;
+  if p_endpoint !~ '^https://' or length(p_endpoint) > 1000 then raise exception 'bad endpoint'; end if;
+  insert into public.push_subs(endpoint, user_id, p256dh, auth)
+  values (p_endpoint, auth.uid(), p_p256dh, p_auth)
+  on conflict (endpoint) do update set user_id = excluded.user_id, p256dh = excluded.p256dh, auth = excluded.auth;
+end $$;
+
+create or replace function public.remove_push_sub(p_endpoint text) returns void
+language sql security definer set search_path = public as $$
+  delete from public.push_subs where endpoint = p_endpoint and user_id = auth.uid();
+$$;
+
+-- يستبدل كل تذكيرات المستخدم القادمة بالقائمة الجديدة: [{"at": "...Z", "title": "...", "body": "..."}]
+create or replace function public.set_push_queue(items jsonb) returns int
+language plpgsql security definer set search_path = public as $$
+declare me uuid := auth.uid(); n int;
+begin
+  if me is null then raise exception 'not signed in'; end if;
+  if jsonb_typeof(items) <> 'array' or jsonb_array_length(items) > 400 then raise exception 'bad items'; end if;
+  delete from public.push_queue where user_id = me;
+  insert into public.push_queue(user_id, at, title, body)
+  select me, (e->>'at')::timestamptz, left(e->>'title', 120), left(e->>'body', 300)
+  from jsonb_array_elements(items) e
+  where (e->>'at')::timestamptz > now() and (e->>'at')::timestamptz < now() + interval '15 days'
+    and coalesce(e->>'title', '') <> '';
+  get diagnostics n = row_count;
+  return n;
+end $$;
+
+-- للخادم فقط: يأخذ التذكيرات التي حان وقتها ويحذفها (القديمة جداً تُحذف بلا إرسال).
+create or replace function public.take_due_pushes() returns table(endpoint text, p256dh text, auth text, title text, body text)
+language plpgsql security definer set search_path = public as $$
+begin
+  return query
+  with due as (
+    delete from public.push_queue q where q.at <= now() returning q.user_id, q.at, q.title, q.body
+  )
+  select s.endpoint, s.p256dh, s.auth, d.title, d.body
+  from due d join public.push_subs s on s.user_id = d.user_id
+  where d.at > now() - interval '20 minutes';
+end $$;
+
+create or replace function public.drop_push_sub(p_endpoint text) returns void
+language sql security definer set search_path = public as $$
+  delete from public.push_subs where endpoint = p_endpoint;
+$$;
+
+-- مفاتيح الإرسال من Vault (للخادم فقط).
+create or replace function public.push_secret(p_name text) returns text
+language sql security definer set search_path = public as $$
+  select decrypted_secret from vault.decrypted_secrets where name = p_name and p_name in ('vapid_keys', 'push_cron_secret');
+$$;
+
+revoke all on function public.save_push_sub(text, text, text) from public, anon;
+revoke all on function public.remove_push_sub(text) from public, anon;
+revoke all on function public.set_push_queue(jsonb) from public, anon;
+grant execute on function public.save_push_sub(text, text, text) to authenticated;
+grant execute on function public.remove_push_sub(text) to authenticated;
+grant execute on function public.set_push_queue(jsonb) to authenticated;
+revoke all on function public.take_due_pushes() from public, anon, authenticated;
+revoke all on function public.drop_push_sub(text) from public, anon, authenticated;
+revoke all on function public.push_secret(text) from public, anon, authenticated;
+grant execute on function public.take_due_pushes() to service_role;
+grant execute on function public.drop_push_sub(text) to service_role;
+grant execute on function public.push_secret(text) to service_role;
+
+-- المفاتيح في Vault (لا تُكتب هنا): vault.create_secret('<VAPID JWK>', 'vapid_keys') و vault.create_secret('<random>', 'push_cron_secret').
+-- الإرسال كل دقيقة عبر دالة push-send:
+-- select cron.schedule('push-send', '* * * * *', $$
+--   select net.http_post(
+--     url := 'https://yzxyfpohvjaunjvrtwpw.supabase.co/functions/v1/push-send',
+--     headers := jsonb_build_object('x-cron-secret', (select decrypted_secret from vault.decrypted_secrets where name = 'push_cron_secret')),
+--     timeout_milliseconds := 20000)
+--   where exists (select 1 from public.push_queue where at <= now());
+-- $$);

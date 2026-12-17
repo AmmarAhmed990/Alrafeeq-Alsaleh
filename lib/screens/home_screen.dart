@@ -15,6 +15,8 @@ import '../progress.dart';
 import '../prayer.dart';
 import '../responsive.dart';
 import '../widgets.dart';
+import '../web_push.dart';
+import '../web_push_card.dart';
 import '../adhkar.dart';
 import '../surahs.dart';
 import 'adhkar_screen.dart';
@@ -43,6 +45,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
+    WebPush.refresh(); // هل تظهر بطاقة «فعّل التذكيرات» (الويب فقط)
     try {
       final raw = p.getString('tasks');
       if (raw != null) {
@@ -592,15 +595,21 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    return ValueListenableBuilder<String>(valueListenable: WebPush.state, builder: (context, _, __) => _page(context));
+  }
+
+  Widget _page(BuildContext context) {
     final wide = isWide(context);
+    final hint = WebPushCard.showHint(p) ? 1 : 0;
     return Scaffold(
       body: PageColumn(
         maxWidth: 760,
         twoColumn: true,
-        span: wide ? (WeeklySummaryCard.show ? 2 : 1) : 0,
+        span: wide ? (WeeklySummaryCard.show ? 2 : 1) + hint : 0,
         children: wide
             ? [
                 RafeeqBanner(prefs: p),
+                if (WebPushCard.showHint(p)) WebPushCard(prefs: p, compact: true, onHidden: _refresh),
                 if (WeeklySummaryCard.show) WeeklySummaryCard(prefs: p),
                 // عمودان: «يومك» في الأول، والوقت والمواقيت والإلهام في الثاني
                 ..._interleave([
@@ -616,6 +625,7 @@ class _HomeScreenState extends State<HomeScreen> {
             : [
                 ThemeSwitchRow(),
                 RafeeqBanner(prefs: p),
+                if (WebPushCard.showHint(p)) WebPushCard(prefs: p, compact: true, onHidden: _refresh),
                 _wirdCard(),
                 _tasksCard(),
                 TimeCard(prefs: p),

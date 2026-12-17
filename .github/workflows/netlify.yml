@@ -66,6 +66,7 @@ jobs:
           dart run flutter_launcher_icons
           flutter build web --release --base-href /
           cp ../web_static/*.html build/web/
+          cp ../web_static/push.js ../web_static/push-sw.js build/web/
 
       - name: Find or create the Netlify site
         id: site

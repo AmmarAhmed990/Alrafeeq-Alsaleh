@@ -13,6 +13,7 @@ import '../notifier.dart';
 import '../prayer.dart';
 import '../responsive.dart';
 import '../widgets.dart';
+import '../web_push_card.dart';
 import 'reader_screen.dart';
 import 'onboarding_screen.dart';
 import '../i18n.dart';
@@ -531,6 +532,7 @@ class _AccountScreenState extends State<AccountScreen> {
   Widget _reminderList() {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         SizedBox(height: 4),
+        if (kIsWeb) WebPushCard(prefs: p),
         _timeRow(tr('تذكير بالورد اليومي'), NKey.wirdOn, NKey.wirdH, NKey.wirdM, 20),
         _timeRow(tr('تذكير بسورة الملك'), NKey.mulkOn, NKey.mulkH, NKey.mulkM, 21),
         _timeRow(tr('أذكار الصباح'), NKey.amOn, NKey.amH, NKey.amM, 7, defOn: true),
