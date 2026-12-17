@@ -13,6 +13,8 @@ import '../notifier.dart';
 import '../prayer.dart';
 import '../responsive.dart';
 import '../widgets.dart';
+import '../progress.dart';
+import '../personal_wird.dart';
 import '../web_push_card.dart';
 import 'reader_screen.dart';
 import 'onboarding_screen.dart';
@@ -319,19 +321,13 @@ class _AccountScreenState extends State<AccountScreen> {
   bool get doneToday => doneDays.contains(todayKey);
 
   Future<void> _setPpd(int? v) async {
-    if (v == null) {
-      await p.remove('pw_ppd');
-    } else {
-      await p.setInt('pw_ppd', v);
-      if (p.getString('pw_start') == null) await p.setString('pw_start', todayKey);
-    }
-    setState(() {});
+    await setPersonalPpd(p, todayKey, v);
+    if (mounted) setState(() {});
   }
 
   Future<void> _markPersonalDone() async {
-    final l = [...doneDays];
-    if (!l.contains(todayKey)) l.add(todayKey);
-    await p.setStringList('pw_done', l);
+    final n = await markPersonalDone(p, todayKey);
+    if (n > 0) await logPages(p, n);
     if (mounted) setState(() {});
   }
 
@@ -384,16 +380,14 @@ class _AccountScreenState extends State<AccountScreen> {
     if (v == null) {
       body = Text(tr('اختر كم صفحة تقرأ كل يوم، ويحسب لك التطبيق ورد اليوم.'));
     } else {
-      final pl = planFor(
-          {'startDate': p.getString('pw_start') ?? todayKey, 'pagesPerDay': v, 'totalPages': 604},
-          todayKey);
-      if (pl == null || pl.state == PlanState.finished) {
+      final pl = personalPlan(p, todayKey);
+      if (pl == null || !pl.active) {
         body = Text(tr('أكملت ختمتك الشخصية. تقبل الله منك. ابدأ من جديد بإعادة اختيار العدد.'));
       } else {
         body = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text(trf('ورد اليوم: صفحة {0} إلى {1}', [arNum(pl.from), arNum(pl.to)]),
               style: TextStyle(color: cs.primary, fontWeight: FontWeight.bold, fontSize: 16)),
-          Text(trf('اليوم {0} من {1}', [arNum(pl.idx + 1), arNum(pl.days)])),
+          Text(trf('قرأت {0} من ٦٠٤ صفحة', [arNum(pl.read)])),
           SizedBox(height: 10),
           FilledButton.icon(
             onPressed: () => Navigator.of(context).push(MaterialPageRoute(
@@ -423,10 +417,7 @@ class _AccountScreenState extends State<AccountScreen> {
             value: v != null && [1, 2, 3, 4, 5, 6, 8, 10, 15, 20].contains(v) ? v : null,
             hint: Text(v == null ? tr('اختر') : arNum(v)),
             items: [for (final n in [1, 2, 3, 4, 5, 6, 8, 10, 15, 20]) DropdownMenuItem(value: n, child: Text(arNum(n)))],
-            onChanged: (n) async {
-              await p.setString('pw_start', todayKey);
-              await _setPpd(n);
-            },
+            onChanged: _setPpd,
           ),
           Spacer(),
           if (v != null) TextButton(onPressed: () => _setPpd(null), child: Text(tr('إيقاف'))),

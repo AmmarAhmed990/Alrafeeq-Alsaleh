@@ -15,6 +15,7 @@ import '../progress.dart';
 import '../prayer.dart';
 import '../responsive.dart';
 import '../widgets.dart';
+import '../personal_wird.dart';
 import '../web_push.dart';
 import '../web_push_card.dart';
 import '../adhkar.dart';
@@ -162,15 +163,13 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _markDone({int? pages}) async {
-    final l = [...doneDays];
-    if (!l.contains(today)) l.add(today);
-    await p.setStringList('pw_done', l);
-    await logPages(p, pages ?? (p.getInt('pw_ppd') ?? 1));
+    final n = await markPersonalDone(p, today, pages: pages);
+    if (n > 0) await logPages(p, n);
     if (mounted) setState(() {});
   }
 
   /// «يوم صعب»: صفحة واحدة فقط تحسب ورد اليوم حتى لا تنقطع السلسلة.
-  Future<void> _hardDay(Plan pl) async {
+  Future<void> _hardDay(PersonalPlan pl) async {
     await Navigator.of(context).push(MaterialPageRoute(
       builder: (_) => ReaderScreen(
         from: pl.from,
@@ -183,7 +182,7 @@ class _HomeScreenState extends State<HomeScreen> {
     if (mounted) setState(() {});
   }
 
-  Widget _hardDayButton(Plan pl) => Align(
+  Widget _hardDayButton(PersonalPlan pl) => Align(
         alignment: AlignmentDirectional.center,
         child: TextButton.icon(
           onPressed: () => _hardDay(pl),
@@ -212,13 +211,12 @@ class _HomeScreenState extends State<HomeScreen> {
         ]),
       );
     }
-    final start = p.getString('pw_start') ?? today;
-    final pl = planFor({'startDate': start, 'pagesPerDay': ppd, 'totalPages': 604}, today);
-    final done = doneDays.contains(today);
+    final pl = personalPlan(p, today)!;
+    final done = pl.doneToday;
     final daysDone = doneDays.length;
-    final pagesRead = (daysDone * ppd).clamp(0, 604);
+    final pagesRead = pl.read;
     final frac = pagesRead / 604;
-    final active = pl != null && pl.state == PlanState.active;
+    final active = pl.active;
     final pct = (frac * 100).round();
     if (!isWide(context)) {
       return Panel(

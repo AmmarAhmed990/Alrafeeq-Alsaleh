@@ -462,6 +462,7 @@ const _en = <String, String>{
   'أسبوع جديد يبدأ. صفحة واحدة اليوم بداية جميلة.': 'A new week begins. One page today is a beautiful start.',
   'أيام قراءة': 'Reading days',
   'آية اليوم': 'Verse of the day',
+  'قرأت {0} من ٦٠٤ صفحة': 'Read {0} of 604 pages',
   'تم. ستصلك التذكيرات على هذا الجهاز.': 'Done. Reminders will reach this device.',
   'لم تُفعَّل الإشعارات.': 'Notifications were not enabled.',
   'التذكيرات على الآيفون': 'Reminders on iPhone',
