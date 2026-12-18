@@ -102,7 +102,7 @@ setup.ps1                            بناء محلي على ويندوز
 
 ## قرارات التصميم
 
-- **Supabase وحده للخلفية.** **الدخول إلزامي** (طلب المالك، ديسمبر ٢٠٢٦): بعد الجولة التعريفية تظهر `SignInScreen` ولا يُستخدم التطبيق قبل الدخول بـ Google (وApple في iOS). يبدأ المستخدم مجهولاً ثم يُربط الحساب بـ linkIdentity فلا تضيع بياناته. رابط الدعوة يُحفظ في prefs `pending_invite` حتى يعود من صفحة Google. إذا ظهر الخطأ «Identity is already linked» يرجع التطبيق إلى `signInWithOAuth` عبر `_fallbackIfAlreadyLinked` وعلامة `google_known`.
+- **Supabase وحده للخلفية.** **الدخول عند الحاجة** (طلب المالك، ١٨ ديسمبر ٢٠٢٦، بعد أن خرج كل الزوار الجدد عند الدخول الإلزامي): التصفّح متاح للمجهول (الرئيسية، الأذكار، المواقيت، الأسئلة)، والدخول بـ Google (وApple في iOS) مطلوب للقراءة (`ReaderScreen` ملفوفة بـ `SignInGate`) وبدء الختمة الشخصية وإنشاء المجموعة أو الانضمام لها (`requireSignIn` في `sign_in_screen.dart`) ورفيق. يبدأ المستخدم مجهولاً ثم يُربط الحساب بـ linkIdentity فلا تضيع بياناته. رابط الدعوة يُحفظ في prefs `pending_invite` حتى يعود من صفحة Google. إذا ظهر الخطأ «Identity is already linked» يرجع التطبيق إلى `signInWithOAuth` عبر `_fallbackIfAlreadyLinked` وعلامة `google_known`.
 - **البيانات الشخصية محلية أولاً.** الورد والمهام والإعدادات تُحفظ في `SharedPreferences`، ثم تُرفع صفاً واحداً في `profiles.data` (jsonb) عند الدخول. اللغة (`lang`، الافتراضي عربي) والمظهر (`theme`) لا يُزامَنان: يبقيان على الجهاز، حتى لا ترجعهما قيمة قديمة من الخادم.
 - **بيانات المجموعة.** الجداول: `groups` و`members` و`requests` و`allowed` و`completions` و`nudges`، وحذف المجموعة يحذف سجلاتها كلها (on delete cascade). الصلاحيات عبر الدوال `is_host` و`is_member` و`is_allowed` (security definer).
 - **رفيق:**

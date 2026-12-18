@@ -13,7 +13,6 @@ import 'notifier.dart';
 import 'widgets.dart';
 import 'screens/home_shell.dart';
 import 'screens/onboarding_screen.dart';
-import 'screens/sign_in_screen.dart';
 import 'i18n.dart';
 
 Future<void> main() async {
@@ -251,7 +250,7 @@ class _RootState extends State<Root> {
   @override
   Widget build(BuildContext context) {
     // تلاشي ناعم من شاشة التحميل إلى التطبيق.
-    // الدخول إلزامي: يُعاد البناء عند كل تغيّر في حالة الحساب
+    // يُعاد البناء عند كل تغيّر في حالة الحساب
     return ValueListenableBuilder<int>(
       valueListenable: accountTick,
       builder: (_, __, ___) => _body(),
@@ -259,9 +258,11 @@ class _RootState extends State<Root> {
   }
 
   Widget _body() {
-    final mustSignIn = ready && !onboard && !AccountSync.signedIn;
-    if (ready && AccountSync.signedIn && prefs?.getString('pending_invite') != null) {
-      prefs!.remove('pending_invite'); // استُخدم رابط الدعوة بعد الدخول
+    // التصفّح متاح للجميع، والدخول يُطلب عند القراءة أو الختمة أو المجموعات (requireSignIn / SignInGate).
+    // رابط الدعوة يبقى محفوظاً فقط أثناء الذهاب لصفحة Google والعودة منها.
+    if (ready && !onboard && prefs?.getString('pending_invite') != null &&
+        (AccountSync.signedIn || !(prefs!.getBool('oauth_pending') ?? false))) {
+      prefs!.remove('pending_invite');
     }
     return AnimatedSwitcher(
       duration: Duration(milliseconds: 450),
@@ -269,8 +270,6 @@ class _RootState extends State<Root> {
       switchOutCurve: Curves.easeIn,
       child: !ready
           ? BootSplash(key: ValueKey('boot'))
-          : mustSignIn
-              ? SignInScreen(key: ValueKey('signin'))
           : onboard
               ? OnboardingScreen(
                   key: ValueKey('onboarding'),
@@ -283,7 +282,7 @@ class _RootState extends State<Root> {
           : HomeShell(
               key: ValueKey('app-${appLang.value}'),
               prefs: prefs!,
-              initialCode: signedIn ? start : null,
+              initialCode: start,
             ),
     );
   }

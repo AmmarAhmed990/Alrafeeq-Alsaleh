@@ -12,8 +12,35 @@ import '../widgets.dart';
 
 /// شاشة الدخول الإلزامية: لا يُستخدم التطبيق قبل تسجيل الدخول بحساب Google (أو Apple في الآيفون).
 /// الدخول يربط الحساب بنفس المستخدم المجهول الحالي (linkIdentity)، فلا تضيع أي بيانات محلية.
+/// يطلب الدخول قبل الأعمال التي تحتاج حساباً (القراءة، الختمة، المجموعات).
+/// يرجع true إذا كان المستخدم مسجّلاً أو سجّل الآن (في الويب يعود التطبيق من صفحة Google فيعيد المستخدم الضغط).
+Future<bool> requireSignIn(BuildContext context, {String? reason}) async {
+  if (AccountSync.signedIn) return true;
+  await Navigator.of(context).push(MaterialPageRoute(
+    fullscreenDialog: true,
+    builder: (_) => SignInScreen(closable: true, reason: reason),
+  ));
+  return AccountSync.signedIn;
+}
+
+/// يعرض [child] للمسجّل فقط، وإلا شاشة الدخول (تتحدث تلقائياً بعد الدخول).
+class SignInGate extends StatelessWidget {
+  final Widget child;
+  final String? reason;
+  const SignInGate({super.key, required this.child, this.reason});
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<int>(
+        valueListenable: accountTick,
+        builder: (_, __, ___) =>
+            AccountSync.signedIn ? child : SignInScreen(closable: true, reason: reason),
+      );
+}
+
 class SignInScreen extends StatefulWidget {
-  const SignInScreen({super.key});
+  final bool closable; // تُفتح فوق التطبيق ويمكن إغلاقها
+  final String? reason; // لماذا نطلب الدخول الآن
+  const SignInScreen({super.key, this.closable = false, this.reason});
 
   @override
   State<SignInScreen> createState() => _SignInScreenState();
@@ -55,7 +82,24 @@ class _SignInScreenState extends State<SignInScreen> {
             Expanded(child: Text(tr(text), style: const TextStyle(fontSize: 15))),
           ]),
         );
+    return ValueListenableBuilder<int>(
+      valueListenable: accountTick,
+      builder: (context, _, __) {
+        // دخل المستخدم (أندرويد يعود داخل التطبيق): نغلق الشاشة
+        if (widget.closable && AccountSync.signedIn) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted && Navigator.of(context).canPop()) Navigator.of(context).pop();
+          });
+        }
+        return _page(context, cs, tt, open, point);
+      },
+    );
+  }
+
+  Widget _page(BuildContext context, ColorScheme cs, TextTheme tt, void Function(String) open,
+      Widget Function(IconData, String) point) {
     return Scaffold(
+      appBar: widget.closable ? AppBar(leading: const CloseButton()) : null,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -72,6 +116,19 @@ class _SignInScreenState extends State<SignInScreen> {
                     style: GoogleFonts.amiri(fontSize: 30, fontWeight: FontWeight.bold, color: cs.primary)),
                 const SizedBox(height: 4),
                 Text(tr(motto), textAlign: TextAlign.center, style: TextStyle(color: cs.onSurfaceVariant)),
+                if (widget.reason != null) ...[
+                  const SizedBox(height: 20),
+                  Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: cs.primaryContainer.withOpacity(0.6),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Text(widget.reason!,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(fontWeight: FontWeight.w600, color: cs.onPrimaryContainer)),
+                  ),
+                ],
                 const SizedBox(height: 28),
                 point(Icons.groups_outlined, 'ختمة جماعية مع أهلك وأصحابك'),
                 point(Icons.cloud_done_outlined, 'وردك ومهامك محفوظة على كل أجهزتك'),

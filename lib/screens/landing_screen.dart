@@ -7,6 +7,7 @@ import '../data.dart';
 import '../responsive.dart';
 import '../widgets.dart';
 import '../i18n.dart';
+import 'sign_in_screen.dart';
 
 class LandingScreen extends StatefulWidget {
   final SharedPreferences prefs;
@@ -59,6 +60,8 @@ class _LandingScreenState extends State<LandingScreen> {
   }
 
   Future<void> _create() async {
+    if (!await requireSignIn(context, reason: tr('سجّل دخولك لتنشئ ختمة جماعية.'))) return;
+    if (!mounted) return;
     final v = int.tryParse(ppdC.text.trim());
     final me = clip(meC.text.trim(), 24);
     if (me.isEmpty) {
@@ -96,7 +99,9 @@ class _LandingScreenState extends State<LandingScreen> {
     }
   }
 
-  void _join() {
+  Future<void> _join() async {
+    if (!await requireSignIn(context, reason: tr('سجّل دخولك لتنضم إلى الختمة الجماعية.'))) return;
+    if (!mounted) return;
     final code = parseCode(codeC.text);
     if (code == null) {
       _snack(tr('الرمز غير صحيح'));

@@ -10,6 +10,7 @@ import '../progress.dart';
 import '../responsive.dart';
 import '../widgets.dart';
 import 'reader_screen.dart';
+import 'sign_in_screen.dart';
 
 /// تبويب «الورد»: الختمة الشخصية أولاً («ختمتي»)، ثم بطاقة لكل ختمة جماعية،
 /// ثم «اقرأ مع أهلك وأصحابك» لإنشاء مجموعة أو الانضمام لها.
@@ -76,6 +77,8 @@ class _WirdScreenState extends State<WirdScreen> {
   // ---------- ختمتي ----------
 
   Future<void> _start() async {
+    if (!await requireSignIn(context, reason: tr('سجّل دخولك لتبدأ ختمتك، ويُحفظ تقدّمك في حسابك.'))) return;
+    if (!mounted) return;
     await setPersonalPpd(p, today, pick);
     if (!mounted) return;
     setState(() {});

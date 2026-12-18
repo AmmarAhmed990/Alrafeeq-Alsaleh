@@ -15,6 +15,7 @@ import '../responsive.dart';
 import '../widgets.dart';
 import 'reader_screen.dart';
 import '../i18n.dart';
+import 'sign_in_screen.dart';
 
 typedef Json = Map<String, dynamic>;
 
@@ -429,6 +430,8 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _requestJoin() async {
+    if (!await requireSignIn(context, reason: tr('سجّل دخولك لتنضم إلى الختمة الجماعية.'))) return;
+    if (!mounted) return;
     final name = clip(joinNameC.text.trim(), 24);
     if (name.isEmpty) {
       _snack(tr('اكتب اسمك'));

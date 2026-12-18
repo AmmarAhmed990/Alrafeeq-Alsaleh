@@ -14,6 +14,7 @@ import '../surahs.dart';
 import '../tafsir.dart';
 import '../bookmarks.dart';
 import '../i18n.dart';
+import 'sign_in_screen.dart';
 
 // ألوان القراءة: ورق بني فاتح هادئ وحبر بني غامق، وفي الوضع الداكن ورق داكن دافئ وحبر فاتح.
 bool _readerDark = false;
@@ -365,8 +366,14 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
     );
   }
 
+  /// القراءة تحتاج تسجيل الدخول (حتى يُحفظ التقدّم في الحساب).
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => SignInGate(
+        reason: tr('سجّل دخولك لتقرأ، ويُحفظ وردك وتقدّمك في حسابك.'),
+        child: Builder(builder: _build),
+      );
+
+  Widget _build(BuildContext context) {
     _readerDark = Theme.of(context).brightness == Brightness.dark;
     final isLast = page >= widget.to;
     final isFirst = page <= widget.from;
