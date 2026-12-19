@@ -187,29 +187,29 @@ class Notifier {
     try {
       if (!kIsWeb) await _plugin.cancelAll();
       if (p.getBool(NKey.wirdOn) ?? false) {
-        await _daily(NId.wird, tr('وردك اليومي'), tr('حان وقت وردك. أحب الأعمال إلى الله أدومها وإن قلّ.'),
+        await _daily(NId.wird, tr('وردك اليومي'), tr('تذكير بوردك اليومي. أحب الأعمال إلى الله أدومها وإن قلّ.'),
             p.getInt(NKey.wirdH) ?? 20, p.getInt(NKey.wirdM) ?? 0);
       }
       if (p.getBool(NKey.mulkOn) ?? false) {
-        await _daily(NId.mulk, tr('سورة الملك'), tr('لا تنسَ قراءة سورة الملك.'),
+        await _daily(NId.mulk, tr('سورة الملك'), tr('تذكير بقراءة سورة الملك.'),
             p.getInt(NKey.mulkH) ?? 21, p.getInt(NKey.mulkM) ?? 0);
       }
       if (p.getBool(NKey.amOn) ?? true) {
-        await _daily(NId.morning, tr('أذكار الصباح'), tr('حان وقت أذكار الصباح.'),
+        await _daily(NId.morning, tr('أذكار الصباح'), tr('تذكير بأذكار الصباح.'),
             p.getInt(NKey.amH) ?? 7, p.getInt(NKey.amM) ?? 0);
       }
       if (p.getBool(NKey.pmOn) ?? true) {
-        await _daily(NId.evening, tr('أذكار المساء'), tr('حان وقت أذكار المساء.'),
+        await _daily(NId.evening, tr('أذكار المساء'), tr('تذكير بأذكار المساء.'),
             p.getInt(NKey.pmH) ?? 19, p.getInt(NKey.pmM) ?? 0);
       }
       if (p.getBool(NKey.witrOn) ?? false) {
-        await _daily(NId.witr, tr('صلاة الوتر'), tr('لا تنسَ صلاة الوتر قبل أن تنام، ولو ركعة واحدة.'),
+        await _daily(NId.witr, tr('صلاة الوتر'), tr('تذكير بصلاة الوتر قبل النوم، ولو ركعة واحدة.'),
             p.getInt(NKey.witrH) ?? 22, p.getInt(NKey.witrM) ?? 0);
       }
       if (p.getBool(NKey.hqOn) ?? false) {
         for (final h in hawqalaHours(p.getInt(NKey.hqEvery) ?? 3)) {
           await _daily(NId.hawqalaBase + h, tr('لا حول ولا قوة إلا بالله'),
-              tr('كنز من كنوز الجنة. قلها الآن.'), h, 0);
+              tr('كنز من كنوز الجنة.'), h, 0);
         }
       }
       // مواقيت الصلاة: لسبعة أيام قادمة، وتُجدَّد كلما فُتح التطبيق
@@ -224,12 +224,12 @@ class Notifier {
             final name = tr(prayerNames[i]);
             if (ptOn) {
               await _once(NId.prayerBase + d * 5 + i, trf('اقتربت صلاة {0}', [name]),
-                  trf('بعد ١٠ دقائق يُؤذَّن لصلاة {0}. استعد للصلاة.', [name]),
+                  trf('بعد ١٠ دقائق يُؤذَّن لصلاة {0}.', [name]),
                   times[i].subtract(const Duration(minutes: 10)), exact: true);
             }
             if (aduaOn) {
               await _once(NId.aduaBase + d * 5 + i, tr('الدعاء بين الأذان والإقامة'),
-                  tr('الدعاء لا يُرد بين الأذان والإقامة. ادعُ الآن بما تحب.'),
+                  tr('الدعاء لا يُرد بين الأذان والإقامة.'),
                   times[i].add(const Duration(minutes: 2)), exact: true);
             }
           }
@@ -237,9 +237,9 @@ class Notifier {
       }
       // السنن والمواسم: تنبيه في الليلة السابقة الساعة ٨ مساءً
       if (p.getBool(NKey.sunnahOn) ?? true) {
-        await _weekly(NId.monday, tr('صيام الاثنين'), tr('غداً الاثنين، ويُسن صيامه. افتح رفيق لإضافته لمهامك.'),
+        await _weekly(NId.monday, tr('صيام الاثنين'), tr('غداً الاثنين، ويُسن صيامه.'),
             DateTime.sunday, 20, 0);
-        await _weekly(NId.thursday, tr('صيام الخميس'), tr('غداً الخميس، ويُسن صيامه. افتح رفيق لإضافته لمهامك.'),
+        await _weekly(NId.thursday, tr('صيام الخميس'), tr('غداً الخميس، ويُسن صيامه.'),
             DateTime.wednesday, 20, 0);
         var id = NId.seasonBase;
         for (final e in upcomingSeasons(days: 60)) {
@@ -256,7 +256,7 @@ class Notifier {
         final before = e['r'] == 'before';
         final at = DateTime(d.year, d.month, d.day - (before ? 1 : 0), (e['h'] as int?) ?? 8, (e['m'] as int?) ?? 0);
         final kind = tr(eventKindNames['${e['k']}'] ?? 'موعد');
-        await _once(eid++, '$kind: ${e['t']}', before ? tr('موعدك غداً. استعن بالله.') : tr('موعدك اليوم. استعن بالله.'), at);
+        await _once(eid++, '$kind: ${e['t']}', before ? tr('تذكير بموعدك غداً.') : tr('تذكير بموعدك اليوم.'), at);
       }
       // التشجيع: إذا انقطع عن ورده الشخصي يومين متتاليين
       final ppd = p.getInt('pw_ppd');
@@ -267,7 +267,7 @@ class Notifier {
           final parts = base.split('-').map(int.parse).toList();
           final at = DateTime(parts[0], parts[1], parts[2] + 3, 18);
           await _once(NId.comeback, tr('رفيق'),
-              tr('اشتقنا لك! مضى يومان بدون ورد. صفحة واحدة اليوم تعيدك للطريق.'), at);
+              tr('اشتقنا لك. مضى يومان بدون ورد، وصفحة واحدة تكفي للعودة.'), at);
         }
       }
     } catch (_) {}

@@ -27,7 +27,7 @@ List<SeasonEvent> upcomingSeasons({int days = 60, DateTime? from}) {
           'صيام الأيام البيض'));
     }
     if (h.hMonth == 12 && h.hDay == 1) {
-      out.add(SeasonEvent(d, 'عشر ذي الحجة', 'غداً تبدأ عشر ذي الحجة، أفضل أيام الدنيا. أكثِر فيها من العمل الصالح.',
+      out.add(SeasonEvent(d, 'عشر ذي الحجة', 'غداً تبدأ عشر ذي الحجة، أفضل أيام الدنيا.',
           'اغتنام عشر ذي الحجة'));
     }
     if (d.weekday == DateTime.monday) {
