@@ -18,6 +18,11 @@ class PersonalPlan {
   int get dayNo => (to / ppd).ceil();
   int get days => (604 / ppd).ceil();
   bool get active => doneToday || !finished;
+
+  /// بعد إنهاء ورد اليوم: يمكنه أن يكمل (ورد إضافي)، والحد الأدنى يبقى عدده المعتاد.
+  bool get canContinue => doneToday && read < _total;
+  int get extraFrom => read + 1;
+  int get extraTo => min(_total, read + ppd);
 }
 
 const _total = 604;
@@ -63,6 +68,17 @@ Future<int> markPersonalDone(SharedPreferences p, String today, {int? pages}) as
   if (!l.contains(today)) l.add(today);
   await p.setStringList('pw_done', l);
   return to - pl.from + 1;
+}
+
+/// قراءة إضافية بعد إنهاء ورد اليوم: يتقدّم حتى [to]، فيبدأ ورد الغد بعدها.
+Future<int> markPersonalExtra(SharedPreferences p, String today, int to) async {
+  final pl = personalPlan(p, today);
+  if (pl == null || !pl.doneToday || to <= pl.read) return 0;
+  final end = min(_total, to);
+  final added = end - pl.read;
+  await p.setInt('pw_page', end);
+  await p.setString('pw_today', '$today|${pl.from}|$end'); // ما قرأه اليوم كله
+  return added;
 }
 
 /// بدء ورد أو تغيير عدد الصفحات. يبدأ ختمة جديدة فقط إذا لم يكن هناك ورد أو انتهت الختمة.

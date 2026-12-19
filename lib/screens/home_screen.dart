@@ -182,6 +182,30 @@ class _HomeScreenState extends State<HomeScreen> {
     if (mounted) setState(() {});
   }
 
+  /// بعد إنهاء ورد اليوم: «أكمل» إن وجد نشاطاً، فيبدأ ورد الغد بعد ما قرأه.
+  Widget _moreButton(PersonalPlan pl) => Align(
+        alignment: AlignmentDirectional.center,
+        child: TextButton.icon(
+          onPressed: () async {
+            final to = pl.extraTo;
+            await Navigator.of(context).push(MaterialPageRoute(
+              builder: (_) => ReaderScreen(
+                from: pl.extraFrom,
+                to: to,
+                onMarkDone: () async {
+                  final n = await markPersonalExtra(p, today, to);
+                  if (n > 0) await logPages(p, n);
+                },
+                prefs: p,
+              ),
+            ));
+            if (mounted) setState(() {});
+          },
+          icon: Icon(Icons.add, size: 18),
+          label: Text(trf('عندك نشاط؟ أكمل: صفحة {0} إلى {1}', [arNum(pl.extraFrom), arNum(pl.extraTo)])),
+        ),
+      );
+
   Widget _hardDayButton(PersonalPlan pl) => Align(
         alignment: AlignmentDirectional.center,
         child: TextButton.icon(
@@ -279,6 +303,7 @@ class _HomeScreenState extends State<HomeScreen> {
               style: FilledButton.styleFrom(minimumSize: Size.fromHeight(52)),
             ),
             if (!done && pl.to > pl.from) _hardDayButton(pl),
+            if (pl.canContinue) _moreButton(pl),
           ],
           _groupToday(),
         ]),
@@ -361,6 +386,7 @@ class _HomeScreenState extends State<HomeScreen> {
             style: FilledButton.styleFrom(minimumSize: Size.fromHeight(52)),
           ),
           if (!done && pl.to > pl.from) _hardDayButton(pl),
+          if (pl.canContinue) _moreButton(pl),
         ],
         _groupToday(),
       ]),

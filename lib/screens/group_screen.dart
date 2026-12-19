@@ -815,6 +815,17 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
           ),
         ),
         SizedBox(height: 10),
+        // بعد الإنهاء: يكمل من بعد ورد المجموعة إن وجد نشاطاً (ورد الغد للمجموعة لا يتغيّر)
+        if (done && p.to < 604) ...[
+          OutlinedButton.icon(
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+              builder: (_) => ReaderScreen(initialPage: p.to + 1, prefs: widget.prefs),
+            )),
+            icon: Icon(Icons.add),
+            label: Text(tr('عندك نشاط؟ أكمل القراءة')),
+          ),
+          SizedBox(height: 10),
+        ],
         if (done)
           FilledButton.tonalIcon(
             onPressed: _toggleDone,

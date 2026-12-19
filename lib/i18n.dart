@@ -462,6 +462,8 @@ const _en = <String, String>{
   'أسبوع جديد يبدأ. صفحة واحدة اليوم بداية جميلة.': 'A new week begins. One page today is a beautiful start.',
   'أيام قراءة': 'Reading days',
   'آية اليوم': 'Verse of the day',
+  'عندك نشاط؟ أكمل: صفحة {0} إلى {1}': 'Feeling energetic? Continue: page {0} to {1}',
+  'عندك نشاط؟ أكمل القراءة': 'Feeling energetic? Keep reading',
   'سجّل دخولك لتقرأ، ويُحفظ وردك وتقدّمك في حسابك.': 'Sign in to read, and your wird and progress are saved to your account.',
   'سجّل دخولك لتبدأ ختمتك، ويُحفظ تقدّمك في حسابك.': 'Sign in to start your khatma, and your progress is saved to your account.',
   'سجّل دخولك لتنشئ ختمة جماعية.': 'Sign in to create a group khatma.',

@@ -100,6 +100,25 @@ class _WirdScreenState extends State<WirdScreen> {
     if (mounted) setState(() {});
   }
 
+  /// «أكمل القراءة»: ورد إضافي بعد إنهاء ورد اليوم.
+  Future<void> _readMore() async {
+    final pl = personalPlan(p, today);
+    if (pl == null || !pl.canContinue) return;
+    final to = pl.extraTo;
+    await Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => ReaderScreen(
+        from: pl.extraFrom,
+        to: to,
+        onMarkDone: () async {
+          final n = await markPersonalExtra(p, today, to);
+          if (n > 0) await logPages(p, n);
+        },
+        prefs: p,
+      ),
+    ));
+    if (mounted) setState(() {});
+  }
+
   Future<void> _markDone() async {
     final n = await markPersonalDone(p, today);
     if (n > 0) await logPages(p, n);
@@ -188,6 +207,14 @@ class _WirdScreenState extends State<WirdScreen> {
           icon: Icon(pl.doneToday ? Icons.check_circle : Icons.menu_book),
           label: Text(pl.doneToday ? tr('أنهيت وردك اليوم') : tr('اقرأ وردك')),
         ),
+        if (pl.canContinue) ...[
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            onPressed: _readMore,
+            icon: const Icon(Icons.add),
+            label: Text(trf('عندك نشاط؟ أكمل: صفحة {0} إلى {1}', [arNum(pl.extraFrom), arNum(pl.extraTo)])),
+          ),
+        ],
         const SizedBox(height: 6),
         Row(children: [
           Text(tr('الصفحات في اليوم: ')),

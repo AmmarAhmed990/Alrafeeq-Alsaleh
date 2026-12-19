@@ -63,7 +63,7 @@ lib/
   quran_source.dart    QuranRepo / QuranAyah: نص الصفحات
   surahs.dart          أسماء السور وصفحة بداية كل سورة
   adhkar.dart          AdhkarCategory / Dhikr مع المصادر
-  personal_wird.dart   الورد الشخصي بالتقدّم لا بالتاريخ: personalPlan/markPersonalDone/setPersonalPpd (prefs pw_ppd، pw_page = الصفحات المقروءة، pw_today، pw_done). من لم يقرأ يبقى على نفس الصفحات، وتغيير العدد يحفظ التقدّم. المجموعات تبقى بالتاريخ (planFor)
+  personal_wird.dart   الورد الشخصي بالتقدّم لا بالتاريخ: personalPlan/markPersonalDone/setPersonalPpd (prefs pw_ppd، pw_page = الصفحات المقروءة، pw_today، pw_done). من لم يقرأ يبقى على نفس الصفحات، وتغيير العدد يحفظ التقدّم. وبعد إنهاء ورد اليوم زر «عندك نشاط؟ أكمل» (markPersonalExtra) يقرأ ورداً إضافياً فيبدأ ورد الغد بعده، والحد الأدنى يبقى العدد المختار. وفي المجموعة «أكمل القراءة» يفتح القارئ بعد ورد المجموعة بلا تغيير في ورد الغد. المجموعات تبقى بالتاريخ (planFor)
   progress.dart        سجل القراءة pages_log، خريطة الأيام، ملخص الجمعة، آية اليوم
   ayat_data.dart       آيات «آية اليوم» (نص عثماني من alquran.cloud)
   prayer.dart          مواقيت الصلاة (حزمة adhan، أم القرى)، اختيار المدينة أو الموقع (يبقى على الجهاز)، بطاقة الرئيسية (العنوان وتحته تاريخ اليوم ميلادي وهجري، وزرّا المدينة والقبلة)
