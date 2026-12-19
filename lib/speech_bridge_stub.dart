@@ -1,4 +1,5 @@
 // خارج الويب: لا زر ميكروفون (ميكروفون لوحة المفاتيح يكفي في التطبيق).
-bool speechSupported() => false;
-void speechStart(String lang, void Function(String) onText, void Function(String) onEnd) => onEnd('unsupported');
-void speechStop() {}
+bool recSupported() => false;
+Future<String> recStart() async => 'error';
+Future<String> recStop() async => '';
+Future<String> recWait() async => '';

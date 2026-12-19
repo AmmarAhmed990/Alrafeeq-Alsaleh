@@ -1,27 +1,36 @@
-// الجسر إلى window.rafeeqSpeech في web_static/push.js (Web Speech API).
+// الجسر إلى window.rafeeqRec في web_static/push.js (تسجيل الصوت WAV ثم تحويله نصاً في دالة rafeeq).
 import 'dart:js_interop';
 
-@JS('rafeeqSpeech')
-external _Speech? get _sp;
+@JS('rafeeqRec')
+external _Rec? get _r;
 
-extension type _Speech._(JSObject _) implements JSObject {
+extension type _Rec._(JSObject _) implements JSObject {
   external bool supported();
-  external void start(JSString lang, JSFunction onText, JSFunction onEnd);
-  external void stop();
+  external JSPromise<JSString> start();
+  external JSPromise<JSString> stop();
+  external JSPromise<JSString> wait();
 }
 
-bool speechSupported() {
+bool recSupported() {
   try {
-    return _sp?.supported() ?? false;
+    return _r?.supported() ?? false;
   } catch (_) {
     return false;
   }
 }
 
-void speechStart(String lang, void Function(String) onText, void Function(String) onEnd) {
-  final s = _sp;
-  if (s == null) return onEnd('unsupported');
-  s.start(lang.toJS, ((JSString t) => onText(t.toDart)).toJS, ((JSString e) => onEnd(e.toDart)).toJS);
+Future<String> _call(JSPromise<JSString>? p, String fallback) async {
+  if (p == null) return fallback;
+  try {
+    return (await p.toDart).toDart;
+  } catch (_) {
+    return fallback;
+  }
 }
 
-void speechStop() => _sp?.stop();
+/// '' عند البدء، أو denied / error
+Future<String> recStart() => _call(_r?.start(), 'error');
+
+/// الصوت WAV بصيغة base64، أو '' إذا فشل
+Future<String> recStop() => _call(_r?.stop(), '');
+Future<String> recWait() => _call(_r?.wait(), '');

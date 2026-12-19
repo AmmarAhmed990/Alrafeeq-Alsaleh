@@ -50,30 +50,78 @@
   };
 })();
 
-// تحويل الكلام إلى نص لمحادثة رفيق (lib/speech_bridge_web.dart). مجاني: خدمة المتصفح نفسه.
+// تسجيل الصوت لمحادثة رفيق (lib/speech_bridge_web.dart): يُسجَّل ثم يُحوَّل WAV أحادي 16kHz،
+// ويُرسل لدالة rafeeq فيكتبه Gemini نصاً. الصوت لا يُحفظ في أي مكان.
 (function () {
-  let rec = null;
-  window.rafeeqSpeech = {
-    supported: function () { return !!(window.SpeechRecognition || window.webkitSpeechRecognition); },
-    // onText(نص حتى الآن)، onEnd(خطأ أو '')
-    start: function (lang, onText, onEnd) {
-      const R = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!R) { onEnd('unsupported'); return; }
-      try { if (rec) rec.abort(); } catch (_) {}
-      rec = new R();
-      rec.lang = lang;
-      rec.interimResults = true;
-      rec.continuous = false;
-      let failed = '';
-      rec.onresult = function (e) {
-        let t = '';
-        for (let i = 0; i < e.results.length; i++) t += e.results[i][0].transcript;
-        onText(t);
-      };
-      rec.onerror = function (e) { failed = e.error || 'error'; };
-      rec.onend = function () { rec = null; onEnd(failed); };
-      try { rec.start(); } catch (err) { rec = null; onEnd('error'); }
+  let rec = null, stream = null, chunks = [], timer = null, done = null, result = Promise.resolve('');
+  const MAX_MS = 45000;
+
+  function wav(samples, rate) {
+    const buf = new ArrayBuffer(44 + samples.length * 2);
+    const v = new DataView(buf);
+    const w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+    w(0, 'RIFF'); v.setUint32(4, 36 + samples.length * 2, true); w(8, 'WAVE'); w(12, 'fmt ');
+    v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+    w(36, 'data'); v.setUint32(40, samples.length * 2, true);
+    for (let i = 0; i < samples.length; i++) {
+      const x = Math.max(-1, Math.min(1, samples[i]));
+      v.setInt16(44 + i * 2, x < 0 ? x * 0x8000 : x * 0x7fff, true);
+    }
+    return new Uint8Array(buf);
+  }
+
+  async function toWavBase64(blob) {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    const ctx = new Ctx();
+    const decoded = await ctx.decodeAudioData(await blob.arrayBuffer());
+    ctx.close && ctx.close();
+    const rate = 16000;
+    const off = new OfflineAudioContext(1, Math.max(1, Math.ceil(decoded.duration * rate)), rate);
+    const src = off.createBufferSource();
+    src.buffer = decoded; src.connect(off.destination); src.start();
+    const out = await off.startRendering();
+    const bytes = wav(out.getChannelData(0), rate);
+    let bin = '';
+    for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    return btoa(bin);
+  }
+
+  window.rafeeqRec = {
+    supported: function () {
+      return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder &&
+        (window.AudioContext || window.webkitAudioContext) && window.OfflineAudioContext);
     },
-    stop: function () { try { if (rec) rec.stop(); } catch (_) {} },
+    // يرجع '' عند البدء، أو سبب الفشل (denied / error)
+    start: async function () {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      } catch (e) {
+        return (e && e.name === 'NotAllowedError') ? 'denied' : 'error';
+      }
+      chunks = [];
+      try { rec = new MediaRecorder(stream); } catch (_) { stream.getTracks().forEach((t) => t.stop()); return 'error'; }
+      result = new Promise((r) => { done = r; });
+      rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+      rec.onstop = async () => {
+        stream.getTracks().forEach((t) => t.stop());
+        clearTimeout(timer);
+        const blob = new Blob(chunks, { type: rec.mimeType || 'audio/webm' });
+        let res = '';
+        try { res = blob.size ? await toWavBase64(blob) : ''; } catch (_) { res = ''; }
+        rec = null;
+        if (done) { const d = done; done = null; d(res); }
+      };
+      rec.start();
+      timer = setTimeout(() => { if (rec && rec.state === 'recording') rec.stop(); }, MAX_MS);
+      return '';
+    },
+    // يوقف التسجيل (إن لم يتوقف وحده بعد ٤٥ ثانية) ويرجع الصوت WAV بصيغة base64 ('' إذا فشل)
+    stop: function () {
+      if (rec && rec.state === 'recording') rec.stop();
+      return result;
+    },
+    // ينتظر انتهاء التسجيل (بالضغط أو بعد ٤٥ ثانية)
+    wait: function () { return result; },
   };
 })();
