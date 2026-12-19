@@ -262,6 +262,30 @@ async function callGemini(key: string, system: string, messages: Any[]) {
   return { content, stop_reason: calls ? "tool_use" : "end_turn" };
 }
 
+/// تحويل الكلام إلى نص (زر 🎤 في المحادثة): يُحسب من حد الاستدعاءات فقط، لا من الرسائل الثلاثين.
+const MAX_AUDIO_B64 = 2_600_000; // ~٦٠ ثانية WAV بتردد 16kHz
+async function transcribe(key: string, audio: { data?: unknown; mime?: unknown }, lang: string) {
+  const data = typeof audio.data === "string" ? audio.data : "";
+  const mime = audio.mime === "audio/wav" ? "audio/wav" : "";
+  if (!data || !mime || data.length > MAX_AUDIO_B64) return { error: "bad_audio" };
+  const r = await geminiFetch(key, {
+    systemInstruction: {
+      parts: [{
+        text: lang === "en"
+          ? "Transcribe the user's speech exactly as spoken. Output only the transcript, nothing else. If there is no clear speech, output nothing."
+          : "اكتب كلام المستخدم كما قاله تماماً بالعربية (قد يكون باللهجة السعودية) أو بالإنجليزية إن تكلم بها. اكتب النص فقط بلا أي إضافة أو شرح أو علامات تنصيص. إن لم يكن هناك كلام واضح فلا تكتب شيئاً.",
+      }],
+    },
+    contents: [{ role: "user", parts: [{ inlineData: { mimeType: mime, data } }] }],
+    generationConfig: { maxOutputTokens: 400, temperature: 0 },
+  });
+  if (!r.ok) return { error: [429, 500, 503].includes(r.status) ? "busy" : "ai_error" };
+  const out = await r.json();
+  const parts: Any[] = out?.candidates?.[0]?.content?.parts ?? [];
+  const text = parts.filter((p) => !p.thought && typeof p.text === "string").map((p) => p.text).join(" ").trim();
+  return { text };
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "method" }, 405);
@@ -278,11 +302,27 @@ Deno.serve(async (req) => {
   const apiKey = Deno.env.get("ANTHROPIC_API_KEY");
   if (!geminiKey && !apiKey) return json({ error: "no_api_key" }, 500);
 
-  let body: { messages?: unknown[]; context?: Record<string, unknown>; lang?: string };
+  let body: { messages?: unknown[]; context?: Record<string, unknown>; lang?: string; audio?: Any };
   try {
     body = await req.json();
   } catch {
     return json({ error: "bad_json" }, 400);
+  }
+
+  if (body.audio) {
+    if (!geminiKey) return json({ error: "no_api_key" }, 500);
+    const sday = new Date(Date.now() + 3 * 3600 * 1000).toISOString().slice(0, 10);
+    const { data: ok, error: e } = await admin.rpc("take_ai_quota", {
+      p_user: user.id, p_day: sday, p_user_turn: false, p_limit: LIMIT, p_call_limit: CALL_LIMIT,
+    });
+    if (e) return json({ error: "ai_error" }, 503);
+    if (ok === null || ok === undefined) return json({ error: "limit" }, 429);
+    const t = await transcribe(geminiKey, body.audio, body.lang === "en" ? "en" : "ar");
+    if ("error" in t) {
+      await admin.rpc("refund_ai_quota", { p_user: user.id, p_day: sday, p_user_turn: false });
+      return json({ error: t.error }, t.error === "bad_audio" ? 400 : 502);
+    }
+    return json({ text: t.text });
   }
   // آخر ٤٠ رسالة، تبدأ دائماً برسالة مستخدم نصية
   const messages: Any[] = Array.isArray(body.messages) ? body.messages.slice(-40) : [];
