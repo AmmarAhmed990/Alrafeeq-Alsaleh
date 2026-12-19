@@ -29,6 +29,17 @@ class RafeeqAvatar extends StatelessWidget {
   }
 }
 
+/// الاسم الأول للمستخدم المسجّل (من اسمه في حسابه)، وإلا null.
+String? rafeeqFirstName(SharedPreferences p) {
+  if (!AccountSync.signedIn) return null;
+  final meta = AccountSync.user?.userMetadata;
+  final full = (p.getString('greet_name') ?? p.getString('name') ?? meta?['full_name'] ?? meta?['name'] ?? '')
+      .toString()
+      .trim();
+  if (full.isEmpty) return null;
+  return full.split(RegExp(r'\s+')).first;
+}
+
 /// شريط رفيق المختصر أعلى الرئيسية: ترحيب وتذكير بسطر واحد، والضغط يفتح المحادثة.
 class RafeeqBanner extends StatelessWidget {
   final SharedPreferences prefs;
@@ -37,6 +48,12 @@ class RafeeqBanner extends StatelessWidget {
   String _greeting() {
     final h = DateTime.now().hour;
     return h >= 4 && h < 12 ? tr('صباح الخير') : tr('مساء الخير');
+  }
+
+  /// المسجّل: «مساء الخير عمار». غير المسجّل: «مساء الخير، أنا رفيق».
+  String _title() {
+    final n = rafeeqFirstName(prefs);
+    return n == null ? trf('{0}، أنا رفيق', [_greeting()]) : '${_greeting()} $n';
   }
 
   /// رسالة اليوم بدون ذكاء اصطناعي: انقطاع عن الورد، ثم مناسبة الغد، ثم ورد اليوم.
@@ -76,7 +93,7 @@ class RafeeqBanner extends StatelessWidget {
               const SizedBox(width: 12),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(trf('{0}، أنا رفيق', [_greeting()]),
+                  Text(_title(),
                       style: TextStyle(fontWeight: FontWeight.w700, color: cs.onPrimaryContainer)),
                   Text(_message(),
                       maxLines: 2,
@@ -155,6 +172,8 @@ class _RafeeqScreenState extends State<RafeeqScreen> {
 
   /// الترحيب: بدون ذكاء اصطناعي، فلا يُحسب من الحد اليومي.
   void _intro() {
+    final n = rafeeqFirstName(widget.prefs);
+    if (n != null) _rafeeq(trf('أهلاً {0}', [n]));
     _rafeeq(tr(
         'السلام عليكم، أنا رفيق، مساعدك في تطبيق الرفيق الصالح. اسألني عن أي شيء، وعندي مزايا خاصة:\n• إضافة مهامك اليومية وتنظيمها\n• تذكيرك بوردك وتشجيعك إذا انقطعت\n• حساب زكاة مالك بدقة\n• تنبيهك بصيام الاثنين والخميس والأيام البيض وعشر ذي الحجة\n• تعديل أوقات التذكيرات بمجرد أن تكتب لي'));
     if (!AccountSync.signedIn) {
