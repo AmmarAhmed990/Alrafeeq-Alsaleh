@@ -125,3 +125,37 @@
     wait: function () { return result; },
   };
 })();
+
+// بوصلة القبلة في المتصفح (lib/compass_bridge_web.dart).
+// آيفون: يحتاج إذناً من ضغطة المستخدم، ويعطي webkitCompassHeading. أندرويد: deviceorientationabsolute (alpha).
+(function () {
+  let handler = null, evName = null;
+  window.rafeeqCompass = {
+    needsPermission: function () {
+      return typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function';
+    },
+    // يُستدعى من الضغطة مباشرة. يرجع granted أو denied
+    request: function () {
+      if (!this.needsPermission()) return Promise.resolve('granted');
+      return DeviceOrientationEvent.requestPermission().then((r) => r, () => 'denied');
+    },
+    // onHeading(درجات من الشمال باتجاه عقارب الساعة)
+    start: function (onHeading) {
+      this.stop();
+      handler = function (e) {
+        let h = null;
+        if (typeof e.webkitCompassHeading === 'number' && !isNaN(e.webkitCompassHeading)) h = e.webkitCompassHeading;
+        else if ((e.absolute || evName === 'deviceorientationabsolute') && typeof e.alpha === 'number') h = (360 - e.alpha) % 360;
+        if (h === null) return;
+        const so = (screen.orientation && typeof screen.orientation.angle === 'number') ? screen.orientation.angle : (window.orientation || 0);
+        onHeading(((h + so) % 360 + 360) % 360);
+      };
+      evName = ('ondeviceorientationabsolute' in window) ? 'deviceorientationabsolute' : 'deviceorientation';
+      window.addEventListener(evName, handler, true);
+    },
+    stop: function () {
+      if (handler && evName) window.removeEventListener(evName, handler, true);
+      handler = null;
+    },
+  };
+})();
