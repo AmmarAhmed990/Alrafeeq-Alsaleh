@@ -195,7 +195,7 @@ class _QiblaScreenState extends State<QiblaScreen> {
         Text(
           aligned ? tr('أنت متجه إلى القبلة') : tr('أدر الجوال حتى يشير السهم إلى الأعلى'),
           textAlign: TextAlign.center,
-          style: TextStyle(fontWeight: FontWeight.w700, color: aligned ? cs.primary : cs.onSurfaceVariant),
+          style: TextStyle(fontWeight: FontWeight.w700, color: aligned ? Colors.green.shade700 : cs.onSurfaceVariant),
         ),
         const SizedBox(height: 16),
         _Dial(north: -h, qibla: bearing - h, aligned: aligned),
@@ -244,7 +244,7 @@ class _Dial extends StatelessWidget {
         Container(
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: aligned ? cs.primaryContainer : cs.surfaceContainerHighest.withOpacity(0.5),
+            color: cs.surfaceContainerHighest.withOpacity(0.5),
             border: Border.all(color: cs.outlineVariant, width: 2),
           ),
         ),
@@ -270,25 +270,23 @@ class _Dial extends StatelessWidget {
             ]),
           ),
         ),
-        // سهم القبلة
+        // سهم القبلة: سهم عادي، يصير أخضر عند الاتجاه الصحيح
         Transform.rotate(
           angle: rad(qibla),
-          child: SizedBox(
-            width: size,
-            height: size,
-            child: Column(children: [
-              const SizedBox(height: 34),
-              Icon(Icons.mosque, size: 34, color: cs.primary),
-              Expanded(
-                child: Container(width: 4, margin: const EdgeInsets.only(bottom: size / 2), color: cs.primary),
-              ),
-            ]),
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 250),
+            child: Icon(
+              Icons.navigation,
+              key: ValueKey(aligned),
+              size: 150,
+              color: aligned ? Colors.green.shade600 : cs.onSurfaceVariant.withOpacity(0.75),
+            ),
           ),
         ),
         Container(
-          width: 14,
-          height: 14,
-          decoration: BoxDecoration(shape: BoxShape.circle, color: cs.primary),
+          width: 12,
+          height: 12,
+          decoration: BoxDecoration(shape: BoxShape.circle, color: cs.surface),
         ),
       ]),
     );
