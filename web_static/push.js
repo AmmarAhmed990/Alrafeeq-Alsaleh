@@ -49,3 +49,31 @@
     },
   };
 })();
+
+// تحويل الكلام إلى نص لمحادثة رفيق (lib/speech_bridge_web.dart). مجاني: خدمة المتصفح نفسه.
+(function () {
+  let rec = null;
+  window.rafeeqSpeech = {
+    supported: function () { return !!(window.SpeechRecognition || window.webkitSpeechRecognition); },
+    // onText(نص حتى الآن)، onEnd(خطأ أو '')
+    start: function (lang, onText, onEnd) {
+      const R = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!R) { onEnd('unsupported'); return; }
+      try { if (rec) rec.abort(); } catch (_) {}
+      rec = new R();
+      rec.lang = lang;
+      rec.interimResults = true;
+      rec.continuous = false;
+      let failed = '';
+      rec.onresult = function (e) {
+        let t = '';
+        for (let i = 0; i < e.results.length; i++) t += e.results[i][0].transcript;
+        onText(t);
+      };
+      rec.onerror = function (e) { failed = e.error || 'error'; };
+      rec.onend = function () { rec = null; onEnd(failed); };
+      try { rec.start(); } catch (err) { rec = null; onEnd('error'); }
+    },
+    stop: function () { try { if (rec) rec.stop(); } catch (_) {} },
+  };
+})();

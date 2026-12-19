@@ -7,6 +7,7 @@ import '../i18n.dart';
 import '../rafeeq_agent.dart';
 import '../responsive.dart';
 import '../seasons.dart';
+import '../speech_bridge_stub.dart' if (dart.library.js_interop) '../speech_bridge_web.dart';
 
 /// صورة رفيق داخل دائرة.
 class RafeeqAvatar extends StatelessWidget {
@@ -451,6 +452,34 @@ class _RafeeqScreenState extends State<RafeeqScreen> {
     );
   }
 
+  // ---- الكلام بدل الكتابة: يتحول نصاً في الخانة، ويراجعه المستخدم قبل الإرسال ----
+  bool listening = false;
+  late final bool micOn = speechSupported();
+
+  void _toggleMic() {
+    if (listening) {
+      speechStop();
+      return;
+    }
+    final before = input.text.trim();
+    setState(() => listening = true);
+    speechStart(appLang.value == 'en' ? 'en-US' : 'ar-SA', (t) {
+      if (!mounted) return;
+      final text = before.isEmpty ? t : '$before $t';
+      input.value = TextEditingValue(text: text, selection: TextSelection.collapsed(offset: text.length));
+    }, (err) {
+      if (!mounted) return;
+      setState(() => listening = false);
+      if (err == 'not-allowed' || err == 'service-not-allowed') {
+        ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(tr('اسمح للموقع باستخدام الميكروفون من إعدادات المتصفح.'))));
+      } else if (err.isNotEmpty && err != 'no-speech' && err != 'aborted') {
+        ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(tr('ما قدرت أسمعك. جرّب مرة ثانية، أو استخدم ميكروفون لوحة المفاتيح.'))));
+      }
+    });
+  }
+
   Widget _composer(ColorScheme cs) {
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
@@ -464,9 +493,21 @@ class _RafeeqScreenState extends State<RafeeqScreen> {
             enabled: !busy,
             textInputAction: TextInputAction.send,
             onSubmitted: _send,
-            decoration: InputDecoration(hintText: tr('اكتب لرفيق…'), counterText: ''),
+            decoration: InputDecoration(
+              hintText: listening ? tr('أسمعك… تكلّم') : tr('اكتب لرفيق…'),
+              counterText: '',
+            ),
           ),
         ),
+        if (micOn) ...[
+          const SizedBox(width: 6),
+          IconButton(
+            tooltip: listening ? tr('إيقاف') : tr('تكلّم'),
+            onPressed: busy ? null : _toggleMic,
+            style: listening ? IconButton.styleFrom(backgroundColor: cs.errorContainer) : null,
+            icon: Icon(listening ? Icons.stop : Icons.mic_none, color: listening ? cs.onErrorContainer : cs.primary),
+          ),
+        ],
         const SizedBox(width: 8),
         IconButton.filled(
           tooltip: tr('إرسال'),
