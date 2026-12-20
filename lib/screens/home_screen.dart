@@ -53,6 +53,12 @@ class _HomeScreenState extends State<HomeScreen> {
       if (changed && mounted) setState(_loadTasks);
     });
     _loadTasks();
+    rafeeqTick.addListener(_onRafeeq);
+  }
+
+  /// رفيق أضاف مهمة أو غيّر شيئاً (حتى بعد إغلاق محادثته): نعيد قراءة المهام.
+  void _onRafeeq() {
+    if (mounted) setState(_loadTasks);
   }
 
   void _loadTasks() {
@@ -68,6 +74,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   void dispose() {
+    rafeeqTick.removeListener(_onRafeeq);
     taskC.dispose();
     super.dispose();
   }

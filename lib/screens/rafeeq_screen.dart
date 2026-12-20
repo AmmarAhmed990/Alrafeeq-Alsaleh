@@ -144,24 +144,70 @@ class RafeeqScreen extends StatefulWidget {
   State<RafeeqScreen> createState() => _RafeeqScreenState();
 }
 
-class _RafeeqScreenState extends State<RafeeqScreen> {
-  late final agent = RafeeqAgent(widget.prefs);
-  final input = TextEditingController();
-  final scroll = ScrollController();
+/// المحادثة تعيش خارج الشاشة: إذا خرج المستخدم بعد أن أعطى رفيق مهمة، يكمل رفيق
+/// (الرد وتنفيذ الأدوات) في الخلفية، وتظهر النتيجة عند فتح المحادثة مرة أخرى.
+class _Chat {
   final msgs = <_Msg>[];
   final history = <Map<String, dynamic>>[]; // محادثة الخادم بصيغة Claude
   final introShown = <String>[];
   bool busy = false;
   int? remaining;
+  String? uid;
+}
+
+final _chat = _Chat();
+
+/// يزيد مع كل تغيير يحدثه رفيق (رسالة أو مهمة أو تذكير)، فتتحدث الرئيسية حتى لو أُغلقت المحادثة.
+final rafeeqTick = ValueNotifier<int>(0);
+
+class _RafeeqScreenState extends State<RafeeqScreen> {
+  late final agent = RafeeqAgent(widget.prefs);
+  final input = TextEditingController();
+  final scroll = ScrollController();
+  List<_Msg> get msgs => _chat.msgs;
+  List<Map<String, dynamic>> get history => _chat.history;
+  List<String> get introShown => _chat.introShown;
+  bool get busy => _chat.busy;
+  set busy(bool v) => _chat.busy = v;
+  int? get remaining => _chat.remaining;
+  set remaining(int? v) => _chat.remaining = v;
 
   @override
   void initState() {
     super.initState();
-    _intro();
+    rafeeqTick.addListener(_onTick);
+    // محادثة جديدة إذا تغيّر الحساب
+    final uid = AccountSync.user?.id;
+    if (_chat.uid != uid) {
+      _chat
+        ..msgs.clear()
+        ..history.clear()
+        ..introShown.clear()
+        ..busy = false
+        ..remaining = null
+        ..uid = uid;
+    }
+    if (msgs.isEmpty) {
+      _intro();
+    } else {
+      _scrollDown();
+    }
+  }
+
+  void _onTick() {
+    if (mounted) super.setState(() {});
+  }
+
+  /// يعمل حتى بعد إغلاق الشاشة: يغيّر المحادثة المشتركة ويُعلم أي شاشة مفتوحة.
+  @override
+  void setState(VoidCallback fn) {
+    fn();
+    rafeeqTick.value++;
   }
 
   @override
   void dispose() {
+    rafeeqTick.removeListener(_onTick);
     input.dispose();
     scroll.dispose();
     super.dispose();
@@ -209,8 +255,9 @@ class _RafeeqScreenState extends State<RafeeqScreen> {
   }
 
   void _scrollDown() {
+    if (!mounted) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (scroll.hasClients) {
+      if (mounted && scroll.hasClients) {
         scroll.animateTo(scroll.position.maxScrollExtent,
             duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
       }
@@ -264,14 +311,12 @@ class _RafeeqScreenState extends State<RafeeqScreen> {
     var retried = false;
     for (var step = 0; step < 6; step++) {
       final r = await agent.send(history, introShown);
-      if (!mounted) return;
       if (r.remaining != null) remaining = r.remaining;
       if (r.error != null) {
         // محاولة ثانية صامتة قبل إظهار أي خطأ
         if (!retried && const ['busy', 'ai_error', 'network'].contains(r.error)) {
           retried = true;
           await Future.delayed(const Duration(milliseconds: 1200));
-          if (!mounted) return;
           step--;
           continue;
         }
@@ -323,7 +368,7 @@ class _RafeeqScreenState extends State<RafeeqScreen> {
       }
       break;
     }
-    if (mounted) setState(() => busy = false);
+    setState(() => busy = false);
   }
 
   String _errorText(String e) {
