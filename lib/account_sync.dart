@@ -9,11 +9,12 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'appearance.dart';
 import 'notifier.dart';
+import 'daily_tasks.dart';
 import 'i18n.dart';
 
 /// ما يُحفظ في حساب المستخدم على Supabase (جدول profiles).
 const _syncKeys = [
-  'name', 'pw_ppd', 'pw_start', 'pw_done', 'pw_page', 'pw_today', 'tasks', 'qfont', 'lastpage', 'last', 'groups',
+  'name', 'pw_ppd', 'pw_start', 'pw_done', 'pw_page', 'pw_today', 'daily_tasks', 'daily_tasks_day', 'tasks', 'qfont', 'lastpage', 'last', 'groups',
   'n_wird_on', 'n_wird_h', 'n_wird_m', 'n_mulk_on', 'n_mulk_h', 'n_mulk_m',
   'n_am_on', 'n_am_h', 'n_am_m', 'n_pm_on', 'n_pm_h', 'n_pm_m', 'n_sunnah_on', // اللغة والمظهر لا يُزامَنان: يبقيان على الجهاز (lang/theme)
   'n_witr_on', 'n_witr_h', 'n_witr_m', 'n_hq_on', 'n_hq_every',
@@ -220,6 +221,7 @@ class AccountSync {
           if (n != null) merged['name'] = '$n';
         }
         await _apply(p, merged);
+        await ensureDailyTasks(p); // المهام اليومية المتكررة لهذا الحساب
         appThemeMode.value = p.getString('theme') == 'dark' ? ThemeMode.dark : ThemeMode.light;
         await Notifier.apply(p);
       } else if ((p.getString('name') ?? '').isEmpty) {

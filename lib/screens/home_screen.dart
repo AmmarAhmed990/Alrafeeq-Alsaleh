@@ -15,6 +15,7 @@ import '../progress.dart';
 import '../prayer.dart';
 import '../responsive.dart';
 import '../widgets.dart';
+import '../daily_tasks.dart';
 import '../personal_wird.dart';
 import '../web_push.dart';
 import '../web_push_card.dart';
@@ -47,6 +48,14 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     WebPush.refresh(); // هل تظهر بطاقة «فعّل التذكيرات» (الويب فقط)
+    // المهام اليومية المتكررة (أذكار الصباح…): تُضاف من الساعة ٦ صباحاً
+    ensureDailyTasks(p).then((changed) {
+      if (changed && mounted) setState(_loadTasks);
+    });
+    _loadTasks();
+  }
+
+  void _loadTasks() {
     try {
       final raw = p.getString('tasks');
       if (raw != null) {
