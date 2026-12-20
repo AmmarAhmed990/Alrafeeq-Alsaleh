@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -157,8 +159,56 @@ class _Chat {
 
 final _chat = _Chat();
 
+/// المحادثة تُحفظ على الجهاز فقط (لا تُرفع للخادم) وتُمسح مع بداية يوم جديد (الساعة ١٢ ليلاً).
+const _chatKey = 'rafeeq_chat';
+
+void _saveChat(SharedPreferences p) {
+  try {
+    final msgs = _chat.msgs.length > 80 ? _chat.msgs.sublist(_chat.msgs.length - 80) : _chat.msgs;
+    final hist = _chat.history.length > 40 ? _chat.history.sublist(_chat.history.length - 40) : _chat.history;
+    p.setString(
+        _chatKey,
+        jsonEncode({
+          'day': dateKey(DateTime.now()),
+          'uid': _chat.uid,
+          'remaining': _chat.remaining,
+          'intro': _chat.introShown,
+          'history': hist,
+          'msgs': [
+            for (final m in msgs) {'u': m.fromUser, 't': m.text, 'o': m.options, 'a': m.action}
+          ],
+        }));
+  } catch (_) {}
+}
+
+/// يرجع true إذا استُعيدت محادثة اليوم.
+bool _loadChat(SharedPreferences p, String? uid) {
+  try {
+    final raw = p.getString(_chatKey);
+    if (raw == null) return false;
+    final j = jsonDecode(raw) as Map<String, dynamic>;
+    if (j['day'] != dateKey(DateTime.now()) || j['uid'] != uid) {
+      p.remove(_chatKey);
+      return false;
+    }
+    _chat
+      ..remaining = (j['remaining'] as num?)?.toInt()
+      ..introShown.addAll([for (final x in (j['intro'] as List? ?? const [])) '$x'])
+      ..history.addAll([for (final h in (j['history'] as List? ?? const [])) Map<String, dynamic>.from(h as Map)])
+      ..msgs.addAll([
+        for (final m in (j['msgs'] as List? ?? const []))
+          _Msg(m['u'] == true, '${m['t']}',
+              options: [for (final o in (m['o'] as List? ?? const [])) '$o'], action: m['a'] == true)
+      ]);
+    return _chat.msgs.isNotEmpty;
+  } catch (_) {
+    return false;
+  }
+}
+
 /// يزيد مع كل تغيير يحدثه رفيق (رسالة أو مهمة أو تذكير)، فتتحدث الرئيسية حتى لو أُغلقت المحادثة.
 final rafeeqTick = ValueNotifier<int>(0);
+String? _chatDay;
 
 class _RafeeqScreenState extends State<RafeeqScreen> {
   late final agent = RafeeqAgent(widget.prefs);
@@ -176,9 +226,11 @@ class _RafeeqScreenState extends State<RafeeqScreen> {
   void initState() {
     super.initState();
     rafeeqTick.addListener(_onTick);
-    // محادثة جديدة إذا تغيّر الحساب
+    // محادثة جديدة إذا تغيّر الحساب أو بدأ يوم جديد
     final uid = AccountSync.user?.id;
-    if (_chat.uid != uid) {
+    final day = dateKey(DateTime.now());
+    if (_chat.uid != uid || _chatDay != day) {
+      _chatDay = day;
       _chat
         ..msgs.clear()
         ..history.clear()
@@ -186,6 +238,7 @@ class _RafeeqScreenState extends State<RafeeqScreen> {
         ..busy = false
         ..remaining = null
         ..uid = uid;
+      _loadChat(widget.prefs, uid);
     }
     if (msgs.isEmpty) {
       _intro();
@@ -202,6 +255,7 @@ class _RafeeqScreenState extends State<RafeeqScreen> {
   @override
   void setState(VoidCallback fn) {
     fn();
+    _saveChat(widget.prefs);
     rafeeqTick.value++;
   }
 

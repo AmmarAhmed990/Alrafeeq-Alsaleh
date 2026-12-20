@@ -25,7 +25,7 @@ List<String> dailyTasks(SharedPreferences p) {
 int _id(String day, int i) => int.parse('9${day.replaceAll('-', '')}$i');
 
 /// يُستدعى عند فتح التطبيق وبعد سحب بيانات الحساب. يرجع true إذا تغيّرت المهام.
-Future<bool> ensureDailyTasks(SharedPreferences p) async {
+Future<bool> ensureDailyTasks(SharedPreferences p, {bool now = false}) async {
   final titles = dailyTasks(p);
   List<Map<String, dynamic>> tasks;
   try {
@@ -33,14 +33,14 @@ Future<bool> ensureDailyTasks(SharedPreferences p) async {
   } catch (_) {
     tasks = [];
   }
-  final now = DateTime.now();
-  final today = dateKey(now);
+  final t0 = DateTime.now();
+  final today = dateKey(t0);
   var changed = false;
   // نسخ الأيام السابقة تُحذف (منجزة أو لا)، وتبقى مهام اليوم
   final before = tasks.length;
   tasks.removeWhere((t) => t['daily'] != null && t['daily'] != today);
   changed = tasks.length != before;
-  if (titles.isNotEmpty && now.hour >= dailyHour(p) && p.getString(_dayKey) != today) {
+  if (titles.isNotEmpty && (now || t0.hour >= dailyHour(p)) && p.getString(_dayKey) != today) {
     final ids = {for (final t in tasks) '${t['id']}'};
     for (var i = titles.length - 1; i >= 0; i--) {
       final id = _id(today, i);
@@ -66,9 +66,9 @@ Future<String> manageDailyTasks(SharedPreferences p, String action, {String? tit
       if (list.length >= 10) return 'error: max 10 daily tasks';
       if (!list.contains(t)) list.add(t.length > 80 ? t.substring(0, 80) : t);
       await p.setString(_key, jsonEncode(list));
-      // تظهر اليوم أيضاً إن كان الوقت قد حان
+      // تظهر اليوم فوراً (حتى قبل ساعتها)، ثم كل يوم في ساعتها
       await p.remove(_dayKey);
-      await ensureDailyTasks(p);
+      await ensureDailyTasks(p, now: true);
       break;
     case 'remove':
       list.removeWhere((x) => x == t || (t.isNotEmpty && x.contains(t)));
