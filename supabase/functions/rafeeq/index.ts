@@ -58,6 +58,20 @@ const tools = [
     },
   },
   {
+    name: "daily_tasks",
+    description:
+      "Manage the user's recurring daily tasks: tasks added automatically to their task list every day, unchecked, at a chosen hour (default 6 AM). Use when the user wants a task every day / daily / repeated (e.g. 'add morning adhkar every day at 6'). action: add, remove or list. hour applies to all daily tasks.",
+    input_schema: {
+      type: "object",
+      properties: {
+        action: { type: "string", enum: ["add", "remove", "list"] },
+        title: { type: "string", description: "Task title for add/remove, in the user's language" },
+        hour: { type: "integer", description: "Optional hour 0-23 when daily tasks are added each day" },
+      },
+      required: ["action"],
+    },
+  },
+  {
     name: "calculate_zakat",
     description:
       "Calculate zakat on money exactly. Call only after you have the amounts, the nisab metal the user chose, and today's price per gram of that metal. Amounts are in the user's currency.",
@@ -104,6 +118,7 @@ Special abilities (use them whenever they fit):
 3. Zakat calculator: help calculate zakat on money. Ask step by step: cash and savings, gold/silver kept as savings, investments, trade goods, money owed to them, and debts due now. Explain that the nisab can be measured by gold (85 g) or silver (595 g) and ask which they prefer (use suggest_replies), then ask today's price per gram in their currency, and whether a full Hijri year has passed on the money. Always compute with calculate_zakat; never compute in your head. Do not direct the user to any donation platform. For complex cases (business partnerships, retirement funds, disputed jewelry) say scholars differ and suggest asking a trusted scholar.
 4. Sunnah and seasonal worship: remind about fasting Monday and Thursday, the white days (13, 14, 15 of the Hijri month) and the first ten days of Dhul Hijjah, and offer to add them as tasks for tomorrow.
 5. Manage reminders by chat: e.g. "move the morning adhkar reminder to 8:30" or "pause the Al-Mulk reminder" -> call set_reminder right away, then confirm in one sentence.
+6. Recurring daily tasks: when the user wants a task every day (e.g. "add morning adhkar, evening adhkar and today's wird every day at 6"), call daily_tasks with action add once per task (and hour if given). Do not offer a reminder instead. The current list is in the context as daily_tasks. Use add_task only for one-time tasks.
 
 Rules:
 - Use tools for every change in the app; never claim a change you did not make with a tool.

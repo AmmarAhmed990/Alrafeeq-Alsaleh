@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'account_sync.dart';
+import 'daily_tasks.dart';
 import 'data.dart';
 import 'i18n.dart';
 import 'notifier.dart';
@@ -175,6 +176,7 @@ class RafeeqAgent {
           for (final t in tasks.take(30)) {'title': t['t'], 'done': t['d'] == true, if (t['due'] != null) 'due': t['due']}
         ],
         'reminders': reminders,
+        'daily_tasks': {'titles': dailyTasks(p), 'added_every_day_at_hour': dailyHour(p)},
         'personal_wird': wird,
         'tomorrow': [for (final e in tomorrowSeasons()) e.title],
         if (introShown.isNotEmpty) 'messages_rafeeq_already_showed': introShown,
@@ -191,6 +193,10 @@ class RafeeqAgent {
         final r = await setReminder('${input['kind']}',
             enabled: input['enabled'] as bool?, time: input['time'] as String?);
         return (r, r.startsWith('error') ? null : tr('حدّثت التذكير'));
+      case 'daily_tasks':
+        final r = await manageDailyTasks(p, '${input['action'] ?? 'list'}',
+            title: input['title'] as String?, hour: (input['hour'] as num?)?.toInt());
+        return (r, r.startsWith('error') || input['action'] == 'list' ? null : tr('حدّثت مهامك اليومية'));
       case 'calculate_zakat':
         return (jsonEncode(zakat(input)), tr('حسبت الزكاة'));
       case 'suggest_replies':

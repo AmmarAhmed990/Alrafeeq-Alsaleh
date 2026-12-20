@@ -462,6 +462,7 @@ const _en = <String, String>{
   'أسبوع جديد يبدأ. صفحة واحدة اليوم بداية جميلة.': 'A new week begins. One page today is a beautiful start.',
   'أيام قراءة': 'Reading days',
   'آية اليوم': 'Verse of the day',
+  'حدّثت مهامك اليومية': 'Updated your daily tasks',
   'لم يُسمح بالبوصلة. يمكنك السماح بها من إعدادات سفاري.': "Compass access was not allowed. You can allow it in Safari settings.",
   'نحتاج موقعك لنحسب اتجاه القبلة.': "We need your location to find the Qibla direction.",
   'حدد موقعك': "Set your location",

@@ -7,8 +7,11 @@ import 'data.dart';
 /// مهام يومية متكررة لكل مستخدم على حدة (ليست افتراضية للجميع).
 /// prefs 'daily_tasks': قائمة عناوين (تُزامن مع الحساب). كل يوم من الساعة ٦ صباحاً تُضاف
 /// إلى 'tasks' غير منجزة، وتُحذف نسخ الأيام السابقة. 'daily_tasks_day' آخر يوم أُضيفت فيه.
-const _key = 'daily_tasks', _dayKey = 'daily_tasks_day';
-const dailyStartHour = 6;
+const _key = 'daily_tasks', _dayKey = 'daily_tasks_day', _hourKey = 'daily_tasks_hour';
+const dailyStartHour = 6; // الافتراضي
+
+/// الساعة التي تُضاف فيها المهام اليومية (يختارها المستخدم عبر رفيق).
+int dailyHour(SharedPreferences p) => (p.getInt(_hourKey) ?? dailyStartHour).clamp(0, 23);
 
 List<String> dailyTasks(SharedPreferences p) {
   try {
@@ -37,7 +40,7 @@ Future<bool> ensureDailyTasks(SharedPreferences p) async {
   final before = tasks.length;
   tasks.removeWhere((t) => t['daily'] != null && t['daily'] != today);
   changed = tasks.length != before;
-  if (titles.isNotEmpty && now.hour >= dailyStartHour && p.getString(_dayKey) != today) {
+  if (titles.isNotEmpty && now.hour >= dailyHour(p) && p.getString(_dayKey) != today) {
     final ids = {for (final t in tasks) '${t['id']}'};
     for (var i = titles.length - 1; i >= 0; i--) {
       final id = _id(today, i);
@@ -50,4 +53,31 @@ Future<bool> ensureDailyTasks(SharedPreferences p) async {
   }
   if (changed) await p.setString('tasks', jsonEncode(tasks));
   return changed;
+}
+
+/// أداة رفيق daily_tasks: add / remove / list. ترجع نصاً للنموذج.
+Future<String> manageDailyTasks(SharedPreferences p, String action, {String? title, int? hour}) async {
+  final list = dailyTasks(p);
+  final t = (title ?? '').trim();
+  if (hour != null && hour >= 0 && hour <= 23) await p.setInt(_hourKey, hour);
+  switch (action) {
+    case 'add':
+      if (t.isEmpty) return 'error: title required';
+      if (list.length >= 10) return 'error: max 10 daily tasks';
+      if (!list.contains(t)) list.add(t.length > 80 ? t.substring(0, 80) : t);
+      await p.setString(_key, jsonEncode(list));
+      // تظهر اليوم أيضاً إن كان الوقت قد حان
+      await p.remove(_dayKey);
+      await ensureDailyTasks(p);
+      break;
+    case 'remove':
+      list.removeWhere((x) => x == t || (t.isNotEmpty && x.contains(t)));
+      await p.setString(_key, jsonEncode(list));
+      break;
+    case 'list':
+      break;
+    default:
+      return 'error: unknown action';
+  }
+  return jsonEncode({'daily_tasks': list, 'hour': dailyHour(p)});
 }
