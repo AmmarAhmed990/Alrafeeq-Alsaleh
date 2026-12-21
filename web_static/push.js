@@ -159,3 +159,16 @@
     },
   };
 })();
+
+// حفظ صورة المشاركة على الجهاز (تنزيل) في الويب (lib/share_card.dart).
+window.rafeeqDownload = function (b64, name) {
+  try {
+    const bin = atob(b64), bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const url = URL.createObjectURL(new Blob([bytes], { type: 'image/png' }));
+    const a = document.createElement('a');
+    a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    return true;
+  } catch (_) { return false; }
+};

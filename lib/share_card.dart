@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -6,6 +7,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:share_plus/share_plus.dart';
 
 import 'i18n.dart';
+import 'download_bridge_stub.dart' if (dart.library.js_interop) 'download_bridge_web.dart';
 
 /// خلفيات بطاقة المشاركة.
 class _Style {
@@ -51,24 +53,59 @@ class _ShareDialogState extends State<_ShareDialog> {
   final key = GlobalKey();
   int style = 0;
   bool busy = false;
+  Uint8List? png; // الصورة جاهزة مسبقاً، فتبدأ المشاركة فور الضغط (شرط سفاري)
 
+  @override
+  void initState() {
+    super.initState();
+    _render();
+  }
+
+  void _render() {
+    png = null;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await Future.delayed(const Duration(milliseconds: 250)); // انتظار الخط
+      if (!mounted) return;
+      try {
+        final boundary = key.currentContext!.findRenderObject() as RenderRepaintBoundary;
+        final image = await boundary.toImage(pixelRatio: 3);
+        final data = await image.toByteData(format: ui.ImageByteFormat.png);
+        if (mounted) setState(() => png = data!.buffer.asUint8List());
+      } catch (_) {}
+    });
+  }
+
+  void _snack(String m) {
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
+  }
+
+  /// قائمة المشاركة في الجهاز: أي تطبيق، أو «حفظ الصورة».
   Future<void> _share() async {
+    final bytes = png;
+    if (bytes == null) return;
     setState(() => busy = true);
     try {
-      final boundary = key.currentContext!.findRenderObject() as RenderRepaintBoundary;
-      final image = await boundary.toImage(pixelRatio: 3);
-      final data = await image.toByteData(format: ui.ImageByteFormat.png);
-      final bytes = data!.buffer.asUint8List();
-      await SharePlus.instance.share(ShareParams(
+      final r = await SharePlus.instance.share(ShareParams(
         files: [XFile.fromData(bytes, mimeType: 'image/png', name: 'alrafeeq.png')],
       )); // الصورة وحدها، بلا نص أو رابط
-      if (mounted) Navigator.of(context).pop();
+      if (r.status == ShareResultStatus.unavailable && canDownload) {
+        downloadPng(bytes, 'alrafeeq.png');
+        _snack(tr('حُفظت الصورة'));
+      }
     } catch (_) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('تعذّرت المشاركة. حاول مرة أخرى.'))));
+      if (canDownload && downloadPng(bytes, 'alrafeeq.png')) {
+        _snack(tr('حُفظت الصورة'));
+      } else {
+        _snack(tr('تعذّرت المشاركة. حاول مرة أخرى.'));
       }
     }
     if (mounted) setState(() => busy = false);
+  }
+
+  void _save() {
+    final bytes = png;
+    if (bytes == null) return;
+    _snack(downloadPng(bytes, 'alrafeeq.png') ? tr('حُفظت الصورة') : tr('تعذّر الحفظ. استخدم «مشاركة» ثم «حفظ الصورة».'));
   }
 
   @override
@@ -102,19 +139,30 @@ class _ShareDialogState extends State<_ShareDialog> {
                 ),
                 label: Text(tr(_styles[i].name)),
                 selected: style == i,
-                onSelected: (_) => setState(() => style = i),
+                onSelected: (_) {
+                  setState(() => style = i);
+                  _render();
+                },
               ),
           ]),
           const SizedBox(height: 14),
           Row(children: [
-            TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(tr('إلغاء'))),
+            TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(tr('إغلاق'))),
             const Spacer(),
+            if (canDownload) ...[
+              OutlinedButton.icon(
+                onPressed: png == null ? null : _save,
+                icon: const Icon(Icons.download),
+                label: Text(tr('حفظ')),
+              ),
+              const SizedBox(width: 8),
+            ],
             FilledButton.icon(
-              onPressed: busy ? null : _share,
-              icon: busy
+              onPressed: busy || png == null ? null : _share,
+              icon: busy || png == null
                   ? SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: cs.onPrimary))
                   : const Icon(Icons.ios_share),
-              label: Text(tr('مشاركة الصورة')),
+              label: Text(tr('مشاركة')),
             ),
           ]),
         ]),

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../config.dart';
 import '../data.dart';
@@ -25,20 +25,12 @@ class _Step {
 }
 
 const _steps = [
-  _Step(Icons.home_rounded, 'الرئيسية', 'يومك في صفحة واحدة',
-      'ورد اليوم ومهامك، ومواقيت الصلاة والقبلة، وآية أو حديث اليوم مع معناه.'),
-  _Step(Icons.chat_bubble_rounded, 'أعلى الرئيسية', 'رفيق، مساعدك',
-      'اكتب له أو تكلّم: يضيف مهامك، ويضبط تذكيراتك، ويحسب زكاتك، ويجيب أسئلتك.'),
-  _Step(Icons.menu_book_rounded, 'تبويب «الورد»', 'وردك اليومي',
-      'اختر كم صفحة تقرأ يومياً، ويحسب لك ورد اليوم. وإذا فاتك يوم تكمل من حيث وقفت.'),
-  _Step(Icons.groups_rounded, 'تبويب «الورد»', 'اختموا معاً',
-      'أنشئ ختمة جماعية مع أهلك أو انضم برابط. اضغط «أنهيت وردي» فتظهر علامة صح، وذكّر من تأخر.'),
-  _Step(Icons.auto_stories_rounded, 'تبويب «سور القرآن»', 'المصحف كاملاً',
-      'اقرأ أي سورة مع تلاوة الشيخ علي جابر والتفسير الميسر، واحفظ الآيات مع ملاحظاتك.'),
-  _Step(Icons.quiz_rounded, 'تبويب «أسئلة دينية»', 'تعلّم وأنت تستمتع',
-      'سؤال كل يوم، وأسئلة منوعة مع تلميح وشرح ومصدر لكل إجابة.'),
-  _Step(Icons.person_rounded, 'تبويب «حسابي»', 'حسابك وتذكيراتك',
-      'اسمك والتذكيرات واللغة والمظهر، وبياناتك محفوظة على كل أجهزتك.'),
+  _Step(Icons.home_rounded, 'الرئيسية', 'يومك في مكان واحد', 'وردك ومهامك ومواقيت الصلاة.'),
+  _Step(Icons.chat_bubble_rounded, 'رفيق', 'مساعدك', 'اكتب أو تكلّم، ويرتّب لك مهامك وتذكيراتك.'),
+  _Step(Icons.menu_book_rounded, 'الورد', 'ختمتك، لوحدك أو مع أهلك', 'صفحات قليلة كل يوم، و«أنهيت وردي» تشجّع الجميع.'),
+  _Step(Icons.auto_stories_rounded, 'سور القرآن', 'المصحف كاملاً', 'مع التلاوة والتفسير.'),
+  _Step(Icons.quiz_rounded, 'أسئلة دينية', 'سؤال كل يوم', 'تعلّم بتلميح ومصدر.'),
+  _Step(Icons.person_rounded, 'حسابي', 'تذكيراتك وإعداداتك', 'محفوظة على كل أجهزتك.'),
 ];
 
 class _OnboardingScreenState extends State<OnboardingScreen> {
@@ -51,14 +43,15 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     super.dispose();
   }
 
+  /// قائمة المشاركة في الجهاز (أي تطبيق). إن لم تتوفر تُنسخ الدعوة.
   Future<void> _share() async {
     final text = '${tr('تعال نختم القرآن معاً على تطبيق «الرفيق الصالح»: صفحات قليلة كل يوم، وكل واحد يشجع الثاني.')}\n$webUrl';
-    final ok = await launchUrl(Uri.parse('https://wa.me/?text=${Uri.encodeComponent(text)}'),
-        mode: LaunchMode.externalApplication);
-    if (!ok) {
-      await Clipboard.setData(ClipboardData(text: text));
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('نُسخت الدعوة'))));
-    }
+    try {
+      final r = await SharePlus.instance.share(ShareParams(text: text));
+      if (r.status != ShareResultStatus.unavailable) return;
+    } catch (_) {}
+    await Clipboard.setData(ClipboardData(text: text));
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('نُسخت الدعوة'))));
   }
 
   @override

@@ -2,10 +2,10 @@ import '../shimmer.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../appearance.dart';
 import '../config.dart';
@@ -561,13 +561,13 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
     return b.toString();
   }
 
-  Future<void> _shareWhatsApp() async {
-    final uri = Uri.parse('https://wa.me/?text=${Uri.encodeComponent(_inviteText)}');
+  /// قائمة المشاركة في الجهاز (أي تطبيق). إن لم تتوفر (كمبيوتر) تُنسخ الدعوة.
+  Future<void> _shareInvite() async {
     try {
-      final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
-      if (!ok) _snack(tr('ما انفتح واتساب. انسخ الدعوة وأرسلها يدوياً.'));
+      final r = await SharePlus.instance.share(ShareParams(text: _inviteText));
+      if (r.status == ShareResultStatus.unavailable) await _copyInvite();
     } catch (_) {
-      _snack(tr('ما انفتح واتساب. انسخ الدعوة وأرسلها يدوياً.'));
+      await _copyInvite();
     }
   }
 
@@ -978,9 +978,9 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
         Row(children: [
           Expanded(
             child: FilledButton.icon(
-              onPressed: _shareWhatsApp,
-              icon: Icon(Icons.send),
-              label: Text(tr('واتساب')),
+              onPressed: _shareInvite,
+              icon: Icon(Icons.share),
+              label: Text(tr('مشاركة الدعوة')),
             ),
           ),
           SizedBox(width: 10),
