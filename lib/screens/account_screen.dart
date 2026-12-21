@@ -110,56 +110,7 @@ class _AccountScreenState extends State<AccountScreen> {
     }
   }
 
-  Widget _sourcesCard() {
-    final cs = Theme.of(context).colorScheme;
-    final tt = Theme.of(context).textTheme;
-    Widget item(IconData icon, String title, String sub, {String? url}) => InkWell(
-          borderRadius: BorderRadius.circular(12),
-          onTap: url == null
-              ? null
-              : () => launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
-            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Icon(icon, size: 20, color: cs.primary),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
-                  Text(sub, style: TextStyle(color: cs.onSurfaceVariant, fontSize: 13)),
-                ]),
-              ),
-              if (url != null) Icon(Icons.open_in_new, size: 16, color: cs.onSurfaceVariant),
-            ]),
-          ),
-        );
-    // مطوية: تظهر المصادر عند الضغط فقط
-    return Panel(
-      child: Theme(
-        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-        child: ExpansionTile(
-          tilePadding: EdgeInsets.zero,
-          childrenPadding: const EdgeInsets.only(bottom: 4),
-          leading: Icon(Icons.info_outline, color: cs.primary),
-          title: Text(tr('المصادر والمراجع'), style: tt.titleMedium),
-          children: [
-        item(Icons.menu_book_outlined, tr('نص القرآن الكريم'), tr('alquran.cloud · الرسم العثماني'),
-            url: 'https://alquran.cloud'),
-        item(Icons.graphic_eq, tr('التلاوة'), tr('الشيخ علي جابر · quran.com'), url: 'https://quran.com'),
-        item(Icons.lightbulb_outline, tr('التفسير'),
-            tr('التفسير الميسر · نخبة من العلماء · مجمع الملك فهد لطباعة المصحف الشريف'),
-            url: 'https://quran.com'),
-        item(Icons.auto_stories_outlined, tr('الأذكار والأدعية'),
-            tr('حصن المسلم للشيخ سعيد بن علي القحطاني')),
-        item(Icons.library_books_outlined, tr('كتب الحديث'),
-            tr('صحيح البخاري، صحيح مسلم، سنن أبي داود، سنن الترمذي، سنن النسائي، سنن ابن ماجه، المستدرك للحاكم')),
-          ],
-        ),
-      ),
-    );
-  }
-
-  /// «عن التطبيق»: فكرة التطبيق ومزاياه، مطوية مثل المصادر.
+  /// «عن التطبيق»: فكرة التطبيق ومزاياه، مطوية.
   Widget _aboutCard() {
     final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
@@ -562,7 +513,6 @@ class _AccountScreenState extends State<AccountScreen> {
             Icon(Icons.chevron_right),
           ]),
         ),
-        _sourcesCard(),
         _contactCard(),
         _legal(),
       ]),
