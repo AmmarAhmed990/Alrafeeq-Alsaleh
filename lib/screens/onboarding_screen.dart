@@ -8,7 +8,7 @@ import '../data.dart';
 import '../i18n.dart';
 import '../widgets.dart';
 
-/// جولة تعريفية من ٣ شاشات: انضم، اقرأ وردك، اضغط «أنهيت وردي».
+/// جولة تعريفية مبسطة: كل شاشة تشرح قسماً من التطبيق وأين يوجد.
 /// تظهر أول مرة فقط، ويمكن إعادتها من «حسابي».
 class OnboardingScreen extends StatefulWidget {
   final VoidCallback onDone;
@@ -20,17 +20,25 @@ class OnboardingScreen extends StatefulWidget {
 
 class _Step {
   final IconData icon;
-  final String title, body;
-  const _Step(this.icon, this.title, this.body);
+  final String where, title, body;
+  const _Step(this.icon, this.where, this.title, this.body);
 }
 
 const _steps = [
-  _Step(Icons.groups_rounded, 'انضم إلى ختمة مع أحبابك',
-      'أنشئ مجموعة وحدد صفحات اليوم، أو انضم لمجموعة برمز أو رابط من صاحبك.'),
-  _Step(Icons.menu_book_rounded, 'اقرأ وردك اليومي',
-      'صفحات قليلة كل يوم، مثلاً ٤ صفحات، تقرؤها داخل التطبيق مع التلاوة والتفسير.'),
-  _Step(Icons.check_circle_rounded, 'اضغط «أنهيت وردي»',
-      'تظهر علامة صح بجانب اسمك فيتشجع أصحابك، وتكتمل الختمة معاً بإذن الله.'),
+  _Step(Icons.home_rounded, 'الرئيسية', 'يومك في صفحة واحدة',
+      'ورد اليوم ومهامك، ومواقيت الصلاة والقبلة، وآية أو حديث اليوم مع معناه.'),
+  _Step(Icons.chat_bubble_rounded, 'أعلى الرئيسية', 'رفيق، مساعدك',
+      'اكتب له أو تكلّم: يضيف مهامك، ويضبط تذكيراتك، ويحسب زكاتك، ويجيب أسئلتك.'),
+  _Step(Icons.menu_book_rounded, 'تبويب «الورد»', 'وردك اليومي',
+      'اختر كم صفحة تقرأ يومياً، ويحسب لك ورد اليوم. وإذا فاتك يوم تكمل من حيث وقفت.'),
+  _Step(Icons.groups_rounded, 'تبويب «الورد»', 'اختموا معاً',
+      'أنشئ ختمة جماعية مع أهلك أو انضم برابط. اضغط «أنهيت وردي» فتظهر علامة صح، وذكّر من تأخر.'),
+  _Step(Icons.auto_stories_rounded, 'تبويب «سور القرآن»', 'المصحف كاملاً',
+      'اقرأ أي سورة مع تلاوة الشيخ علي جابر والتفسير الميسر، واحفظ الآيات مع ملاحظاتك.'),
+  _Step(Icons.quiz_rounded, 'تبويب «أسئلة دينية»', 'تعلّم وأنت تستمتع',
+      'سؤال كل يوم، وأسئلة منوعة مع تلميح وشرح ومصدر لكل إجابة.'),
+  _Step(Icons.person_rounded, 'تبويب «حسابي»', 'حسابك وتذكيراتك',
+      'اسمك والتذكيرات واللغة والمظهر، وبياناتك محفوظة على كل أجهزتك.'),
 ];
 
 class _OnboardingScreenState extends State<OnboardingScreen> {
@@ -84,7 +92,17 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                           decoration: BoxDecoration(color: cs.primaryContainer, shape: BoxShape.circle),
                           child: Icon(s.icon, size: 60, color: cs.primary),
                         ),
-                        const SizedBox(height: 28),
+                        const SizedBox(height: 20),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: cs.secondaryContainer,
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Text(tr(s.where),
+                              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: cs.onSecondaryContainer)),
+                        ),
+                        const SizedBox(height: 12),
                         Text(tr(s.title),
                             textAlign: TextAlign.center,
                             style: GoogleFonts.amiri(fontSize: 28, fontWeight: FontWeight.bold, color: cs.primary)),
