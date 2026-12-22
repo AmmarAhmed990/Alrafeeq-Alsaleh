@@ -3,8 +3,8 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'calendar.dart' show gregorianMonths;
 import 'data.dart';
+import 'hijri_dates.dart';
 import 'i18n.dart';
 import 'progress.dart';
 import 'widgets.dart';

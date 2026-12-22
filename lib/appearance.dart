@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'notifier.dart';
+import 'reminders_hook.dart';
 import 'i18n.dart';
 
 /// الوضع الفاتح أو الداكن. الافتراضي فاتح، واختيار المستخدم يُحفظ على الجهاز.
@@ -100,7 +100,7 @@ class LangSwitch extends StatelessWidget {
     await setLang(l);
     try {
       final p = await SharedPreferences.getInstance();
-      await Notifier.apply(p); // نصوص التذكيرات باللغة الجديدة
+      await rescheduleReminders(p); // نصوص التذكيرات باللغة الجديدة
     } catch (_) {}
   }
 

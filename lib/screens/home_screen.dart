@@ -12,6 +12,7 @@ import '../home_parts.dart';
 
 import '../data.dart';
 import '../progress.dart';
+import '../praise.dart';
 import '../prayer.dart';
 import '../responsive.dart';
 import '../widgets.dart';
@@ -613,6 +614,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 onToggle: (v) {
                   t['d'] = v;
                   _saveTasks();
+                  if (v) showPraise(context);
                 },
                 onDelete: () => _removeTask(t),
               ),

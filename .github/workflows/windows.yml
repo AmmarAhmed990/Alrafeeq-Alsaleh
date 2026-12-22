@@ -1,0 +1,109 @@
+name: Build Windows app
+
+# نسخة الكمبيوتر (ويندوز): مواقيت الصلاة وتنبيهاتها فقط (lib/main_desktop.dart).
+# تُبنى وتُجرَّب على ويندوز، ثم يُرفع المثبّت AlrafeeqSetup.exe إلى release «latest» من main فقط.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, main-gjm1ou]
+    paths:
+      - lib/main_desktop.dart
+      - lib/desktop_notifier.dart
+      - lib/prayer_core.dart
+      - lib/hijri_dates.dart
+      - lib/theme.dart
+      - tools/patch_windows.py
+      - tools/windows_installer.iss
+      - tools/test_windows.ps1
+      - .github/workflows/windows.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-${{ github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
+        with:
+          channel: stable
+          flutter-version: 3.50.1
+
+      - name: Build the app
+        shell: bash
+        env:
+          PYTHONUTF8: '1'
+        run: |
+          set -euo pipefail
+          flutter create --org com.alrafeeq --project-name alrafeeq_prayer --platforms windows desktop
+          cd desktop
+          # حزم نسخة الكمبيوتر فقط (بلا supabase ولا صوت)
+          flutter pub add shared_preferences google_fonts timezone "flutter_local_notifications:^19.0.0" hijri "adhan:2.0.0+1" "geolocator:^14.0.0"
+          flutter pub add flutter_localizations --sdk=flutter
+          flutter pub add "dev:flutter_launcher_icons:^0.14.4"
+          rm -rf lib test
+          cp -r ../lib lib
+          mkdir -p assets/icon assets/fonts
+          cp ../assets/icon/brand.png ../assets/icon/icon.png assets/icon/
+          for w in Regular Medium Bold; do curl -fsSL --retry 3 -o assets/fonts/Tajawal-$w.ttf "https://raw.githubusercontent.com/google/fonts/main/ofl/tajawal/Tajawal-$w.ttf"; done
+          python ../tools/patch_windows.py .
+          printf '%s\n' 'flutter_launcher_icons:' '  android: false' '  ios: false' '  image_path: "assets/icon/icon.png"' '  windows:' '    generate: true' '    image_path: "assets/icon/icon.png"' '    icon_size: 256' > flutter_launcher_icons.yaml
+          dart run flutter_launcher_icons
+          flutter build windows --release -t lib/main_desktop.dart --build-name "1.0.$GITHUB_RUN_NUMBER" --build-number "$GITHUB_RUN_NUMBER"
+
+      - name: Bundle the Visual C++ runtime and make the installer
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $src = "$PWD\desktop\build\windows\x64\runner\Release"
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
+          $crt = Get-ChildItem "$vs\VC\Redist\MSVC\*\x64\Microsoft.VC*.CRT" -Directory | Sort-Object FullName | Select-Object -Last 1
+          Copy-Item "$($crt.FullName)\msvcp140*.dll", "$($crt.FullName)\vcruntime140*.dll" $src
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup --no-progress -y }
+          & $iscc /Q "/DSrc=$src" "/DVer=1.0.$env:GITHUB_RUN_NUMBER" "/DOut=$PWD\dist" tools\windows_installer.iss
+          if ($LASTEXITCODE) { throw "ISCC failed: $LASTEXITCODE" }
+          Get-ChildItem dist
+
+      # يثبّت البرنامج ويفتحه ويتأكد من جدولة التنبيهات ثم من حذفها مع الإزالة
+      - name: Install, run and uninstall
+        shell: powershell
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File tools\test_windows.ps1
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: windows-screenshots
+          path: shots/*.png
+          if-no-files-found: ignore
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: alrafeeq-windows
+          path: dist/AlrafeeqSetup.exe
+
+  release:
+    if: github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: alrafeeq-windows
+
+      - name: Upload the installer to the latest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release upload latest AlrafeeqSetup.exe --clobber

@@ -1,10 +1,10 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
-import 'package:hijri/hijri_calendar.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'data.dart';
+import 'hijri_dates.dart';
 import 'i18n.dart';
 import 'notifier.dart';
 import 'responsive.dart';
@@ -58,14 +58,6 @@ class DaySeason {
   const DaySeason(this.title, {this.major = true});
 }
 
-HijriCalendar? hijriOf(DateTime d) {
-  try {
-    return HijriCalendar.fromDate(d);
-  } catch (_) {
-    return null;
-  }
-}
-
 List<DaySeason> seasonsOn(DateTime d) {
   final h = hijriOf(d);
   if (h == null) return const [];
@@ -86,14 +78,6 @@ List<DaySeason> seasonsOn(DateTime d) {
   return out;
 }
 
-const gregorianMonths = [
-  'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
-  'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر',
-];
-const hijriMonths = [
-  'محرم', 'صفر', 'ربيع الأول', 'ربيع الآخر', 'جمادى الأولى', 'جمادى الآخرة',
-  'رجب', 'شعبان', 'رمضان', 'شوال', 'ذو القعدة', 'ذو الحجة',
-];
 const _weekdays = ['أحد', 'اثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'];
 
 // ---------- صفحة التقويم ----------
