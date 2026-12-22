@@ -74,6 +74,7 @@ lib/
   reminders_hook.dart  rescheduleReminders: Notifier.apply في التطبيق، وDesktopNotifier.apply في الكمبيوتر
   theme.dart           appTheme (مشترك)، hijri_dates.dart: hijriOf وأسماء الشهور
   praise.dart          showPraise: «تم إتمام المهمة، كفو عليك» وسط الشاشة نحو ثانيتين عند إنهاء مهمة
+  desktop_download.dart  زر «حمّل نسخة الكمبيوتر» في بطاقة المواقيت: يظهر في الويب من ويندوز فقط (windowsAppUrl في config.dart)
   prayer.dart          بطاقة الرئيسية (العنوان وتحته تاريخ اليوم ميلادي وهجري، وزرّا المدينة والقبلة)
   qibla.dart           QiblaScreen: اتجاه القبلة من موقع المواقيت (وزر «حدد موقعك» إن لم يُحدد)، بوصلة حية في أندرويد (flutter_compass) وفي الويب على الجوال (`window.rafeeqCompass` في push.js: webkitCompassHeading في الآيفون بعد زر «فعّل البوصلة»، وdeviceorientationabsolute في أندرويد)، مع تنعيم الاتجاه، والسهم سهم عادي رمادي يصير أخضر عند الاتجاه الصحيح (فرق أقل من ٥°)؛ وزاوية ثابتة إن لم يرسل الجهاز اتجاهه
   hadith_data.dart     أحاديث «حديث اليوم» مع الكتاب والرقم والحكم، و`hadithMeanings` (معنى مختصر لكل حديث بنفس الترتيب)

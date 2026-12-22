@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'adhkar.dart';
 import 'data.dart';
+import 'desktop_download.dart';
 import 'i18n.dart';
 import 'prayer_core.dart';
 import 'qibla.dart';
@@ -82,6 +83,7 @@ class _PrayerTimesCardState extends State<PrayerTimesCard> {
             icon: const Icon(Icons.location_on_outlined),
             label: Text(tr('حدد مدينتك')),
           ),
+          const DesktopDownloadButton(),
         ]),
       );
     }
@@ -189,6 +191,7 @@ class _PrayerTimesCardState extends State<PrayerTimesCard> {
             label: Text(tr('أدعية بين الأذان والإقامة')),
           ),
         ),
+        const DesktopDownloadButton(),
       ]),
     );
   }

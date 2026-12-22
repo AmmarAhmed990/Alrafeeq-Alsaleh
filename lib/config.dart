@@ -8,6 +8,9 @@ const webUrl = 'https://alrafeeq-alsaleh.pages.dev';
 // Fill in the source of the file you put there. Leave empty to show nothing.
 const localQuranCredit = 'alquran.cloud · الرسم العثماني';
 
+/// مثبّت نسخة الكمبيوتر (يرفعه windows.yml إلى release «latest»).
+const windowsAppUrl = 'https://github.com/AmmarAhmed990/Alrafeeq-Alsaleh/releases/download/latest/AlrafeeqSetup.exe';
+
 /// بريد التواصل (أخطاء النص، الخصوصية).
 const contactEmail = 'alrafeeqalsalehcontact@gmail.com';
 

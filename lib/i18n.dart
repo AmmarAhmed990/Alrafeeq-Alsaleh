@@ -852,5 +852,10 @@ const _en = <String, String>{
   'تصلك التنبيهات والتطبيق مغلق، ما دام الكمبيوتر يعمل.': 'Alerts arrive even when the app is closed, as long as the computer is on.',
   'تنبيهات الصلاة مفعّلة': 'Prayer alerts are on',
   'تصلك تنبيهات الصلوات الخمس على هذا الجهاز.': 'You will get alerts for the five prayers on this device.',
+  'حمّل نسخة الكمبيوتر': 'Download the desktop app',
+  'نسخة الكمبيوتر (ويندوز)': 'Desktop app (Windows)',
+  'مواقيت الصلاة وتنبيهاتها فقط، وتصلك والبرنامج مغلق.': 'Prayer times and their alerts only. Alerts arrive even when the app is closed.',
+  'قد يعرض ويندوز تحذيراً عند التثبيت لأن البرنامج غير موقّع بشهادة. للمتابعة اضغط More info ثم Run anyway.': 'Windows may show a warning during setup because the app is not signed with a certificate. To continue, choose More info, then Run anyway.',
+  'تحميل': 'Download',
   'حسب تقويم أم القرى': 'Umm al-Qura calendar',
 };
