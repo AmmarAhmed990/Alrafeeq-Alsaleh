@@ -8,6 +8,7 @@ New-Item -ItemType Directory -Force shots | Out-Null
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 
 function Scheduled { @([Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier($aumid).GetScheduledToastNotifications()) }
+function Shown { @([Windows.UI.Notifications.ToastNotificationManager]::History.GetHistory($aumid)).Count }
 function Shot($name) {
   $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
   $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
@@ -52,13 +53,25 @@ $before = (Scheduled).Count
 $real = [Diagnostics.Stopwatch]::StartNew(); $t0 = Get-Date
 try {
   Set-Date $first.DeliveryTime.LocalDateTime.AddSeconds(-15) | Out-Null
-  Start-Sleep 25
+  $shown = 0
+  for ($s = 1; $s -le 20; $s++) {
+    Start-Sleep 2
+    $shown = [Math]::Max($shown, (Shown))
+    if ($shown) { break }
+  }
+  Start-Sleep 1
   Shot '3_alert'
   $after = (Scheduled).Count
-  $shown = @([Windows.UI.Notifications.ToastNotificationManager]::History.GetHistory($aumid)).Count
 } finally { Set-Date $t0.Add($real.Elapsed) | Out-Null }
 Write-Host "app closed: scheduled $before -> $after, delivered in action center: $shown"
 if ($after -ge $before) { Write-Host '::warning::The alert was not delivered on this runner' }
+
+# does this runner show toasts at all? (a plain toast sent directly, same app id)
+$notifier = [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier($aumid)
+$xml = [Windows.UI.Notifications.ToastNotificationManager]::GetTemplateContent('ToastText01')
+$notifier.Show([Windows.UI.Notifications.ToastNotification]::new($xml))
+Start-Sleep 3
+Write-Host "notifier setting: $($notifier.Setting), direct toast in action center: $(Shown)"
 
 # 4) uninstall removes the alerts
 Start-Process -Wait "$env:LOCALAPPDATA\Programs\Alrafeeq\unins000.exe" '/VERYSILENT /SUPPRESSMSGBOXES'
@@ -66,3 +79,12 @@ Start-Sleep 5
 $left = (Scheduled).Count
 Write-Host "scheduled after uninstall: $left, exe left: $(Test-Path $app)"
 if ($left -ne 0) { throw 'alerts left after uninstall' }
+
+# TEMP: screenshots in the log
+foreach ($f in Get-ChildItem shots\*.png) {
+  $img = [System.Drawing.Image]::FromFile($f.FullName)
+  $ms = New-Object IO.MemoryStream
+  $img.Save($ms, [System.Drawing.Imaging.ImageFormat]::Jpeg); $img.Dispose()
+  $b64 = [Convert]::ToBase64String($ms.ToArray())
+  for ($i = 0; $i -lt $b64.Length; $i += 3000) { Write-Host "SHOT|$($f.BaseName)|$($b64.Substring($i, [Math]::Min(3000, $b64.Length - $i)))" }
+}
