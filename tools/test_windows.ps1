@@ -80,12 +80,3 @@ Start-Sleep 5
 $left = (Scheduled).Count
 Write-Host "scheduled after uninstall: $left, exe left: $(Test-Path $app)"
 if ($left -ne 0) { throw 'alerts left after uninstall' }
-
-# TEMP: screenshots in the log
-foreach ($f in Get-ChildItem shots\*.png) {
-  $img = [System.Drawing.Image]::FromFile($f.FullName)
-  $ms = New-Object IO.MemoryStream
-  $img.Save($ms, [System.Drawing.Imaging.ImageFormat]::Jpeg); $img.Dispose()
-  $b64 = [Convert]::ToBase64String($ms.ToArray())
-  for ($i = 0; $i -lt $b64.Length; $i += 3000) { Write-Host "SHOT|$($f.BaseName)|$($b64.Substring($i, [Math]::Min(3000, $b64.Length - $i)))" }
-}

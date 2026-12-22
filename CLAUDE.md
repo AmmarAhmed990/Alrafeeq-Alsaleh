@@ -70,7 +70,7 @@ lib/
   ayat_data.dart       آيات «آية اليوم» (نص عثماني من alquran.cloud)
   prayer_core.dart     حساب المواقيت (حزمة adhan، أم القرى) واختيار المدينة أو الموقع (يبقى على الجهاز): مشترك بين التطبيق ونسخة الكمبيوتر
   main_desktop.dart    نسخة الكمبيوتر (ويندوز): مواقيت الصلاة وتنبيهاتها فقط، بلا حساب ولا Supabase. لا تستورد فيها ما يجرّ supabase
-  desktop_notifier.dart  DesktopNotifier: يجدول تنبيهات الصلاة في ويندوز نفسه لـ ٣٠ يوماً (قبل الأذان بعشر دقائق، وعند دخول الوقت)، فتصل والتطبيق مغلق، وتتجدد عند فتحه
+  desktop_notifier.dart  DesktopNotifier: يجدول تنبيهات الصلاة في ويندوز نفسه لـ ٣٠ يوماً (قبل الأذان بعشر دقائق، وعند دخول الوقت)، فتصل والتطبيق مغلق، وتتجدد عند فتحه. لا تحذف التنبيه الترحيبي (show مرة واحدة، prefs d_welcomed): بدونه يتجاهل ويندوز كل التنبيهات المجدولة
   reminders_hook.dart  rescheduleReminders: Notifier.apply في التطبيق، وDesktopNotifier.apply في الكمبيوتر
   theme.dart           appTheme (مشترك)، hijri_dates.dart: hijriOf وأسماء الشهور
   praise.dart          showPraise: «تم إتمام المهمة، كفو عليك» وسط الشاشة نحو ثانيتين عند إنهاء مهمة
