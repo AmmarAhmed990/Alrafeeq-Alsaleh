@@ -1,0 +1,48 @@
+name: Toast probe (temporary)
+on:
+  push:
+    branches: [main-gjm1ou]
+    paths: [.github/workflows/toast-probe.yml]
+permissions:
+  contents: read
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, windows-2025]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - shell: powershell
+        run: |
+          [void][Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime]
+          [void][Windows.Data.Xml.Dom.XmlDocument, Windows.Data.Xml.Dom, ContentType = WindowsRuntime]
+          $M = [Windows.UI.Notifications.ToastNotificationManager]
+          $simple = '<toast><visual><binding template="ToastGeneric"><text>T</text><text>B</text></binding></visual></toast>'
+          $plugin = '<toast duration="long" useButtonStyle="true"><visual><binding template="ToastGeneric"><text>T</text><text>B</text></binding></visual><actions/></toast>'
+          function Reg($id, $activator) {
+            $k = "HKCU:\Software\Classes\AppUserModelId\$id"; New-Item $k -Force | Out-Null
+            Set-ItemProperty $k DisplayName 'Test'
+            if ($activator) { Set-ItemProperty $k CustomActivator '{6f0b7c1e-3a52-4d0e-9c58-2f6a1f0f7b41}' }
+          }
+          function Doc($x) { $d = New-Object Windows.Data.Xml.Dom.XmlDocument; $d.LoadXml($x); $d }
+          $ps = '{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\WindowsPowerShell\v1.0\powershell.exe'
+          Reg 'Probe.A' $true; Reg 'Probe.B' $false; Reg 'Probe.C' $true; Reg 'Probe.D' $false; Reg 'Probe.E' $true; Reg 'Probe.F' $true
+          $sched = [ordered]@{ 'Probe.A' = $simple; 'Probe.B' = $simple; 'Probe.C' = $plugin; 'Probe.D' = $plugin; $ps = $simple }
+          foreach ($id in $sched.Keys) {
+            $n = $M::CreateToastNotifier($id)
+            $n.AddToSchedule([Windows.UI.Notifications.ScheduledToastNotification]::new((Doc $sched[$id]), [DateTimeOffset]::Now.AddSeconds(15)))
+          }
+          # E: shown directly with the plugin XML; F: one direct toast first, then a scheduled one
+          $M::CreateToastNotifier('Probe.E').Show([Windows.UI.Notifications.ToastNotification]::new((Doc $plugin)))
+          $f = $M::CreateToastNotifier('Probe.F'); $f.Show([Windows.UI.Notifications.ToastNotification]::new((Doc $simple)))
+          $f.AddToSchedule([Windows.UI.Notifications.ScheduledToastNotification]::new((Doc $simple), [DateTimeOffset]::Now.AddSeconds(15)))
+          foreach ($t in 8, 14, 20) {
+            Start-Sleep $t
+            foreach ($id in @($sched.Keys) + 'Probe.E', 'Probe.F') {
+              $n = $M::CreateToastNotifier($id)
+              $id2 = $id; if ($id.Length -gt 20) { $id2 = 'PowerShell' }
+              Write-Host "RES $(Get-Date -f mm:ss) $id2 scheduled=$(@($n.GetScheduledToastNotifications()).Count) shown=$(@($M::History.GetHistory($id)).Count)"
+            }
+          }
+          Get-WinEvent -LogName 'Microsoft-Windows-PushNotification-Platform/Operational' -MaxEvents 40 -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "EV $($_.Id) $($_.Message -replace '\s+', ' ')" }
