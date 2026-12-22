@@ -5,6 +5,17 @@ import * as webpush from "jsr:@negrel/webpush@0.5";
 
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 
+// خدمات الإشعارات المعروفة فقط، حتى لا يُستخدم الخادم لإرسال طلبات إلى عناوين أخرى.
+const PUSH_HOST = /^(fcm\.googleapis\.com|([a-z0-9-]+\.)*push\.apple\.com|updates\.push\.services\.mozilla\.com|([a-z0-9-]+\.)+notify\.windows\.com)$/;
+function allowedEndpoint(e: string): boolean {
+  try {
+    const u = new URL(e);
+    return u.protocol === "https:" && u.port === "" && !u.username && PUSH_HOST.test(u.hostname);
+  } catch {
+    return false;
+  }
+}
+
 let server: webpush.ApplicationServer | null = null;
 let cronSecret: string | null = null;
 
@@ -29,13 +40,20 @@ Deno.serve(async (req) => {
   if (req.headers.get("x-cron-secret") !== cronSecret) return new Response("forbidden", { status: 403 });
 
   const { data, error } = await sb.rpc("take_due_pushes");
-  if (error) return new Response(error.message, { status: 500 });
+  if (error) {
+    console.error("take_due_pushes", error.message);
+    return new Response("error", { status: 500 });
+  }
   const rows = (data ?? []) as { endpoint: string; p256dh: string; auth: string; title: string; body: string }[];
   if (rows.length === 0) return new Response("0");
 
   const srv = await appServer();
   let sent = 0;
   await Promise.all(rows.map(async (r) => {
+    if (!allowedEndpoint(r.endpoint)) {
+      console.warn("security", JSON.stringify({ event: "push_endpoint_denied" }));
+      return;
+    }
     try {
       const sub = srv.subscribe({ endpoint: r.endpoint, keys: { p256dh: r.p256dh, auth: r.auth } });
       await sub.pushTextMessage(JSON.stringify({ title: r.title, body: r.body }), { ttl: 1800 });

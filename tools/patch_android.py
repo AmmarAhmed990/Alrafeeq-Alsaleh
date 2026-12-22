@@ -149,3 +149,11 @@ if 'android:scheme="alrafeeq"' not in t:
     t = t[:i] + deep + t[i:]
     open(m, 'w', encoding='utf8').write(t)
 print('patched deep link')
+
+# 5) الأمان: لا نسخ احتياطي لبيانات التطبيق (جلسة الدخول محفوظة فيها)، ولا اتصال HTTP غير مشفّر.
+t = open(m, encoding='utf8').read()
+for attr in ('android:allowBackup="false"', 'android:fullBackupContent="false"', 'android:usesCleartextTraffic="false"'):
+    if attr.split('=')[0] not in t:
+        t = t.replace('<application', '<application\n        ' + attr, 1)
+open(m, 'w', encoding='utf8').write(t)
+print('patched backup + cleartext')

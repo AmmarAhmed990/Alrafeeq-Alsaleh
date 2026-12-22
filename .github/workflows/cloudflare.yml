@@ -32,11 +32,11 @@ jobs:
             exit 1
           fi
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
 
-      - uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
           channel: stable
           flutter-version: 3.50.1
@@ -67,6 +67,7 @@ jobs:
           flutter build web --release --base-href / --no-web-resources-cdn
           cp ../web_static/*.html build/web/
           cp ../web_static/_headers build/web/
+          python3 ../tools/patch_headers.py build/web
           cp ../web_static/push.js ../web_static/push-sw.js build/web/
           # النسخة التجريبية لا تظهر في محركات البحث
           if [ "$GITHUB_REF_NAME" != "main" ]; then printf '/*\n  X-Robots-Tag: noindex, nofollow\n' >> build/web/_headers; fi
@@ -74,7 +75,7 @@ jobs:
           V="${GITHUB_SHA:0:8}"
           mkdir -p "build/web/v/$V" && mv build/web/assets "build/web/v/$V/assets"
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
 

@@ -42,7 +42,7 @@
   - `ios.yml` يدوي فقط: بناء iOS بدون توقيع (التوقيع والرفع لـ TestFlight بعد تفعيل حساب Apple Developer). **لا تشغّله إلا إذا طلب المالك صراحة**: البناء الحالي APK والويب فقط.
   - `cloudflare.yml` يبني نسخة الويب وينشرها على Cloudflare Pages (`alrafeeq-alsaleh.pages.dev`) مع `web_static/*.html` عند كل push إلى main. يحتاج secrets: `CLOUDFLARE_API_TOKEN` و`CLOUDFLARE_ACCOUNT_ID`.
   - `netlify.yml` صار يدوياً فقط (نفد رصيد Netlify المجاني في ديسمبر ٢٠٢٦).
-  - `pages.yml` (GitHub Pages) صار يدوياً فقط، لأن المستودع خاص والخطة مجانية.
+  - `pages.yml` (GitHub Pages) صار يدوياً فقط، لأن النشر على Cloudflare.
 
 ## هيكل الملفات
 
@@ -95,8 +95,9 @@ tools/patch_pubspec.py               الأصول والخطوط في pubspec
 tools/patch_signing.py               توقيع APK/AAB الإصدار بمفتاح ثابت
 tools/patch_ios.py                   Info.plist: الاسم، رابط alrafeeq://، وصف إذن الموقع، تشغيل الصوت في الخلفية، iOS 13
 tools/patch_web.py                   web/index.html: العنوان والوصف وشاشة تحميل HTML فورية وتحميل مسبق لـ main.dart.js وCanvasKit (الويب يُبنى بـ --no-web-resources-cdn)
-web_static/_headers                  التخزين في المتصفح: الملفات الثابتة تحت /v/<أول ٨ من الـ commit>/assets/ (assetBase في flutter_bootstrap.js يكتبه patch_web.py، وcloudflare.yml ينقل assets إليها) فتُخزَّن سنة؛ والباقي no-cache
-web_static/                          privacy.html، terms.html، push.js (window.rafeeqPush)، push-sw.js (service worker للإشعارات فقط)
+tools/patch_headers.py               يضيف Content-Security-Policy إلى _headers بعد البناء (بصمات السكربتات المضمّنة). أي نطاق خارجي جديد (API، صوت، صور) يُضاف فيه وإلا حجبه المتصفح
+web_static/_headers                  هيدرز الأمان (HSTS، X-Frame-Options، Permissions-Policy)، والتخزين في المتصفح: الملفات الثابتة تحت /v/<أول ٨ من الـ commit>/assets/ (assetBase في flutter_bootstrap.js يكتبه patch_web.py، وcloudflare.yml ينقل assets إليها) فتُخزَّن سنة؛ والباقي no-cache
+web_static/                          privacy.html، terms.html، 404.html (يجعل المسارات غير الموجودة ترجع 404)، push.js (window.rafeeqPush)، push-sw.js (service worker للإشعارات فقط)
 assets/icon (الشعار الجديد: icon/brand/icon_fg/icon_bg)، assets/loading/loading.webp (الشعار المتحرك، ~٢٠٠ كيلوبايت، مضغوط من GIF المالك؛ يُنسخ للويب باسم splash.webp)، assets/quran، assets/sounds/correct.mp3 (رنّة قصيرة عند الإجابة الصحيحة في الأسئلة)
 setup.ps1                            بناء محلي على ويندوز
 ```
@@ -122,7 +123,7 @@ setup.ps1                            بناء محلي على ويندوز
 - **Git:**
   - الرفع بـ `git -c push.negotiate=true push origin HEAD:main`.
   - لا تُضف سطور `Co-Authored-By` أو أي إشارة للذكاء الاصطناعي في الـ commits.
-  - المستودع خاص. تنزيل الـ APK من الـ release يحتاج تسجيل الدخول في GitHub.
+  - المستودع عام (ديسمبر ٢٠٢٦): لا تكتب فيه أي سر، ولا ثغرة لم تُصلح بعد.
   - بعد كل تعديل: ادمج في main ليُنشر، ثم أرسل للمستخدم رابط الموقع (`alrafeeq-alsaleh.pages.dev`) فقط. الـ APK يبقى في GitHub release `latest` ولا يُرسل.
 
 ## ما خلصناه
@@ -161,6 +162,11 @@ setup.ps1                            بناء محلي على ويندوز
   - التحديثات المباشرة عبر قنوات Broadcast خاصة `group:<code>` بدل postgres_changes.
   - الدخول يقبل رجوع `code` فقط (لا `access_token` في الرابط)، ولا تُنقل بيانات الجهاز لحساب لم يبدأ المستخدم الدخول إليه.
   - في CI: توكن Netlify في خطوات النشر فقط، وصلاحية الكتابة لمهمة الإصدار فقط، و`supabase_flutter:2.18.3` مثبت، ومفتاح توقيع APK ثابت من الأسرار (`ANDROID_KEYSTORE_BASE64`، `ANDROID_KEYSTORE_PASSWORD`، `ANDROID_KEY_ALIAS`) إن وُجدت.
+- المراجعة الأمنية قبل الإطلاق (٢٢ ديسمبر ٢٠٢٦، ٢٧ نقطة):
+  - الموقع: CSP وHSTS ومنع التضمين في إطار، و404 حقيقي، وCORS لنطاق الموقع فقط.
+  - دالة `rafeeq`: تقبل نطاقات `ALLOWED_ORIGINS` فقط (أندرويد بلا Origin)، و٢٠ طلباً في الدقيقة لكل مستخدم (429)، وحد لحجم الطلب، وسجل `security` في Logs. أي دومين جديد للموقع يُضاف في `ALLOWED_ORIGINS` وفي `_headers`.
+  - دالة `push-send`: ترسل لخدمات الإشعارات المعروفة فقط.
+  - أندرويد: `allowBackup=false` ولا HTTP غير مشفّر. وCI: كل actions مثبتة بـ commit SHA.
 - أذكار بعد الصلاة، والرقية الشرعية بمصادرها، و«حديث اليوم» في الرئيسية، واتجاه القبلة (زر البوصلة في بطاقة المواقيت).
 - بناء APK: إذا كان سر `ANDROID_KEYSTORE_BASE64` غير صالح يُبنى بتوقيع debug مع تحذير.
 - التذكيرات في حسابي خانة واحدة فيها عدد المفعّل، وتُفتح القائمة عند الضغط.

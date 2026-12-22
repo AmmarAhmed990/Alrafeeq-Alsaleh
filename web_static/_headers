@@ -1,3 +1,13 @@
+# هيدرز الأمان لكل الصفحات. سطر Content-Security-Policy يضيفه tools/patch_headers.py بعد البناء
+# (يحسب بصمة السكربتات المضمّنة في index.html).
+/*
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: geolocation=(self), microphone=(self), accelerometer=(self), gyroscope=(self), magnetometer=(self), camera=(), payment=(), usb=()
+  Access-Control-Allow-Origin: https://alrafeeq-alsaleh.pages.dev
+
 # Cloudflare Pages: التخزين في المتصفح.
 # ملفات Flutter الثابتة (الخطوط والصور) تُنشر تحت /v/<الإصدار>/assets/ بمسار جديد مع كل إصدار،
 # فتُخزَّن طويلاً بأمان. المسار القديم /assets/ والمحرك /canvaskit/ يُتحقق منهما كل مرة (ETag).

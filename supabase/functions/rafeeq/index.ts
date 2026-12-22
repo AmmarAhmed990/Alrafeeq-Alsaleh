@@ -13,9 +13,15 @@ const LIMIT = 30;
 // كل استدعاء للنموذج يُحسب (ومنها استكمالات الأدوات) حتى لا يُتجاوز الحد
 const CALL_LIMIT = 150;
 const MAX_BODY_CHARS = 200_000;
+const MAX_REQUEST_BYTES = 3_000_000; // يكفي أطول تسجيل صوتي مسموح
+// حد الدقيقة لكل مستخدم. العدّ في ذاكرة الخادم (تقريبي عند تعدد النسخ)، والحد اليومي القاطع في قاعدة البيانات.
+const PER_MINUTE = 20;
 
+// المتصفح: نطاقات الموقع فقط. تطبيق أندرويد لا يرسل Origin.
+const ALLOWED_ORIGINS = ["https://alrafeeq-alsaleh.pages.dev", "https://preview.alrafeeq-alsaleh.pages.dev"];
 const cors = {
-  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Origin": ALLOWED_ORIGINS[0],
+  "Vary": "Origin",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
@@ -25,6 +31,35 @@ const json = (b: unknown, status = 200) =>
     status,
     headers: { ...cors, "Content-Type": "application/json" },
   });
+
+/// سجل الحركات المشبوهة (Supabase → Edge Functions → rafeeq → Logs، ابحث عن "security"). بلا محتوى المحادثة.
+const security = (event: string, extra: Record<string, unknown> = {}) =>
+  console.warn("security", JSON.stringify({ event, ...extra }));
+
+const hits = new Map<string, number[]>();
+function tooFast(id: string): boolean {
+  const now = Date.now();
+  if (hits.size > 5000) hits.clear();
+  const recent = (hits.get(id) ?? []).filter((t) => now - t < 60_000);
+  recent.push(now);
+  hits.set(id, recent.slice(-PER_MINUTE - 1));
+  return recent.length > PER_MINUTE;
+}
+
+/// يقرأ الطلب بحد أقصى للحجم، ويرجع null إذا تجاوزه.
+async function readLimited(req: Request): Promise<string | null> {
+  if (Number(req.headers.get("content-length") ?? 0) > MAX_REQUEST_BYTES) return null;
+  if (!req.body) return "";
+  const dec = new TextDecoder();
+  let out = "";
+  let size = 0;
+  for await (const chunk of req.body) {
+    size += chunk.byteLength;
+    if (size > MAX_REQUEST_BYTES) return null;
+    out += dec.decode(chunk, { stream: true });
+  }
+  return out + dec.decode();
+}
 
 const tools = [
   {
@@ -302,6 +337,17 @@ async function transcribe(key: string, audio: { data?: unknown; mime?: unknown }
 }
 
 Deno.serve(async (req) => {
+  const origin = req.headers.get("Origin");
+  if (origin && !ALLOWED_ORIGINS.includes(origin)) {
+    security("origin_denied", { origin: origin.slice(0, 200) });
+    return json({ error: "origin" }, 403);
+  }
+  const res = await handle(req);
+  if (origin) res.headers.set("Access-Control-Allow-Origin", origin);
+  return res;
+});
+
+async function handle(req: Request): Promise<Response> {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "method" }, 405);
 
@@ -310,19 +356,32 @@ Deno.serve(async (req) => {
   const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
   const { data: auth } = await admin.auth.getUser(token);
   const user = auth?.user;
-  if (!user) return json({ error: "unauthorized" }, 401);
+  if (!user) {
+    security("bad_token");
+    return json({ error: "unauthorized" }, 401);
+  }
   if (user.is_anonymous) return json({ error: "signin_required" }, 403);
+  if (tooFast(user.id)) {
+    security("rate_limited", { user: user.id });
+    return json({ error: "busy" }, 429);
+  }
 
   const geminiKey = Deno.env.get("GEMINI_API_KEY");
   const apiKey = Deno.env.get("ANTHROPIC_API_KEY");
   if (!geminiKey && !apiKey) return json({ error: "no_api_key" }, 500);
 
   let body: { messages?: unknown[]; context?: Record<string, unknown>; lang?: string; audio?: Any };
+  const raw = await readLimited(req);
+  if (raw === null) {
+    security("too_large", { user: user.id });
+    return json({ error: "too_large" }, 413);
+  }
   try {
-    body = await req.json();
+    body = JSON.parse(raw);
   } catch {
     return json({ error: "bad_json" }, 400);
   }
+  if (!body || typeof body !== "object" || Array.isArray(body)) return json({ error: "bad_json" }, 400);
 
   if (body.audio) {
     if (!geminiKey) return json({ error: "no_api_key" }, 500);
@@ -414,4 +473,4 @@ Deno.serve(async (req) => {
   }
   const out = await r.json();
   return json({ content: out.content, stop_reason: out.stop_reason, remaining, limit: LIMIT });
-});
+}
