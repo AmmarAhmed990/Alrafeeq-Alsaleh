@@ -15,6 +15,7 @@ import 'prayer_core.dart';
 class DesktopNotifier {
   static const beforeOn = 'd_before_on', atOn = 'd_at_on';
   static const days = 30;
+  static const _welcomed = 'd_welcomed';
 
   /// معرّف التطبيق في ويندوز: نفسه في tools/windows_installer.iss.
   static const appId = 'Alrafeeq.Alsaleh.Prayer';
@@ -55,6 +56,12 @@ class DesktopNotifier {
       await _plugin.cancelAll();
       final before = p.getBool(beforeOn) ?? true, at = p.getBool(atOn) ?? true;
       if (!hasLocation(p) || (!before && !at)) return true;
+      // ضروري: ويندوز يتجاهل التنبيهات المجدولة لبرنامج لم يعرض أي تنبيه مباشر من قبل.
+      if (!(p.getBool(_welcomed) ?? false)) {
+        await _plugin.show(9998, tr('تنبيهات الصلاة مفعّلة'), tr('تصلك تنبيهات الصلوات الخمس على هذا الجهاز.'),
+            const NotificationDetails(windows: WindowsNotificationDetails()));
+        await p.setBool(_welcomed, true);
+      }
       final now = DateTime.now();
       for (var d = 0; d < days; d++) {
         final times = fivePrayers(prayerTimesFor(p, DateTime(now.year, now.month, now.day + d))!);

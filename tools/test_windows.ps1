@@ -38,7 +38,12 @@ foreach ($k in 1, 2) {
   $p = Start-Process $app -PassThru
   Start-Sleep 15
   if ($p.HasExited) { throw "app exited: $($p.ExitCode)" }
-  if ($k -eq 1) { Shot '2_with_city' }
+  if ($k -eq 1) {
+    Shot '2_with_city'
+    # the app must show one direct toast, or Windows ignores its scheduled ones
+    Write-Host "welcome alert: $(Shown)"
+    if ((Shown) -ne 1) { throw 'no welcome alert' }
+  }
   Stop-Process $p; $p.WaitForExit()
   $counts += (Scheduled).Count
 }
@@ -47,13 +52,16 @@ if ($counts[0] -lt 280 -or $counts[0] -gt 301) { throw 'unexpected count' }
 if ([Math]::Abs($counts[0] - $counts[1]) -gt 1) { throw 'duplicates' }
 
 # 3) app closed: Windows itself delivers the alert.
+#    The notification service is restarted first (as after a reboot).
 #    A longitude where Dhuhr begins about two minutes from now (4 minutes per degree), so the clock is not touched.
 $now = [DateTime]::UtcNow
-$lng = (720 - ($now.TimeOfDay.TotalMinutes + 2.5)) / 4
-[IO.File]::WriteAllText("$prefs\shared_preferences.json", ('{"flutter.pt_lat":21.4225,"flutter.pt_lng":' + $lng.ToString('F4', [Globalization.CultureInfo]::InvariantCulture) + '}'))
+$lng = (720 - ($now.TimeOfDay.TotalMinutes + 3)) / 4
+[IO.File]::WriteAllText("$prefs\shared_preferences.json", ('{"flutter.pt_lat":21.4225,"flutter.pt_lng":' + $lng.ToString('F4', [Globalization.CultureInfo]::InvariantCulture) + ',"flutter.d_welcomed":true}'))
 $p = Start-Process $app -PassThru
 Start-Sleep 12
 Stop-Process $p; $p.WaitForExit()
+Get-Service 'WpnUserService*' | Restart-Service -Force
+Start-Sleep 2
 $first = Scheduled | Sort-Object DeliveryTime | Select-Object -First 1
 $wait = ($first.DeliveryTime.UtcDateTime - [DateTime]::UtcNow).TotalSeconds
 Write-Host "app closed; next alert in $([int]$wait) s, in action center now: $(Shown)"
@@ -64,13 +72,7 @@ Shot '3_alert'
 $shown = 0
 for ($k = 0; $k -lt 10 -and -not $shown; $k++) { Start-Sleep 3; $shown = Shown }
 Write-Host "scheduled $before -> $((Scheduled).Count), delivered in action center: $shown"
-
-# does this runner show toasts at all? (a plain toast sent directly, same app id)
-$notifier = [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier($aumid)
-$xml = [Windows.UI.Notifications.ToastNotificationManager]::GetTemplateContent('ToastText01')
-$notifier.Show([Windows.UI.Notifications.ToastNotification]::new($xml))
-Start-Sleep 3
-Write-Host "notifier setting: $($notifier.Setting), direct toast in action center: $(Shown)"
+if (-not $shown) { throw 'the alert was not delivered' }
 
 # 4) uninstall removes the alerts
 Start-Process -Wait "$env:LOCALAPPDATA\Programs\Alrafeeq\unins000.exe" '/VERYSILENT /SUPPRESSMSGBOXES'

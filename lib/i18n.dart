@@ -850,5 +850,7 @@ const _en = <String, String>{
   'عند دخول وقت الصلاة': 'When the prayer time begins',
   'تعذّر تشغيل التنبيهات في هذا الجهاز. المواقيت تعمل كالمعتاد.': 'Alerts could not start on this device. Prayer times still work.',
   'تصلك التنبيهات والتطبيق مغلق، ما دام الكمبيوتر يعمل.': 'Alerts arrive even when the app is closed, as long as the computer is on.',
+  'تنبيهات الصلاة مفعّلة': 'Prayer alerts are on',
+  'تصلك تنبيهات الصلوات الخمس على هذا الجهاز.': 'You will get alerts for the five prayers on this device.',
   'حسب تقويم أم القرى': 'Umm al-Qura calendar',
 };
