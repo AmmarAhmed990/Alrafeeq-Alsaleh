@@ -1,13 +1,13 @@
 ﻿; مثبّت نسخة الكمبيوتر (Inno Setup 6): يثبَّت للمستخدم الحالي بلا صلاحيات مدير.
-; يستدعيه windows.yml:  ISCC /DSrc=<مجلد البناء> /DVer=<الرقم> /DOut=<مجلد الإخراج> tools\windows_installer.iss
-#define Exe "alrafeeq_prayer.exe"
+; يستدعيه windows.yml:  ISCC /DMySrc=<مجلد البناء> /DMyVer=<الرقم> /DMyOut=<مجلد الإخراج> tools\windows_installer.iss
+#define MyExe "alrafeeq_prayer.exe"
 ; نفس DesktopNotifier.appId
-#define Aumid "Alrafeeq.Alsaleh.Prayer"
+#define MyAumid "Alrafeeq.Alsaleh.Prayer"
 
 [Setup]
 AppId={{B0C6E1D4-52B7-4C0B-8E3C-0D7A5E9F2A63}
 AppName=الرفيق الصالح
-AppVersion={#Ver}
+AppVersion={#MyVer}
 AppPublisher=الرفيق الصالح
 AppPublisherURL=https://alrafeeq-alsaleh.pages.dev
 DefaultDirName={localappdata}\Programs\Alrafeeq
@@ -17,10 +17,10 @@ PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0.17763
-OutputDir={#Out}
+OutputDir={#MyOut}
 OutputBaseFilename=AlrafeeqSetup
-SetupIconFile={#Src}\..\..\..\..\..\windows\runner\resources\app_icon.ico
-UninstallDisplayIcon={app}\{#Exe}
+SetupIconFile={#MySrc}\..\..\..\..\..\windows\runner\resources\app_icon.ico
+UninstallDisplayIcon={app}\{#MyExe}
 UninstallDisplayName=الرفيق الصالح
 Compression=lzma2
 SolidCompression=yes
@@ -40,20 +40,20 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"
 Type: filesandordirs; Name: "{app}\data"
 
 [Files]
-Source: "{#Src}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#MySrc}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{autoprograms}\الرفيق الصالح"; Filename: "{app}\{#Exe}"; AppUserModelID: "{#Aumid}"
-Name: "{autodesktop}\الرفيق الصالح"; Filename: "{app}\{#Exe}"; AppUserModelID: "{#Aumid}"; Tasks: desktopicon
+Name: "{autoprograms}\الرفيق الصالح"; Filename: "{app}\{#MyExe}"; AppUserModelID: "{#MyAumid}"
+Name: "{autodesktop}\الرفيق الصالح"; Filename: "{app}\{#MyExe}"; AppUserModelID: "{#MyAumid}"; Tasks: desktopicon
 
 [Registry]
 ; يكتبهما التطبيق عند أول تشغيل، ويُحذفان مع إزالة البرنامج
-Root: HKCU; Subkey: "Software\Classes\AppUserModelId\{#Aumid}"; Flags: uninsdeletekey dontcreatekey
-Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\PushNotifications\Backup\{#Aumid}"; Flags: uninsdeletekey dontcreatekey
+Root: HKCU; Subkey: "Software\Classes\AppUserModelId\{#MyAumid}"; Flags: uninsdeletekey dontcreatekey
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\PushNotifications\Backup\{#MyAumid}"; Flags: uninsdeletekey dontcreatekey
 
 [Run]
-Filename: "{app}\{#Exe}"; Description: "{cm:LaunchProgram,الرفيق الصالح}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\{#MyExe}"; Description: "{cm:LaunchProgram,الرفيق الصالح}"; Flags: nowait postinstall skipifsilent
 
 [UninstallRun]
 ; يحذف التنبيهات المجدولة في ويندوز، وإلا بقيت تصل بعد إزالة البرنامج
-Filename: "{app}\{#Exe}"; Parameters: "--clear"; RunOnceId: "ClearAlerts"; Flags: runhidden
+Filename: "{app}\{#MyExe}"; Parameters: "--clear"; RunOnceId: "ClearAlerts"; Flags: runhidden

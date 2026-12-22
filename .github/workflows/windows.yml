@@ -70,7 +70,7 @@ jobs:
           Copy-Item "$($crt.FullName)\msvcp140*.dll", "$($crt.FullName)\vcruntime140*.dll" $src
           $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
           if (-not (Test-Path $iscc)) { choco install innosetup --no-progress -y }
-          & $iscc /Q "/DSrc=$src" "/DVer=1.0.$env:GITHUB_RUN_NUMBER" "/DOut=$PWD\dist" tools\windows_installer.iss
+          & $iscc /Q "/DMySrc=$src" "/DMyVer=1.0.$env:GITHUB_RUN_NUMBER" "/DMyOut=$PWD\dist" tools\windows_installer.iss
           if ($LASTEXITCODE) { throw "ISCC failed: $LASTEXITCODE" }
           Get-ChildItem dist
 
