@@ -45,26 +45,25 @@ foreach ($k in 1, 2) {
 Write-Host "scheduled with a city: $($counts -join ', ')"
 if ($counts[0] -lt 280 -or $counts[0] -gt 301) { throw 'unexpected count' }
 if ([Math]::Abs($counts[0] - $counts[1]) -gt 1) { throw 'duplicates' }
-$first = Scheduled | Sort-Object DeliveryTime | Select-Object -First 1
-Write-Host "next alert (UTC): $($first.DeliveryTime.UtcDateTime.ToString('s')) now: $([DateTime]::UtcNow.ToString('s'))"
 
-# 3) app closed: Windows itself delivers the alert (clock moved to just before it)
+# 3) app closed: Windows itself delivers the alert.
+#    A longitude where Dhuhr begins about two minutes from now (4 minutes per degree), so the clock is not touched.
+$now = [DateTime]::UtcNow
+$lng = (720 - ($now.TimeOfDay.TotalMinutes + 2.5)) / 4
+[IO.File]::WriteAllText("$prefs\shared_preferences.json", ('{"flutter.pt_lat":21.4225,"flutter.pt_lng":' + $lng.ToString('F4', [Globalization.CultureInfo]::InvariantCulture) + '}'))
+$p = Start-Process $app -PassThru
+Start-Sleep 12
+Stop-Process $p; $p.WaitForExit()
+$first = Scheduled | Sort-Object DeliveryTime | Select-Object -First 1
+$wait = ($first.DeliveryTime.UtcDateTime - [DateTime]::UtcNow).TotalSeconds
+Write-Host "app closed; next alert in $([int]$wait) s, in action center now: $(Shown)"
+if ($wait -gt 300) { throw 'expected an alert within minutes' }
 $before = (Scheduled).Count
-$real = [Diagnostics.Stopwatch]::StartNew(); $t0 = Get-Date
-try {
-  Set-Date $first.DeliveryTime.LocalDateTime.AddSeconds(-15) | Out-Null
-  $shown = 0
-  for ($s = 1; $s -le 20; $s++) {
-    Start-Sleep 2
-    $shown = [Math]::Max($shown, (Shown))
-    if ($shown) { break }
-  }
-  Start-Sleep 1
-  Shot '3_alert'
-  $after = (Scheduled).Count
-} finally { Set-Date $t0.Add($real.Elapsed) | Out-Null }
-Write-Host "app closed: scheduled $before -> $after, delivered in action center: $shown"
-if ($after -ge $before) { Write-Host '::warning::The alert was not delivered on this runner' }
+Start-Sleep ([Math]::Max(1, [int]$wait + 4))
+Shot '3_alert'
+$shown = 0
+for ($k = 0; $k -lt 10 -and -not $shown; $k++) { Start-Sleep 3; $shown = Shown }
+Write-Host "scheduled $before -> $((Scheduled).Count), delivered in action center: $shown"
 
 # does this runner show toasts at all? (a plain toast sent directly, same app id)
 $notifier = [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier($aumid)

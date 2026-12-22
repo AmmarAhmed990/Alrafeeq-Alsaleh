@@ -21,7 +21,7 @@
 
 ## التقنيات
 
-- **Flutter (Dart)** بـ Material 3، والواجهة RTL، وفيه تبديل عربي/إنجليزي وفاتح/داكن (الفاتح هو الافتراضي). المنصات: ويب وأندرويد. iOS لم يُبدأ.
+- **Flutter (Dart)** بـ Material 3، والواجهة RTL، وفيه تبديل عربي/إنجليزي وفاتح/داكن (الفاتح هو الافتراضي). المنصات: ويب وأندرويد، ونسخة ويندوز محدودة (مواقيت الصلاة وتنبيهاتها فقط). iOS لم يُبدأ.
 - **Supabase** هو الخلفية الوحيدة. لا Firebase إطلاقاً، فلا تضفه.
   - المصادقة: anonymous auth، ثم ربط حساب Google بـ `linkIdentity` / `signInWithOAuth`. رابط العودة: `alrafeeq://login-callback`.
   - Postgres مع RLS. الجداول في `schema.sql`.
@@ -42,6 +42,7 @@
   - `ios.yml` يدوي فقط: بناء iOS بدون توقيع (التوقيع والرفع لـ TestFlight بعد تفعيل حساب Apple Developer). **لا تشغّله إلا إذا طلب المالك صراحة**: البناء الحالي APK والويب فقط.
   - `cloudflare.yml` يبني نسخة الويب وينشرها على Cloudflare Pages (`alrafeeq-alsaleh.pages.dev`) مع `web_static/*.html` عند كل push إلى main. يحتاج secrets: `CLOUDFLARE_API_TOKEN` و`CLOUDFLARE_ACCOUNT_ID`.
   - `netlify.yml` صار يدوياً فقط (نفد رصيد Netlify المجاني في ديسمبر ٢٠٢٦).
+  - `windows.yml` يبني نسخة الكمبيوتر على ويندوز عند تغيّر ملفاتها، ويجرّبها (`tools/test_windows.ps1`: تثبيت، جدولة، وصول تنبيه والتطبيق مغلق، إزالة)، ثم يرفع `AlrafeeqSetup.exe` إلى release `latest` من main. لها قائمة حزم خاصة بها أقل من البقية. المثبّت غير موقّع، فيُظهر SmartScreen تحذيراً.
   - `pages.yml` (GitHub Pages) صار يدوياً فقط، لأن النشر على Cloudflare.
 
 ## هيكل الملفات
@@ -67,7 +68,13 @@ lib/
   daily_tasks.dart     مهام يومية متكررة لكل مستخدم على حدة (prefs 'daily_tasks' قائمة عناوين تُزامن، و'daily_tasks_day'): من الساعة ٦ صباحاً (وفوراً عند إضافتها من رفيق) تُضاف لـ 'tasks' غير منجزة (معرّف ثابت 9yyyymmddi والحقل 'daily')، وتُحذف نسخ الأيام السابقة. `ensureDailyTasks` في الرئيسية وبعد سحب الحساب. تُدار من رفيق بأداة `daily_tasks` (add/remove/list، وساعة الإضافة 'daily_tasks_hour'، الافتراضي ٦) أو من الخادم (profiles.data)
   progress.dart        سجل القراءة pages_log، خريطة الأيام، ملخص الجمعة، آية اليوم
   ayat_data.dart       آيات «آية اليوم» (نص عثماني من alquran.cloud)
-  prayer.dart          مواقيت الصلاة (حزمة adhan، أم القرى)، اختيار المدينة أو الموقع (يبقى على الجهاز)، بطاقة الرئيسية (العنوان وتحته تاريخ اليوم ميلادي وهجري، وزرّا المدينة والقبلة)
+  prayer_core.dart     حساب المواقيت (حزمة adhan، أم القرى) واختيار المدينة أو الموقع (يبقى على الجهاز): مشترك بين التطبيق ونسخة الكمبيوتر
+  main_desktop.dart    نسخة الكمبيوتر (ويندوز): مواقيت الصلاة وتنبيهاتها فقط، بلا حساب ولا Supabase. لا تستورد فيها ما يجرّ supabase
+  desktop_notifier.dart  DesktopNotifier: يجدول تنبيهات الصلاة في ويندوز نفسه لـ ٣٠ يوماً (قبل الأذان بعشر دقائق، وعند دخول الوقت)، فتصل والتطبيق مغلق، وتتجدد عند فتحه
+  reminders_hook.dart  rescheduleReminders: Notifier.apply في التطبيق، وDesktopNotifier.apply في الكمبيوتر
+  theme.dart           appTheme (مشترك)، hijri_dates.dart: hijriOf وأسماء الشهور
+  praise.dart          showPraise: «تم إتمام المهمة، كفو عليك» وسط الشاشة نحو ثانيتين عند إنهاء مهمة
+  prayer.dart          بطاقة الرئيسية (العنوان وتحته تاريخ اليوم ميلادي وهجري، وزرّا المدينة والقبلة)
   qibla.dart           QiblaScreen: اتجاه القبلة من موقع المواقيت (وزر «حدد موقعك» إن لم يُحدد)، بوصلة حية في أندرويد (flutter_compass) وفي الويب على الجوال (`window.rafeeqCompass` في push.js: webkitCompassHeading في الآيفون بعد زر «فعّل البوصلة»، وdeviceorientationabsolute في أندرويد)، مع تنعيم الاتجاه، والسهم سهم عادي رمادي يصير أخضر عند الاتجاه الصحيح (فرق أقل من ٥°)؛ وزاوية ثابتة إن لم يرسل الجهاز اتجاهه
   hadith_data.dart     أحاديث «حديث اليوم» مع الكتاب والرقم والحكم، و`hadithMeanings` (معنى مختصر لكل حديث بنفس الترتيب)
   calendar.dart        CalendarScreen: شهر ميلادي مع اليوم الهجري، مواعيد المستخدم (prefs 'events': مهمة/اختبار/موعد مع تذكير يوم الموعد أو قبله)، والمواسم تلقائياً
@@ -85,7 +92,7 @@ lib/
   contact.dart         فتح Gmail للتواصل
   responsive.dart      نقاط القطع للويب
   widgets.dart         PageColumn، Panel، LiftTile، SoftCard، MottoCard، BootSplash…
-  screens/             sign_in_screen (الدخول الإلزامي)، home_shell (التنقل بخمس تبويبات: الرئيسية، الورد، أسئلة دينية، سور القرآن، حسابي؛ المجموعة تُفتح صفحةً فوق تبويب الورد، ورابط الدعوة يفتحها مباشرة)، wird_screen (تبويب «الورد»: «ختمتي» أولاً، وأول مرة سؤال «كم صفحة تقرأ يومياً؟» ١/٢/٤/١٠/٢٠ والافتراضي ٤ ثم «ابدأ ختمتي» يفتح القارئ؛ ثم «الختمات الجماعية» بطاقة لكل مجموعة فيها صفحات اليوم وعلامة الإنجاز، ثم «اقرأ مع أهلك وأصحابك». الورد الشخصي حُذف من حسابي)، home، group، surahs، reader،
+  screens/             sign_in_screen (الدخول الإلزامي)، home_shell (التنقل بخمس تبويبات: الرئيسية، الورد، أسئلة دينية، سور القرآن، حسابي؛ المجموعة تُفتح صفحةً فوق تبويب الورد، ورابط الدعوة يفتحها مباشرة)، wird_screen (تبويب «الورد»: يبدأ بشرح جنباً لجنب، «الورد» يميناً و«الختمة الجماعية» يساراً وتحت كل واحد ٣ خطوات وزر؛ من بدأ يستطيع إخفاءه (prefs wird_steps_hidden) ويرجع من علامة الاستفهام؛ ثم «ختمتي»، وأول مرة سؤال «كم صفحة تقرأ يومياً؟» ١/٢/٤/١٠/٢٠ والافتراضي ٤ ثم «ابدأ ختمتي» يفتح القارئ؛ ثم «الختمات الجماعية» بطاقة لكل مجموعة فيها صفحات اليوم وعلامة الإنجاز، ثم «اقرأ مع أهلك وأصحابك». الورد الشخصي حُذف من حسابي)، home، group، surahs، reader،
                        adhkar، account، rafeeq، landing
 supabase/functions/rafeeq/index.ts   دالة المساعد (Deno)
 supabase/functions/push-send/index.ts  يرسل إشعارات الويب التي حان وقتها (jsr:@negrel/webpush). يستدعيه pg_cron كل دقيقة بترويسة x-cron-secret، وverify_jwt=false
@@ -94,6 +101,7 @@ tools/patch_android.py               تعديلات AndroidManifest وGradle
 tools/patch_pubspec.py               الأصول والخطوط في pubspec
 tools/patch_signing.py               توقيع APK/AAB الإصدار بمفتاح ثابت
 tools/patch_ios.py                   Info.plist: الاسم، رابط alrafeeq://، وصف إذن الموقع، تشغيل الصوت في الخلفية، iOS 13
+tools/patch_windows.py                الأصول وحجم النافذة وعنوانها لنسخة الكمبيوتر، وwindows_installer.iss مثبّت Inno Setup
 tools/patch_web.py                   web/index.html: العنوان والوصف وشاشة تحميل HTML فورية وتحميل مسبق لـ main.dart.js وCanvasKit (الويب يُبنى بـ --no-web-resources-cdn)
 tools/patch_headers.py               يضيف Content-Security-Policy إلى _headers بعد البناء (بصمات السكربتات المضمّنة). أي نطاق خارجي جديد (API، صوت، صور) يُضاف فيه وإلا حجبه المتصفح
 web_static/_headers                  هيدرز الأمان (HSTS، X-Frame-Options، Permissions-Policy)، والتخزين في المتصفح: الملفات الثابتة تحت /v/<أول ٨ من الـ commit>/assets/ (assetBase في flutter_bootstrap.js يكتبه patch_web.py، وcloudflare.yml ينقل assets إليها) فتُخزَّن سنة؛ والباقي no-cache
