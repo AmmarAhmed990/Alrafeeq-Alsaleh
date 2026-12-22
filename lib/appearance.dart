@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'reminders_hook.dart';
 import 'i18n.dart';
+import 'responsive.dart';
 
 /// الوضع الفاتح أو الداكن. الافتراضي فاتح، واختيار المستخدم يُحفظ على الجهاز.
 final ValueNotifier<ThemeMode> appThemeMode = ValueNotifier(ThemeMode.light);
@@ -40,7 +41,7 @@ class ThemeSwitch extends StatelessWidget {
             selected: sel,
             label: label,
             child: InkWell(
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(8),
               onTap: () => setThemeMode(isDark ? ThemeMode.dark : ThemeMode.light),
               child: AnimatedContainer(
                 duration: Duration(milliseconds: 200),
@@ -48,12 +49,13 @@ class ThemeSwitch extends StatelessWidget {
                 width: 40,
                 height: 36,
                 decoration: BoxDecoration(
-                  color: sel ? cs.primary : Colors.transparent,
-                  borderRadius: BorderRadius.circular(20),
+                  color: sel ? cardColor(context) : Colors.transparent,
+                  border: Border.all(color: sel ? cs.onSurface.withOpacity(0.10) : Colors.transparent),
+                  borderRadius: BorderRadius.circular(8),
                 ),
                 child: Tooltip(
                   message: label,
-                  child: Icon(icon, size: 20, color: sel ? cs.onPrimary : cs.onSurfaceVariant),
+                  child: Icon(icon, size: 20, color: sel ? cs.primary : cs.onSurfaceVariant),
                 ),
               ),
             ),
@@ -61,10 +63,10 @@ class ThemeSwitch extends StatelessWidget {
         }
 
         return Container(
-          padding: EdgeInsets.all(3),
+          padding: EdgeInsets.all(4),
           decoration: BoxDecoration(
             color: cs.surfaceContainerHighest.withOpacity(0.7),
-            borderRadius: BorderRadius.circular(23),
+            borderRadius: BorderRadius.circular(12),
           ),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             opt(false, Icons.light_mode_outlined, tr('الوضع الفاتح')),
@@ -117,7 +119,7 @@ class LangSwitch extends StatelessWidget {
             selected: sel,
             label: semantic,
             child: InkWell(
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(8),
               onTap: () => _set(code),
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 200),
@@ -126,15 +128,16 @@ class LangSwitch extends StatelessWidget {
                 height: 36,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: sel ? cs.primary : Colors.transparent,
-                  borderRadius: BorderRadius.circular(20),
+                  color: sel ? cardColor(context) : Colors.transparent,
+                  border: Border.all(color: sel ? cs.onSurface.withOpacity(0.10) : Colors.transparent),
+                  borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
                   label,
                   style: TextStyle(
                     fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: sel ? cs.onPrimary : cs.onSurfaceVariant,
+                    fontWeight: FontWeight.w500,
+                    color: sel ? cs.primary : cs.onSurfaceVariant,
                   ),
                 ),
               ),
@@ -143,10 +146,10 @@ class LangSwitch extends StatelessWidget {
         }
 
         return Container(
-          padding: const EdgeInsets.all(3),
+          padding: const EdgeInsets.all(4),
           decoration: BoxDecoration(
             color: cs.surfaceContainerHighest.withOpacity(0.7),
-            borderRadius: BorderRadius.circular(23),
+            borderRadius: BorderRadius.circular(12),
           ),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             opt('ar', 'ع', 'العربية'),

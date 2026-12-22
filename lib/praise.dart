@@ -59,8 +59,8 @@ class _PraiseState extends State<_Praise> with SingleTickerProviderStateMixin {
     ]).animate(c);
     final scale = still
         ? const AlwaysStoppedAnimation(1.0)
-        : Tween(begin: 0.8, end: 1.0)
-            .animate(CurvedAnimation(parent: c, curve: const Interval(0, 0.18, curve: Curves.easeOutBack)));
+        : Tween(begin: 0.96, end: 1.0)
+            .animate(CurvedAnimation(parent: c, curve: const Interval(0, 0.18, curve: Curves.easeOutCubic)));
     return IgnorePointer(
       child: Center(
         child: FadeTransition(
@@ -71,10 +71,10 @@ class _PraiseState extends State<_Praise> with SingleTickerProviderStateMixin {
               liveRegion: true,
               child: Container(
                 margin: const EdgeInsets.all(24),
-                padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 22),
+                padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 24),
                 decoration: BoxDecoration(
                   color: cs.primary,
-                  borderRadius: BorderRadius.circular(24),
+                  borderRadius: BorderRadius.circular(20),
                   boxShadow: [
                     BoxShadow(color: Colors.black.withOpacity(0.18), blurRadius: 32, offset: const Offset(0, 12)),
                   ],
@@ -86,7 +86,7 @@ class _PraiseState extends State<_Praise> with SingleTickerProviderStateMixin {
                     Icon(Icons.check_circle_rounded, size: 44, color: cs.onPrimary),
                     const SizedBox(height: 8),
                     Text(tr('تم إتمام المهمة'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
-                    Text(tr('كفو عليك'), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700)),
+                    Text(tr('كفو عليك'), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w500)),
                   ]),
                 ),
               ),

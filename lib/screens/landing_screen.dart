@@ -60,7 +60,7 @@ class _LandingScreenState extends State<LandingScreen> {
   }
 
   Future<void> _create() async {
-    if (!await requireSignIn(context, reason: tr('سجّل دخولك لتنشئ ختمة جماعية.'))) return;
+    if (!await requireSignIn(context, reason: tr('سجّل دخولك لتنشئ ختمة جماعية'))) return;
     if (!mounted) return;
     final v = int.tryParse(ppdC.text.trim());
     final me = clip(meC.text.trim(), 24);
@@ -100,7 +100,7 @@ class _LandingScreenState extends State<LandingScreen> {
   }
 
   Future<void> _join() async {
-    if (!await requireSignIn(context, reason: tr('سجّل دخولك لتنضم إلى الختمة الجماعية.'))) return;
+    if (!await requireSignIn(context, reason: tr('سجّل دخولك لتنضم إلى الختمة الجماعية'))) return;
     if (!mounted) return;
     final code = parseCode(codeC.text);
     if (code == null) {
@@ -133,7 +133,7 @@ class _LandingScreenState extends State<LandingScreen> {
           Brand(size: 72),
           SizedBox(height: 12),
           Text(tr('الرفيق الصالح'),
-              style: tt.headlineMedium?.copyWith(fontWeight: FontWeight.bold)),
+              style: tt.headlineMedium?.copyWith(fontWeight: FontWeight.w700)),
           SizedBox(height: 2),
           Text(tr('ختمة جماعية مع أصحابك'), style: sub),
         ]),
@@ -142,7 +142,7 @@ class _LandingScreenState extends State<LandingScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(tr('ابدأ ختمة جديدة'), style: tt.titleMedium),
-              SizedBox(height: 14),
+              SizedBox(height: 16),
               TextField(
                 controller: nameC,
                 maxLength: 40,
@@ -163,7 +163,7 @@ class _LandingScreenState extends State<LandingScreen> {
               ),
               if (days.isNotEmpty)
                 Padding(
-                  padding: EdgeInsets.only(top: 6),
+                  padding: EdgeInsets.only(top: 8),
                   child: Text(days, style: sub),
                 ),
               SizedBox(height: 12),
@@ -198,7 +198,7 @@ class _LandingScreenState extends State<LandingScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(tr('عندك رمز أو رابط قروب؟'), style: tt.titleMedium),
-              SizedBox(height: 14),
+              SizedBox(height: 16),
               TextField(
                 controller: codeC,
                 textDirection: TextDirection.ltr,

@@ -195,7 +195,7 @@ class _QiblaScreenState extends State<QiblaScreen> {
         Text(
           aligned ? tr('أنت متجه إلى القبلة') : tr('أدر الجوال حتى يشير السهم إلى الأعلى'),
           textAlign: TextAlign.center,
-          style: TextStyle(fontWeight: FontWeight.w700, color: aligned ? Colors.green.shade700 : cs.onSurfaceVariant),
+          style: TextStyle(fontWeight: FontWeight.w500, color: aligned ? Colors.green.shade700 : cs.onSurfaceVariant),
         ),
         const SizedBox(height: 16),
         _Dial(north: -h, qibla: bearing - h, aligned: aligned),
@@ -203,7 +203,7 @@ class _QiblaScreenState extends State<QiblaScreen> {
         info,
         const SizedBox(height: 8),
         Text(tr('ضع الجوال مستوياً، وابتعد عن المعادن والمغناطيس.'),
-            textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
+            textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant)),
       ]);
     } else if ((kIsWeb && web == _Web.waiting) || (!kIsWeb && !noSensor)) {
       content = const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator()));
@@ -221,7 +221,7 @@ class _QiblaScreenState extends State<QiblaScreen> {
       info,
       const SizedBox(height: 8),
       Text(tr('هذا الجهاز لا يعطي اتجاهه. وجّه حرف الشمال (N) نحو الشمال الحقيقي، فيشير السهم إلى القبلة. البوصلة الحية تعمل على الجوال.'),
-          textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
+          textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant)),
     ]);
   }
 }
@@ -262,7 +262,7 @@ class _Dial extends StatelessWidget {
                     angle: -rad(north),
                     child: Text(label,
                         style: TextStyle(
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w500,
                           color: label == 'N' ? Colors.red.shade700 : cs.onSurfaceVariant,
                         )),
                   ),

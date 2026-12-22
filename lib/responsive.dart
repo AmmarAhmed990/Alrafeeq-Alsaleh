@@ -8,11 +8,14 @@ const double kContentMax = 1100;
 /// ظل ناعم منتشر بدل الحدود الثقيلة.
 List<BoxShadow> softShadow({bool hover = false}) => [
       BoxShadow(
-        color: Color(0xFF5A4A2A).withOpacity(hover ? 0.08 : 0.045),
-        blurRadius: hover ? 32 : 24,
-        offset: Offset(0, hover ? 12 : 8),
+        color: Colors.black.withOpacity(hover ? 0.07 : 0.05),
+        blurRadius: hover ? 8 : 2,
+        offset: Offset(0, hover ? 2 : 1),
       ),
     ];
+
+/// خط رفيع حول البطاقات بلون النص نفسه.
+Border hairline(BuildContext c) => Border.all(color: Theme.of(c).colorScheme.onSurface.withOpacity(0.08));
 
 Color cardColor(BuildContext c) {
   final t = Theme.of(c);
@@ -20,4 +23,4 @@ Color cardColor(BuildContext c) {
 }
 
 /// زاوية البطاقات الناعمة.
-const double kRadius = 22;
+const double kRadius = 16;

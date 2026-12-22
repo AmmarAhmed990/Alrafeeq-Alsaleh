@@ -87,9 +87,9 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
                         decoration: BoxDecoration(color: cs.primaryContainer, shape: BoxShape.circle),
                         child: Icon(Icons.check_rounded, size: 36, color: cs.primary),
                       ),
-                      SizedBox(height: 10),
+                      SizedBox(height: 12),
                       Text(tr('تقبّل الله منك'),
-                          style: TextStyle(color: cs.primary, fontWeight: FontWeight.bold, fontSize: 18)),
+                          style: TextStyle(color: cs.primary, fontWeight: FontWeight.w500, fontSize: 18)),
                     ]),
                   ),
                 )
@@ -110,18 +110,18 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           if (d.note != null) ...[
             Text(tr(d.note!),
-                style: TextStyle(color: cs.secondary, fontWeight: FontWeight.w700, fontSize: 13)),
+                style: TextStyle(color: cs.secondary, fontWeight: FontWeight.w500, fontSize: 13)),
             SizedBox(height: 8),
           ],
           Text(
             d.text,
-            style: GoogleFonts.amiri(fontSize: 21, height: 1.9, color: cs.onSurface),
+            style: GoogleFonts.amiri(fontSize: 20, height: 1.9, color: cs.onSurface),
           ),
           SizedBox(height: 12),
           Row(children: [
             Expanded(
               child: Text(trSource(d.source),
-                  style: TextStyle(color: cs.onSurfaceVariant, fontSize: 12.5)),
+                  style: TextStyle(color: cs.onSurfaceVariant, fontSize: 13)),
             ),
             _CountRing(total: d.count, left: left[i]),
           ]),
@@ -193,9 +193,9 @@ class AdhkarTopics extends StatelessWidget {
                 child: Icon(_icons[c.id] ?? Icons.menu_book, color: cs.primary, size: 22),
               ),
               Spacer(),
-              Text(tr(c.title), style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+              Text(tr(c.title), style: TextStyle(fontWeight: FontWeight.w500, fontSize: 16)),
               Text(trf('{0} أذكار', [arNum(c.items.length)]),
-                  style: TextStyle(color: cs.onSurfaceVariant, fontSize: 12.5)),
+                  style: TextStyle(color: cs.onSurfaceVariant, fontSize: 13)),
             ]),
           );
         },
@@ -258,7 +258,7 @@ class _CountRing extends StatelessWidget {
                         key: ValueKey(left),
                         style: TextStyle(
                           color: cs.onPrimaryContainer,
-                          fontWeight: FontWeight.bold,
+                          fontWeight: FontWeight.w500,
                           fontSize: total == 1 ? 13 : 16,
                           fontFeatures: [FontFeature.tabularFigures()],
                         ),

@@ -63,7 +63,7 @@ Future<bool> editBookmark(BuildContext context, SharedPreferences p,
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text(existing == null ? tr('حفظ الآية') : tr('الآية محفوظة'), style: Theme.of(ctx).textTheme.titleMedium),
         Text(ayahRef(sn, n), style: TextStyle(color: Theme.of(ctx).colorScheme.onSurfaceVariant)),
-        const SizedBox(height: 14),
+        const SizedBox(height: 16),
         TextField(
           controller: c,
           maxLength: 300,
@@ -131,8 +131,8 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                     Row(children: [
                       Icon(Icons.bookmark, color: cs.secondary, size: 20),
-                      const SizedBox(width: 6),
-                      Expanded(child: Text(ayahRef(b.sn, b.n), style: const TextStyle(fontWeight: FontWeight.w700))),
+                      const SizedBox(width: 8),
+                      Expanded(child: Text(ayahRef(b.sn, b.n), style: const TextStyle(fontWeight: FontWeight.w500))),
                       IconButton(
                         tooltip: tr('تعديل'),
                         icon: const Icon(Icons.edit_note),
@@ -152,9 +152,9 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
                           overflow: TextOverflow.ellipsis,
                           style: GoogleFonts.amiriQuran(fontSize: 18, height: 1.9, color: cs.onSurface)),
                     if (b.note.isNotEmpty) ...[
-                      const SizedBox(height: 6),
+                      const SizedBox(height: 8),
                       Container(
-                        padding: const EdgeInsets.all(10),
+                        padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
                           color: cs.secondaryContainer.withOpacity(0.6),
                           borderRadius: BorderRadius.circular(12),
@@ -164,7 +164,7 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
                     ],
                     const SizedBox(height: 4),
                     Text(trf('صفحة {0}', [arNum(b.page)]),
-                        style: TextStyle(color: cs.onSurfaceVariant, fontSize: 12)),
+                        style: TextStyle(color: cs.onSurfaceVariant, fontSize: 13)),
                   ]),
                 ),
             ]),

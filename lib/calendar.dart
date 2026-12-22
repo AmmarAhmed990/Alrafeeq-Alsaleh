@@ -176,7 +176,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
             ),
             const SizedBox(height: 12),
             Text(tr('التذكير'), style: Theme.of(ctx).textTheme.labelLarge),
-            const SizedBox(height: 6),
+            const SizedBox(height: 8),
             Wrap(spacing: 8, runSpacing: 8, children: [
               for (final r in const ['none', 'day', 'before'])
                 ChoiceChip(
@@ -194,11 +194,11 @@ class _CalendarScreenState extends State<CalendarScreen> {
                     if (t != null) set(() => time = t);
                   },
                   icon: const Icon(Icons.schedule),
-                  label: Text(trf('الوقت: {0}', [time.format(ctx)])),
+                  label: Text(trf('الوقت: {0}', [arText(time.format(ctx))])),
                 ),
               ),
             if (remind != 'none')
-              Text(tr('التذكير يصل في تطبيق أندرويد فقط.'),
+              Text(tr('التذكير يصل في تطبيق أندرويد فقط'),
                   style: Theme.of(ctx).textTheme.bodySmall),
             const SizedBox(height: 12),
             Row(children: [
@@ -276,18 +276,18 @@ class _CalendarScreenState extends State<CalendarScreen> {
               IconButton(
                 tooltip: tr('الشهر السابق'),
                 onPressed: () => setState(() => month = DateTime(month.year, month.month - 1)),
-                icon: const Icon(Icons.chevron_right),
+                icon: const Icon(Icons.chevron_left),
               ),
               Expanded(
                 child: Column(children: [
                   Text('${tr(gregorianMonths[month.month - 1])} ${arNum(month.year)}', style: tt.titleMedium),
-                  Text(_hijriRange(), style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
+                  Text(_hijriRange(), style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant)),
                 ]),
               ),
               IconButton(
                 tooltip: tr('الشهر التالي'),
                 onPressed: () => setState(() => month = DateTime(month.year, month.month + 1)),
-                icon: const Icon(Icons.chevron_left),
+                icon: const Icon(Icons.chevron_right),
               ),
             ]),
             const SizedBox(height: 8),
@@ -295,7 +295,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
               for (final w in _weekdays)
                 Expanded(
                   child: Text(tr(w),
-                      textAlign: TextAlign.center, style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant)),
+                      textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant)),
                 ),
             ]),
             const SizedBox(height: 4),
@@ -384,12 +384,12 @@ class _CalendarScreenState extends State<CalendarScreen> {
         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
           Text(arNum(d.day),
               style: TextStyle(
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w500,
                 color: isSel ? cs.onPrimary : cs.onSurface,
               )),
           if (h != null)
             Text(arNum(h.hDay),
-                style: TextStyle(fontSize: 10, color: isSel ? cs.onPrimary.withOpacity(0.8) : cs.onSurfaceVariant)),
+                style: TextStyle(fontSize: 13, color: isSel ? cs.onPrimary.withOpacity(0.8) : cs.onSurfaceVariant)),
           const SizedBox(height: 2),
           Row(mainAxisAlignment: MainAxisAlignment.center, children: [
             if (mine) _dot(isSel ? cs.onPrimary : cs.primary),

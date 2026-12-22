@@ -196,13 +196,7 @@ class _HomeShellState extends State<HomeShell> {
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
           color: cardColor(context),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.06),
-              blurRadius: 20,
-              offset: Offset(0, -4),
-            ),
-          ],
+          border: Border(top: BorderSide(color: Theme.of(context).colorScheme.onSurface.withOpacity(0.08))),
         ),
         child: NavigationBar(
           elevation: 0,
@@ -231,7 +225,10 @@ class _TopNav extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     return Container(
-      decoration: BoxDecoration(color: cardColor(context), boxShadow: softShadow()),
+      decoration: BoxDecoration(
+        color: cardColor(context),
+        border: Border(bottom: BorderSide(color: cs.onSurface.withOpacity(0.08))),
+      ),
       child: SafeArea(
         bottom: false,
         child: Center(
@@ -245,7 +242,7 @@ class _TopNav extends StatelessWidget {
                 Text(tr('الرفيق الصالح'),
                     style: TextStyle(
                       fontSize: 20,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w500,
                       color: Theme.of(context).brightness == Brightness.light
                           ? Color(0xFF1B4332)
                           : cs.primary,
@@ -317,7 +314,7 @@ class _NavLinkState extends State<_NavLink> {
                 style: TextStyle(
                   fontFamily: 'Tajawal',
                   fontSize: 15,
-                  fontWeight: sel ? FontWeight.w700 : FontWeight.w500,
+                  fontWeight: sel ? FontWeight.w500 : FontWeight.w400,
                   color: fg,
                 ),
                 child: Text(tr(widget.dest.label)),

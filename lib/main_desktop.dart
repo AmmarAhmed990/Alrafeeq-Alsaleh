@@ -98,7 +98,7 @@ class _DesktopPrayerScreenState extends State<DesktopPrayerScreen> {
     if (await pickPrayerLocation(context, p) && mounted) setState(() {});
   }
 
-  String _hm(DateTime t) => TimeOfDay.fromDateTime(t).format(context);
+  String _hm(DateTime t) => arText(TimeOfDay.fromDateTime(t).format(context));
 
   Widget _switch(String key, String label) => SwitchListTile(
         contentPadding: EdgeInsets.zero,

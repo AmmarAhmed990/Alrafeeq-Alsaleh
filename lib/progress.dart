@@ -95,7 +95,7 @@ class YearHeatmap extends StatelessWidget {
                       : on
                           ? cs.primary
                           : cs.primaryContainer.withOpacity(0.55),
-                  borderRadius: BorderRadius.circular(3),
+                  borderRadius: BorderRadius.circular(4),
                 ),
               );
             }),
@@ -110,16 +110,16 @@ class YearHeatmap extends StatelessWidget {
           Text(trf('{0} يوماً هذه السنة', [arNum(yearCount)]),
               style: TextStyle(color: cs.onSurfaceVariant, fontSize: 13)),
         ]),
-        const SizedBox(height: 14),
+        const SizedBox(height: 16),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: Row(children: [for (var w = 0; w < weeks; w++) col(w)]),
         ),
         const SizedBox(height: 8),
         Row(children: [
-          Container(width: 12, height: 12, decoration: BoxDecoration(color: cs.primary, borderRadius: BorderRadius.circular(3))),
-          const SizedBox(width: 6),
-          Text(tr('يوم قرأت فيه'), style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
+          Container(width: 12, height: 12, decoration: BoxDecoration(color: cs.primary, borderRadius: BorderRadius.circular(4))),
+          const SizedBox(width: 8),
+          Text(tr('يوم قرأت فيه'), style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant)),
         ]),
       ]),
     );
@@ -153,8 +153,8 @@ class WeeklySummaryCard extends StatelessWidget {
           child: Column(children: [
             Icon(icon, color: cs.secondary),
             const SizedBox(height: 4),
-            Text(value, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-            Text(label, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12)),
+            Text(value, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w500)),
+            Text(label, textAlign: TextAlign.center, style: const TextStyle(fontSize: 13)),
           ]),
         );
 
@@ -169,7 +169,7 @@ class WeeklySummaryCard extends StatelessWidget {
               : tr('أسبوع جديد يبدأ. صفحة واحدة اليوم بداية جميلة.'),
           style: tt.bodyMedium?.copyWith(color: cs.onSecondaryContainer),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 16),
         Row(children: [
           stat(Icons.auto_stories_outlined, arNum(pages), tr('صفحة')),
           stat(Icons.event_available_outlined, arNum(days), tr('أيام قراءة')),
@@ -209,7 +209,7 @@ class _AyahOfDayCardState extends State<AyahOfDayCard> {
     return Panel(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
-          Icon(Icons.auto_awesome, color: cs.secondary, size: 20),
+          Icon(Icons.menu_book_outlined, color: cs.primary),
           const SizedBox(width: 8),
           Expanded(child: Text(tr('آية اليوم'), style: Theme.of(context).textTheme.titleMedium)),
           IconButton(
@@ -219,7 +219,7 @@ class _AyahOfDayCardState extends State<AyahOfDayCard> {
             icon: const Icon(Icons.share_outlined),
           ),
         ]),
-        const SizedBox(height: 6),
+        const SizedBox(height: 8),
         Text(
           '﴿${a.$3}﴾',
           textAlign: TextAlign.center,
@@ -227,7 +227,7 @@ class _AyahOfDayCardState extends State<AyahOfDayCard> {
           style: GoogleFonts.amiriQuran(fontSize: 22, height: 2.0, color: cs.onSurface),
         ),
         Text(_ref(a), textAlign: TextAlign.center, style: TextStyle(color: cs.onSurfaceVariant, fontSize: 13)),
-        const SizedBox(height: 14),
+        const SizedBox(height: 16),
         _ExplainBox(
           title: tr('التفسير الميسر'),
           child: FutureBuilder<String>(
@@ -239,7 +239,7 @@ class _AyahOfDayCardState extends State<AyahOfDayCard> {
               }
               return Text(s.data!,
                   textDirection: TextDirection.rtl,
-                  style: GoogleFonts.amiri(fontSize: 16.5, height: 1.9, color: cs.onSurface));
+                  style: GoogleFonts.amiri(fontSize: 16, height: 1.9, color: cs.onSurface));
             },
           ),
         ),
@@ -258,18 +258,16 @@ class _ExplainBox extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     return Container(
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
       decoration: BoxDecoration(
         color: cs.primaryContainer.withOpacity(0.45),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(12),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
-          Icon(Icons.menu_book_outlined, size: 16, color: cs.primary),
-          const SizedBox(width: 6),
-          Text(title, style: TextStyle(color: cs.primary, fontWeight: FontWeight.w700, fontSize: 13)),
+          Text(title, style: TextStyle(color: cs.primary, fontWeight: FontWeight.w500, fontSize: 13)),
         ]),
-        const SizedBox(height: 6),
+        const SizedBox(height: 8),
         child,
       ]),
     );
@@ -296,7 +294,7 @@ class HadithOfDayCard extends StatelessWidget {
     return Panel(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
-          Icon(Icons.format_quote_rounded, color: cs.secondary, size: 22),
+          Icon(Icons.format_quote_rounded, color: cs.primary),
           const SizedBox(width: 8),
           Expanded(child: Text(tr('حديث اليوم'), style: Theme.of(context).textTheme.titleMedium)),
           IconButton(
@@ -307,7 +305,7 @@ class HadithOfDayCard extends StatelessWidget {
           ),
         ]),
         Text(tr('قال رسول الله ﷺ:'), style: TextStyle(color: cs.onSurfaceVariant, fontSize: 13)),
-        const SizedBox(height: 6),
+        const SizedBox(height: 8),
         Text(
           '«${h.$1}»',
           textAlign: TextAlign.center,
@@ -317,12 +315,12 @@ class HadithOfDayCard extends StatelessWidget {
         const SizedBox(height: 4),
         Text(h.$2, textAlign: TextAlign.center, style: TextStyle(color: cs.onSurfaceVariant, fontSize: 13)),
         if (meaning.isNotEmpty) ...[
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
           _ExplainBox(
             title: tr('معنى الحديث'),
             child: Text(meaning,
                 textDirection: TextDirection.rtl,
-                style: GoogleFonts.amiri(fontSize: 16.5, height: 1.9, color: cs.onSurface)),
+                style: GoogleFonts.amiri(fontSize: 16, height: 1.9, color: cs.onSurface)),
           ),
         ],
       ]),

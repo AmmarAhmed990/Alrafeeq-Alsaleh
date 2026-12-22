@@ -6,6 +6,7 @@ import 'calendar.dart';
 import 'data.dart';
 import 'i18n.dart';
 import 'progress.dart';
+import 'responsive.dart';
 import 'screens/adhkar_screen.dart';
 
 /// سطر حالة المجموعة داخل بطاقة الورد: «مجموعة كذا: ٥ من ٨ أنهوا وردهم» وزر «أنهيت وردي».
@@ -90,19 +91,19 @@ class _GroupTodayState extends State<GroupToday> {
     if (code == null) return const SizedBox.shrink();
     final cs = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsets.only(top: 14),
+      padding: const EdgeInsets.only(top: 16),
       child: Container(
         padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
-        decoration: BoxDecoration(color: cs.primaryContainer, borderRadius: BorderRadius.circular(14)),
+        decoration: BoxDecoration(color: cs.primaryContainer, borderRadius: BorderRadius.circular(12)),
         child: Row(children: [
           Icon(Icons.groups, color: cs.onPrimaryContainer),
-          const SizedBox(width: 10),
+          const SizedBox(width: 12),
           Expanded(
             child: InkWell(
               onTap: widget.onOpen,
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(name ?? '', maxLines: 1, overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontWeight: FontWeight.w700, color: cs.onPrimaryContainer)),
+                    style: TextStyle(fontWeight: FontWeight.w500, color: cs.onPrimaryContainer)),
                 Text(trf('{0} من {1} أنهوا وردهم اليوم', [arNum(done), arNum(total)]),
                     style: TextStyle(fontSize: 13, color: cs.onPrimaryContainer)),
               ]),
@@ -114,7 +115,7 @@ class _GroupTodayState extends State<GroupToday> {
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
                     Icon(Icons.check_circle, color: cs.primary, size: 20),
                     const SizedBox(width: 4),
-                    Text(tr('أنهيت'), style: TextStyle(color: cs.primary, fontWeight: FontWeight.w700)),
+                    Text(tr('أنهيت'), style: TextStyle(color: cs.primary, fontWeight: FontWeight.w500)),
                   ]),
                 )
               : FilledButton(
@@ -147,7 +148,6 @@ class ShortcutsRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
     Future<void> go(Widget page) async {
       await Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
       onReturn?.call();
@@ -158,26 +158,17 @@ class ShortcutsRow extends StatelessWidget {
       (Icons.auto_stories_outlined, 'الأذكار', () => go(const AdhkarListScreen())),
     ];
     return Row(children: [
-      for (final (icon, label, onTap) in items)
+      for (final (i, (icon, label, onTap)) in items.indexed) ...[
+        if (i > 0) const SizedBox(width: 12),
         Expanded(
-          child: InkWell(
-            borderRadius: BorderRadius.circular(16),
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Column(children: [
-                Container(
-                  width: 52,
-                  height: 52,
-                  decoration: BoxDecoration(color: cs.primaryContainer, borderRadius: BorderRadius.circular(16)),
-                  child: Icon(icon, color: cs.onPrimaryContainer),
-                ),
-                const SizedBox(height: 6),
-                Text(tr(label), style: const TextStyle(fontSize: 12.5), maxLines: 1, overflow: TextOverflow.ellipsis),
-              ]),
-            ),
+          child: OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48), backgroundColor: cardColor(context)),
+            onPressed: onTap,
+            icon: Icon(icon, size: 20),
+            label: Text(tr(label), maxLines: 1, overflow: TextOverflow.ellipsis),
           ),
         ),
+      ],
     ]);
   }
 }

@@ -280,4 +280,4 @@ class Notifier {
 }
 
 String fmtTime(BuildContext c, int h, int m) =>
-    TimeOfDay(hour: h, minute: m).format(c);
+    arText(TimeOfDay(hour: h, minute: m).format(c));

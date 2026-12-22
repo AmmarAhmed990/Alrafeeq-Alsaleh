@@ -25,12 +25,12 @@ class _Step {
 }
 
 const _steps = [
-  _Step(Icons.home_rounded, 'الرئيسية', 'يومك في مكان واحد', 'وردك ومهامك ومواقيت الصلاة.'),
-  _Step(Icons.chat_bubble_rounded, 'رفيق', 'مساعدك', 'اكتب أو تكلّم، ويرتّب لك مهامك وتذكيراتك.'),
-  _Step(Icons.menu_book_rounded, 'الورد', 'ختمتك، لوحدك أو مع أهلك', 'صفحات قليلة كل يوم، و«أنهيت وردي» تشجّع الجميع.'),
-  _Step(Icons.auto_stories_rounded, 'سور القرآن', 'المصحف كاملاً', 'مع التلاوة والتفسير.'),
-  _Step(Icons.quiz_rounded, 'أسئلة دينية', 'سؤال كل يوم', 'وأسئلة دينية منوّعة.'),
-  _Step(Icons.person_rounded, 'حسابي', 'تذكيراتك وإعداداتك', 'محفوظة على كل أجهزتك.'),
+  _Step(Icons.home_outlined, 'الرئيسية', 'يومك في مكان واحد', 'وردك ومهامك ومواقيت الصلاة'),
+  _Step(Icons.chat_bubble_outlined, 'رفيق', 'مساعدك', 'اكتب أو تكلّم، ويرتّب لك مهامك وتذكيراتك'),
+  _Step(Icons.menu_book_outlined, 'الورد', 'ختمتك، لوحدك أو مع أهلك', 'صفحات قليلة كل يوم، و«أنهيت وردي» تشجّع الجميع'),
+  _Step(Icons.auto_stories_outlined, 'سور القرآن', 'المصحف كاملاً', 'مع التلاوة والتفسير'),
+  _Step(Icons.quiz_outlined, 'أسئلة دينية', 'سؤال كل يوم', 'وأسئلة دينية منوّعة'),
+  _Step(Icons.person_outlined, 'حسابي', 'تذكيراتك وإعداداتك', 'محفوظة على كل أجهزتك'),
 ];
 
 class _OnboardingScreenState extends State<OnboardingScreen> {
@@ -79,23 +79,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       padding: const EdgeInsets.symmetric(horizontal: 28),
                       child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                         if (i == 0) ...[const Brand(size: 72), const SizedBox(height: 28)],
-                        Container(
-                          width: 120,
-                          height: 120,
-                          decoration: BoxDecoration(color: cs.primaryContainer, shape: BoxShape.circle),
-                          child: Icon(s.icon, size: 60, color: cs.primary),
-                        ),
-                        const SizedBox(height: 20),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                          decoration: BoxDecoration(
-                            color: cs.secondaryContainer,
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          child: Text(tr(s.where),
-                              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: cs.onSecondaryContainer)),
-                        ),
-                        const SizedBox(height: 12),
+                        StarNumber('', size: 128, icon: s.icon),
+                        const SizedBox(height: 24),
+                        Text(tr(s.where), style: TextStyle(fontSize: 15, color: cs.onSurfaceVariant)),
+                        const SizedBox(height: 4),
                         Text(tr(s.title),
                             textAlign: TextAlign.center,
                             style: GoogleFonts.amiri(fontSize: 28, fontWeight: FontWeight.bold, color: cs.primary)),
@@ -138,7 +125,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     child: Text(last ? tr('ابدأ') : tr('التالي')),
                   ),
                   if (last) ...[
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 12),
                     OutlinedButton.icon(
                       style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
                       onPressed: _share,

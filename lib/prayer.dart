@@ -15,7 +15,7 @@ import 'widgets.dart';
 
 export 'prayer_core.dart';
 
-String _hm(BuildContext c, DateTime t) => TimeOfDay.fromDateTime(t).format(c);
+String _hm(BuildContext c, DateTime t) => arText(TimeOfDay.fromDateTime(t).format(c));
 
 /// زر صغير بحدود ناعمة (المدينة، القبلة).
 Widget _pill(BuildContext context, IconData icon, String label, VoidCallback onTap) {
@@ -23,7 +23,7 @@ Widget _pill(BuildContext context, IconData icon, String label, VoidCallback onT
   return OutlinedButton.icon(
     onPressed: onTap,
     style: OutlinedButton.styleFrom(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       visualDensity: VisualDensity.compact,
       side: BorderSide(color: cs.outlineVariant),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -73,7 +73,7 @@ class _PrayerTimesCardState extends State<PrayerTimesCard> {
             Text(tr('مواقيت الصلاة'), style: tt.titleMedium),
           ]),
           const SizedBox(height: 8),
-          Text(tr('حدد مدينتك لعرض مواقيت الصلاة والتذكير قبل الأذان بعشر دقائق.'),
+          Text(tr('حدد مدينتك لعرض مواقيت الصلاة والتذكير قبل الأذان بعشر دقائق'),
               style: TextStyle(color: cs.onSurfaceVariant)),
           const SizedBox(height: 12),
           FilledButton.icon(
@@ -110,7 +110,7 @@ class _PrayerTimesCardState extends State<PrayerTimesCard> {
               Text(todayLabel(now),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 12.5, color: cs.onSurfaceVariant)),
+                  style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant)),
             ]),
           ),
         ]),
@@ -137,7 +137,7 @@ class _PrayerTimesCardState extends State<PrayerTimesCard> {
             ),
           ),
         ]),
-        const SizedBox(height: 10),
+        const SizedBox(height: 12),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           decoration: BoxDecoration(color: cs.primaryContainer, borderRadius: BorderRadius.circular(16)),
@@ -151,12 +151,12 @@ class _PrayerTimesCardState extends State<PrayerTimesCard> {
             ),
             Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
               Text(_hm(context, nextTime),
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: cs.onPrimaryContainer)),
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.w500, color: cs.onPrimaryContainer)),
               Text(leftText, style: TextStyle(color: cs.onPrimaryContainer, fontSize: 13)),
             ]),
           ]),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 12),
         Row(children: [
           for (var i = 0; i < 5; i++)
             Expanded(
@@ -164,23 +164,23 @@ class _PrayerTimesCardState extends State<PrayerTimesCard> {
                 Text(tr(prayerNames[i]),
                     style: TextStyle(
                       fontSize: 13,
-                      fontWeight: i == nextIdx ? FontWeight.bold : FontWeight.w500,
+                      fontWeight: i == nextIdx ? FontWeight.w500 : FontWeight.w400,
                       color: i == nextIdx ? cs.primary : cs.onSurfaceVariant,
                     )),
                 const SizedBox(height: 2),
                 Text(_hm(context, times[i]),
                     style: TextStyle(
                       fontSize: 13,
-                      fontWeight: i == nextIdx ? FontWeight.bold : FontWeight.normal,
+                      fontWeight: i == nextIdx ? FontWeight.w500 : FontWeight.normal,
                       color: i == nextIdx ? cs.primary : cs.onSurface,
                     )),
               ]),
             ),
         ]),
-        const SizedBox(height: 10),
+        const SizedBox(height: 12),
         Text(trf('الشروق {0} · حسب تقويم أم القرى', [_hm(context, today.sunrise)]),
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 11.5, color: cs.onSurfaceVariant)),
+            style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant)),
         const SizedBox(height: 4),
         Center(
           child: TextButton.icon(

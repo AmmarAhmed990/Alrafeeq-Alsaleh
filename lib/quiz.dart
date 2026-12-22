@@ -82,13 +82,8 @@ class _QuizScreenState extends State<QuizScreen> {
         LiftTile(
           onTap: () => _play([today], restart: true),
           child: Row(children: [
-            Container(
-              width: 48,
-              height: 48,
-              decoration: BoxDecoration(color: cs.primaryContainer, borderRadius: BorderRadius.circular(14)),
-              child: Icon(Icons.today_outlined, color: cs.onPrimaryContainer),
-            ),
-            const SizedBox(width: 14),
+            Icon(Icons.today_outlined, color: cs.primary),
+            const SizedBox(width: 16),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(tr('سؤال اليوم'), style: tt.titleMedium),
@@ -97,7 +92,7 @@ class _QuizScreenState extends State<QuizScreen> {
                     style: TextStyle(color: cs.onSurfaceVariant, fontSize: 13)),
               ]),
             ),
-            const Icon(Icons.chevron_left),
+            const Icon(Icons.chevron_right),
           ]),
         ),
         // قسم واحد فقط: «منوعة» من كل الأسئلة (طلب المالك).
@@ -108,13 +103,13 @@ class _QuizScreenState extends State<QuizScreen> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Row(children: [
                 Icon(_catIcon('mixed'), color: cs.primary),
-                const SizedBox(width: 10),
+                const SizedBox(width: 12),
                 Expanded(child: Text(tr('منوعة'), style: tt.titleMedium)),
-                const Icon(Icons.chevron_left),
+                const Icon(Icons.chevron_right),
               ]),
-              const SizedBox(height: 10),
+              const SizedBox(height: 12),
               ClipRRect(
-                borderRadius: BorderRadius.circular(6),
+                borderRadius: BorderRadius.circular(8),
                 child: LinearProgressIndicator(
                   value: quizQuestions.isEmpty ? 0 : n / quizQuestions.length,
                   minHeight: 8,
@@ -124,8 +119,8 @@ class _QuizScreenState extends State<QuizScreen> {
             ]),
           );
         }(),
-        Text(tr('إن وجدت خطأً فاضغط «أبلغ عن خطأ».'),
-            textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5, color: cs.onSurfaceVariant)),
+        Text(tr('إن وجدت خطأً فاضغط «أبلغ عن خطأ»'),
+            textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant)),
       ]),
     );
   }
@@ -233,13 +228,13 @@ class _QuizPlayScreenState extends State<QuizPlayScreen> {
       body: PageColumn(children: [
         Panel(
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text(tr(quizCats[q.cat] ?? ''), style: TextStyle(color: cs.secondary, fontSize: 13, fontWeight: FontWeight.w700)),
+            Text(tr(quizCats[q.cat] ?? ''), style: TextStyle(color: cs.secondary, fontSize: 13, fontWeight: FontWeight.w500)),
             const SizedBox(height: 8),
             Text(q.q, style: tt.titleLarge?.copyWith(height: 1.6)),
             const SizedBox(height: 16),
             for (var k = 0; k < shuffled.length; k++) ...[
               _choice(k, cs),
-              const SizedBox(height: 10),
+              const SizedBox(height: 12),
             ],
             if (!answered)
               Align(
@@ -269,9 +264,9 @@ class _QuizPlayScreenState extends State<QuizPlayScreen> {
                 Icon(correct ? Icons.check_circle : Icons.info_outline, color: correct ? cs.primary : cs.error),
                 const SizedBox(width: 8),
                 Text(correct ? tr('إجابة صحيحة، بارك الله فيك') : tr('الإجابة الصحيحة: ') + q.choices.first,
-                    style: TextStyle(fontWeight: FontWeight.w700, color: correct ? cs.primary : cs.error)),
+                    style: TextStyle(fontWeight: FontWeight.w500, color: correct ? cs.primary : cs.error)),
               ]),
-              const SizedBox(height: 10),
+              const SizedBox(height: 12),
               Text(q.explain, style: const TextStyle(height: 1.7)),
               const SizedBox(height: 8),
               Text(trf('المصدر: {0}', [q.source]), style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant)),
@@ -311,12 +306,12 @@ class _QuizPlayScreenState extends State<QuizPlayScreen> {
       onPressed: answered ? null : () => _answer(k),
       style: OutlinedButton.styleFrom(
         alignment: AlignmentDirectional.centerStart,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
         backgroundColor: bg,
         foregroundColor: fg,
         disabledForegroundColor: fg ?? cs.onSurfaceVariant,
         side: BorderSide(color: border ?? cs.outlineVariant, width: border == null ? 1 : 1.6),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
       child: Row(children: [
         Expanded(child: Text(shuffled[k], style: const TextStyle(fontSize: 16, height: 1.5))),

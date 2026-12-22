@@ -52,7 +52,7 @@ Future<void> showTafsir(BuildContext context, int surah, int ayah) {
     isScrollControlled: true,
     showDragHandle: true,
     backgroundColor: cardColor(context),
-    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
     builder: (_) => _TafsirSheet(surah: surah, ayah: ayah),
   );
 }
@@ -91,7 +91,7 @@ class _TafsirSheetState extends State<_TafsirSheet> {
           const SizedBox(height: 4),
           Text('$tafsirName · $tafsirAuthor',
               textDirection: TextDirection.rtl,
-              style: TextStyle(color: cs.onSurfaceVariant, fontSize: 12.5)),
+              style: TextStyle(color: cs.onSurfaceVariant, fontSize: 13)),
           const SizedBox(height: 16),
           FutureBuilder<String>(
             future: future,
@@ -107,7 +107,7 @@ class _TafsirSheetState extends State<_TafsirSheet> {
                   padding: const EdgeInsets.symmetric(vertical: 24),
                   child: Column(children: [
                     Text(tr('تعذّر تحميل التفسير. تأكد من الاتصال بالإنترنت.'), textAlign: TextAlign.center),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 12),
                     OutlinedButton(onPressed: _retry, child: Text(tr('إعادة المحاولة'))),
                   ]),
                 );
@@ -115,7 +115,7 @@ class _TafsirSheetState extends State<_TafsirSheet> {
               return SelectableText(
                 snap.data!,
                 textDirection: TextDirection.rtl,
-                style: GoogleFonts.amiri(fontSize: 19, height: 2.0, color: cs.onSurface),
+                style: GoogleFonts.amiri(fontSize: 18, height: 2.0, color: cs.onSurface),
               );
             },
           ),

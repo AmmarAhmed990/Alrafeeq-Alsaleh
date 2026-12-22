@@ -221,7 +221,7 @@ class _GoalsScreenState extends State<GoalsScreen> {
           const SizedBox(width: 8),
           Expanded(child: Text(trf('ختمات سنة {0}', [arNum(year)]), style: tt.titleMedium)),
         ]),
-        const SizedBox(height: 10),
+        const SizedBox(height: 12),
         ClipRRect(
           borderRadius: BorderRadius.circular(8),
           child: LinearProgressIndicator(value: frac, minHeight: 10, backgroundColor: cs.primaryContainer),
@@ -236,10 +236,10 @@ class _GoalsScreenState extends State<GoalsScreen> {
           Text(trf('لتصل لهدفك: حوالي {0} صفحة يومياً', [arNum(perDay)]),
               style: TextStyle(color: cs.onSurfaceVariant, fontSize: 13)),
         if (left == 0)
-          Text(tr('بلغت هدفك. تقبّل الله منك.'), style: TextStyle(color: cs.primary, fontWeight: FontWeight.w700)),
-        const SizedBox(height: 10),
+          Text(tr('بلغت هدفك. تقبّل الله منك.'), style: TextStyle(color: cs.primary, fontWeight: FontWeight.w500)),
+        const SizedBox(height: 12),
         Text(tr('الهدف:'), style: tt.labelLarge),
-        const SizedBox(height: 6),
+        const SizedBox(height: 8),
         Wrap(spacing: 8, runSpacing: 8, children: [
           for (final n in const [1, 2, 3, 4, 6, 12])
             ChoiceChip(
@@ -251,8 +251,8 @@ class _GoalsScreenState extends State<GoalsScreen> {
               },
             ),
         ]),
-        const SizedBox(height: 6),
-        Text(tr('يُحسب التقدّم تلقائياً من الصفحات التي تقرؤها في التطبيق.'),
+        const SizedBox(height: 8),
+        Text(tr('يُحسب التقدّم تلقائياً من الصفحات التي تقرؤها في التطبيق'),
             style: Theme.of(context).textTheme.bodySmall),
       ]),
     );
@@ -305,7 +305,7 @@ class _GoalsScreenState extends State<GoalsScreen> {
             child: Row(children: [
               Expanded(
                 child: ClipRRect(
-                  borderRadius: BorderRadius.circular(6),
+                  borderRadius: BorderRadius.circular(4),
                   child: LinearProgressIndicator(
                     value: ((g['c'] as int? ?? 0) / (g['n'] as int)).clamp(0.0, 1.0),
                     minHeight: 8,
@@ -313,9 +313,9 @@ class _GoalsScreenState extends State<GoalsScreen> {
                   ),
                 ),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 12),
               Text(trf('{0} من {1}', [arNum(g['c'] as int? ?? 0), arNum(g['n'] as int)]),
-                  style: const TextStyle(fontWeight: FontWeight.w700)),
+                  style: const TextStyle(fontWeight: FontWeight.w500)),
               IconButton(
                 tooltip: tr('إنقاص'),
                 visualDensity: VisualDensity.compact,
@@ -339,7 +339,7 @@ class _GoalsScreenState extends State<GoalsScreen> {
               ),
             ]),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 8),
         ],
         if (months.isNotEmpty)
           Padding(
@@ -364,7 +364,7 @@ class _GoalsScreenState extends State<GoalsScreen> {
                   color: year == now.year && m['m'] == now.month ? cs.primaryContainer : cs.surfaceContainerHighest,
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: Text(tr(gregorianMonths[(m['m'] as int) - 1]), style: const TextStyle(fontSize: 12)),
+                child: Text(tr(gregorianMonths[(m['m'] as int) - 1]), style: const TextStyle(fontSize: 13)),
               ),
               const SizedBox(width: 8),
               Expanded(
@@ -405,13 +405,13 @@ class _GoalsScreenState extends State<GoalsScreen> {
           IconButton(
             tooltip: tr('السنة السابقة'),
             onPressed: () => setState(() => year--),
-            icon: const Icon(Icons.chevron_right),
+            icon: const Icon(Icons.chevron_left),
           ),
           Text(trf('أهداف سنة {0}', [arNum(year)]), style: Theme.of(context).textTheme.titleLarge),
           IconButton(
             tooltip: tr('السنة التالية'),
             onPressed: () => setState(() => year++),
-            icon: const Icon(Icons.chevron_left),
+            icon: const Icon(Icons.chevron_right),
           ),
         ]),
         // قائمة الأهداف: الختمات أولها، ثم أي أهداف يضيفها المستخدم.

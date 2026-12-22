@@ -129,7 +129,7 @@ class _HomeScreenState extends State<HomeScreen> {
       showDragHandle: true,
       backgroundColor: cardColor(context),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       builder: (ctx) => Padding(
         padding: EdgeInsets.fromLTRB(
@@ -245,7 +245,7 @@ class _HomeScreenState extends State<HomeScreen> {
             Text(tr('وردك اليومي'), style: tt.titleMedium),
           ]),
           SizedBox(height: 8),
-          Text(tr('اختر عدد الصفحات التي تريد قراءتها كل يوم لنتابع تقدمك.')),
+          Text(tr('اختر عدد الصفحات التي تريد قراءتها كل يوم لنتابع تقدمك')),
           SizedBox(height: 12),
           FilledButton(onPressed: widget.onGoAccount, child: Text(tr('حدد وردك'))),
           _groupToday(),
@@ -269,12 +269,12 @@ class _HomeScreenState extends State<HomeScreen> {
             Icon(done ? Icons.check_circle : Icons.radio_button_unchecked,
                 size: 22, color: done ? cs.primary : cs.outline),
           ]),
-          SizedBox(height: 6),
+          SizedBox(height: 8),
           Text(
             active ? trf('صفحة {0} إلى {1}', [arNum(pl.from), arNum(pl.to)]) : tr('لا يوجد ورد اليوم'),
-            style: tt.titleLarge?.copyWith(color: cs.primary, fontWeight: FontWeight.w800),
+            style: tt.titleLarge?.copyWith(color: cs.primary, fontWeight: FontWeight.w700),
           ),
-          SizedBox(height: 14),
+          SizedBox(height: 16),
           Semantics(
             label: trf('أنجزت {0} بالمئة من الختمة', [arNum(pct)]),
             child: ClipRRect(
@@ -298,7 +298,7 @@ class _HomeScreenState extends State<HomeScreen> {
             Spacer(),
             Icon(Icons.local_fire_department_outlined, size: 18, color: cs.secondary),
             SizedBox(width: 4),
-            Text(arNum(_streak()), style: TextStyle(fontWeight: FontWeight.bold)),
+            Text(arNum(_streak()), style: TextStyle(fontWeight: FontWeight.w500)),
           ]),
           if (active) ...[
             SizedBox(height: 16),
@@ -352,7 +352,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ),
                 Text(trf('{0}٪', [arNum(pct)]),
-                    style: tt.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
+                    style: tt.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
               ]),
             ),
           ),
@@ -363,13 +363,13 @@ class _HomeScreenState extends State<HomeScreen> {
               SizedBox(height: 4),
               Text(
                 active ? trf('صفحة {0} إلى {1}', [arNum(pl.from), arNum(pl.to)]) : tr('لا يوجد ورد اليوم'),
-                style: tt.titleMedium?.copyWith(color: cs.primary, fontWeight: FontWeight.bold),
+                style: tt.titleMedium?.copyWith(color: cs.primary, fontWeight: FontWeight.w700),
               ),
               SizedBox(height: 8),
               Row(children: [
                 Icon(done ? Icons.check_circle : Icons.radio_button_unchecked,
                     size: 20, color: done ? cs.primary : cs.outline),
-                SizedBox(width: 6),
+                SizedBox(width: 8),
                 Text(done ? tr('أنهيت وردك اليوم') : tr('لم تنهِ ورد اليوم بعد')),
               ]),
             ]),
@@ -416,16 +416,16 @@ class _HomeScreenState extends State<HomeScreen> {
     final cs = Theme.of(context).colorScheme;
     return Expanded(
       child: Container(
-        padding: EdgeInsets.symmetric(vertical: 16, horizontal: 6),
+        padding: EdgeInsets.symmetric(vertical: 16, horizontal: 8),
         decoration: BoxDecoration(
           color: cs.primaryContainer.withOpacity(0.6),
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(12),
         ),
         child: Column(children: [
           Icon(icon, size: 22, color: cs.primary),
           SizedBox(height: 4),
-          Text(value, style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-          Text(label, textAlign: TextAlign.center, style: TextStyle(fontSize: 12)),
+          Text(value, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w500)),
+          Text(label, textAlign: TextAlign.center, style: TextStyle(fontSize: 13)),
         ]),
       ),
     );
@@ -469,9 +469,9 @@ class _HomeScreenState extends State<HomeScreen> {
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(tr('تبرّع عبر منصة إحسان'),
-                      style: TextStyle(fontWeight: FontWeight.w700, color: cs.onSurface)),
+                      style: TextStyle(fontWeight: FontWeight.w500, color: cs.onSurface)),
                   Text(tr('المنصة الوطنية للعمل الخيري · ehsan.sa'),
-                      style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
+                      style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant)),
                 ]),
               ),
               Icon(Icons.open_in_new, size: 18, color: cs.secondary),
@@ -510,7 +510,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 Icon(Icons.flag_outlined, color: cs.primary),
                 SizedBox(width: 8),
                 Flexible(child: Text(tr('يومي وأهدافي'), style: tt.titleMedium)),
-                Icon(Icons.chevron_left, size: 20, color: cs.onSurfaceVariant),
+                Icon(Icons.chevron_right, size: 20, color: cs.onSurfaceVariant),
               ]),
             ),
           ),
@@ -546,26 +546,26 @@ class _HomeScreenState extends State<HomeScreen> {
           ]),
         ],
         if (upcomingEvents(p).firstOrNull case final e?) ...[
-          SizedBox(height: 10),
+          SizedBox(height: 12),
           InkWell(
             borderRadius: BorderRadius.circular(12),
             onTap: _openCalendar,
             child: Container(
-              padding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              padding: EdgeInsets.symmetric(horizontal: 12, vertical: 12),
               decoration: BoxDecoration(color: cs.primaryContainer, borderRadius: BorderRadius.circular(12)),
               child: Row(children: [
                 Icon(eventKindIcons['${e['k']}'] ?? Icons.event, size: 20, color: cs.onPrimaryContainer),
-                SizedBox(width: 10),
+                SizedBox(width: 12),
                 Expanded(
                   child: Text(trf('أقرب موعد: {0} · {1}', ['${e['t']}', daysUntilText('${e['date']}')]),
-                      style: TextStyle(color: cs.onPrimaryContainer, fontWeight: FontWeight.w600)),
+                      style: TextStyle(color: cs.onPrimaryContainer, fontWeight: FontWeight.w500)),
                 ),
               ]),
             ),
           ),
           if (e['k'] == 'exam' && e['date'] == today)
             Padding(
-              padding: EdgeInsets.only(top: 6),
+              padding: EdgeInsets.only(top: 8),
               child: Text(tr('يوم اختبار؟ اكتفِ اليوم بصفحة واحدة من وردك، فأحب الأعمال أدومها وإن قلّ.'),
                   style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant)),
             ),
@@ -591,14 +591,11 @@ class _HomeScreenState extends State<HomeScreen> {
                   SizedBox(width: 16),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(trf('{0} من {1}', [arNum(doneN), arNum(_tasks.length)]),
-                          style: tt.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
-                      SizedBox(height: 4),
                       Text(
                         doneN >= _tasks.length
-                            ? tr('أحسنت! أنجزت كل مهامك')
+                            ? tr('أنجزت كل مهامك')
                             : tasksLeftText(_tasks.length - doneN),
-                        style: TextStyle(color: doneN >= _tasks.length ? cs.primary : cs.onSurfaceVariant),
+                        style: tt.titleMedium?.copyWith(color: doneN >= _tasks.length ? cs.primary : cs.onSurface),
                       ),
                     ]),
                   ),
@@ -729,19 +726,19 @@ class TimeCard extends StatelessWidget {
     } else if (h >= 4 && h < 12) {
       icon = Icons.wb_sunny_outlined;
       title = tr('أذكار الصباح');
-      sub = tr('ابدأ يومك بذكر الله، ففيها حفظ وطمأنينة.');
+      sub = tr('ابدأ يومك بذكر الله، ففيها حفظ وطمأنينة');
       action = tr('ابدأ الأذكار');
       onTap = () => openAdhkar(morningAdhkar);
     } else if (h >= 15 && h < 21) {
       icon = Icons.nights_stay_outlined;
       title = tr('أذكار المساء');
-      sub = tr('اختم نهارك بذكر الله.');
+      sub = tr('اختم نهارك بذكر الله');
       action = tr('ابدأ الأذكار');
       onTap = () => openAdhkar(eveningAdhkar);
     } else if (h >= 21 || h < 4) {
       icon = Icons.bedtime_outlined;
       title = tr('أذكار النوم والوتر');
-      sub = tr('اجعل آخر يومك ذكراً، ولا تنسَ صلاة الوتر.');
+      sub = tr('اجعل آخر يومك ذكراً، ولا تنسَ صلاة الوتر');
       action = tr('أذكار النوم');
       onTap = () => openAdhkar(sleepAdhkar);
     } else {
@@ -750,7 +747,7 @@ class TimeCard extends StatelessWidget {
       title = tr('وقفة مع القرآن');
       sub = last != null
           ? trf('أكمل من حيث وقفت (صفحة {0})', [arNum(last)])
-          : tr('اقرأ صفحة واحدة الآن، فالقليل الدائم خير.');
+          : tr('اقرأ صفحة واحدة الآن، فالقليل الدائم خير');
       action = tr('اقرأ');
       onTap = () => openPage(last ?? 1);
     }
@@ -758,17 +755,9 @@ class TimeCard extends StatelessWidget {
     return LiftTile(
       onTap: onTap,
       color: cs.secondaryContainer,
-      padding: EdgeInsets.symmetric(horizontal: 22, vertical: 22),
+      padding: EdgeInsets.symmetric(horizontal: 24, vertical: 24),
       child: Row(children: [
-        Container(
-          width: 52,
-          height: 52,
-          decoration: BoxDecoration(
-            color: cardColor(context).withOpacity(0.7),
-            shape: BoxShape.circle,
-          ),
-          child: Icon(icon, color: cs.secondary, size: 26),
-        ),
+        Icon(icon, color: cs.secondary, size: 28),
         SizedBox(width: 16),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -780,12 +769,12 @@ class TimeCard extends StatelessWidget {
                   color: cs.onSecondaryContainer,
                 )),
             SizedBox(height: 2),
-            Text(sub, style: TextStyle(color: cs.onSecondaryContainer.withOpacity(0.8), fontSize: 14)),
+            Text(sub, style: TextStyle(color: cs.onSecondaryContainer.withOpacity(0.8), fontSize: 15)),
           ]),
         ),
         SizedBox(width: 8),
         Row(mainAxisSize: MainAxisSize.min, children: [
-          if (isWide(context)) Text(action, style: TextStyle(color: cs.secondary, fontWeight: FontWeight.w700)),
+          if (isWide(context)) Text(action, style: TextStyle(color: cs.secondary, fontWeight: FontWeight.w500)),
           Icon(Icons.chevron_right, color: cs.secondary, semanticLabel: action),
         ]),
       ]),
@@ -813,19 +802,19 @@ class _TaskRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     return Padding(
-      padding: EdgeInsets.only(top: 6),
+      padding: EdgeInsets.only(top: 8),
       child: Material(
         color: done ? cs.primaryContainer.withOpacity(0.45) : Colors.transparent,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(12),
         child: InkWell(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(12),
           onTap: () => onToggle(!done),
           child: Padding(
             padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             child: Row(children: [
               Checkbox(
                 value: done,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
                 onChanged: (v) => onToggle(v == true),
               ),
               Expanded(
@@ -847,7 +836,7 @@ class _TaskRow extends StatelessWidget {
                                 : due == addDays(dateKey(DateTime.now()), 1)
                                     ? tr('غداً')
                                     : longDate(due!),
-                            style: TextStyle(fontSize: 12, color: cs.secondary, decoration: TextDecoration.none),
+                            style: TextStyle(fontSize: 13, color: cs.secondary, decoration: TextDecoration.none),
                           ),
                         ]),
                 ),

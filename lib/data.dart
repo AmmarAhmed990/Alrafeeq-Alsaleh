@@ -11,6 +11,9 @@ String arNum(num n) => isEn
     ? n.toString()
     : n.toString().replaceAllMapped(RegExp(r'\d'), (m) => _digits[int.parse(m[0]!)]);
 
+/// يحوّل أرقام نص جاهز (مثل الوقت) إلى ٠-٩ في الواجهة العربية.
+String arText(String s) => isEn ? s : s.replaceAllMapped(RegExp(r'\d'), (m) => _digits[int.parse(m[0]!)]);
+
 String pad2(int n) => n.toString().padLeft(2, '0');
 
 String dateKey(DateTime d) => '${d.year}-${pad2(d.month)}-${pad2(d.day)}';

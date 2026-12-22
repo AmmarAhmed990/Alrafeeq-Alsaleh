@@ -90,34 +90,27 @@ class _WirdScreenState extends State<WirdScreen> {
     final cs = Theme.of(context).colorScheme;
     final wide = isWide(context);
     Widget card(IconData icon, String title, String sub, List<String> steps, Widget button) => Container(
-          padding: EdgeInsets.all(wide ? 24 : 14),
+          padding: EdgeInsets.all(wide ? 24 : 16),
           decoration: BoxDecoration(
             color: cardColor(context),
             borderRadius: BorderRadius.circular(kRadius),
+            border: hairline(context),
             boxShadow: softShadow(),
           ),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Icon(icon, size: 32, color: cs.primary),
-            const SizedBox(height: 6),
+            const SizedBox(height: 8),
             Text(title,
-                textAlign: TextAlign.center, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                textAlign: TextAlign.center, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
             Text(sub, textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant)),
-            const SizedBox(height: 14),
+            const SizedBox(height: 16),
             for (final (i, s) in steps.indexed)
               Padding(
                 padding: const EdgeInsets.only(bottom: 12),
                 child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Container(
-                    width: 24,
-                    height: 24,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(color: cs.primaryContainer, shape: BoxShape.circle),
-                    child: Text(arNum(i + 1),
-                        style: TextStyle(
-                            fontSize: 13, height: 1.2, fontWeight: FontWeight.w700, color: cs.onPrimaryContainer)),
-                  ),
+                  StarNumber(arNum(i + 1), size: 28),
                   const SizedBox(width: 8),
-                  Expanded(child: Text(s, style: const TextStyle(fontSize: 14, height: 1.5))),
+                  Expanded(child: Text(s, style: const TextStyle(fontSize: 15, height: 1.5))),
                 ]),
               ),
             const Spacer(),
@@ -179,7 +172,7 @@ class _WirdScreenState extends State<WirdScreen> {
   // ---------- ختمتي ----------
 
   Future<void> _start() async {
-    if (!await requireSignIn(context, reason: tr('سجّل دخولك لتبدأ ختمتك، ويُحفظ تقدّمك في حسابك.'))) return;
+    if (!await requireSignIn(context, reason: tr('سجّل دخولك لتبدأ ختمتك، ويُحفظ تقدّمك في حسابك'))) return;
     if (!mounted) return;
     await setPersonalPpd(p, today, pick);
     if (!mounted) return;
@@ -232,7 +225,7 @@ class _WirdScreenState extends State<WirdScreen> {
       context: context,
       builder: (c) => AlertDialog(
         title: Text(tr('إيقاف ختمتك؟')),
-        content: Text(tr('سيُحذف تقدّمك في هذه الختمة، وتبدأ من الصفحة الأولى إذا بدأت من جديد.')),
+        content: Text(tr('سيُحذف تقدّمك في هذه الختمة، وتبدأ من الصفحة الأولى إذا بدأت من جديد')),
         actions: [
           TextButton(onPressed: () => Navigator.of(c).pop(false), child: Text(tr('إلغاء'))),
           FilledButton(onPressed: () => Navigator.of(c).pop(true), child: Text(tr('إيقاف'))),
@@ -270,7 +263,7 @@ class _WirdScreenState extends State<WirdScreen> {
     final cs = Theme.of(context).colorScheme;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Text(tr('كم صفحة تقرأ يومياً؟'), style: tt.titleSmall),
-      const SizedBox(height: 10),
+      const SizedBox(height: 12),
       Wrap(spacing: 8, runSpacing: 8, children: [
         for (final n in const [1, 2, 4, 10, 20])
           ChoiceChip(
@@ -285,7 +278,7 @@ class _WirdScreenState extends State<WirdScreen> {
       const SizedBox(height: 8),
       Text(trf('تخلص الختمة في {0} يوم (المصحف ٦٠٤ صفحة)', [arNum((604 / pick).ceil())]),
           style: TextStyle(color: cs.onSurfaceVariant, fontSize: 13)),
-      const SizedBox(height: 14),
+      const SizedBox(height: 16),
       FilledButton.icon(
         style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
         onPressed: onStart ?? _start,
@@ -304,7 +297,7 @@ class _WirdScreenState extends State<WirdScreen> {
       body = _picker();
     } else if (!pl.active) {
       body = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text(tr('أكملت ختمتك. تقبل الله منك. ابدأ ختمة جديدة:'), style: TextStyle(color: cs.primary, fontWeight: FontWeight.bold)),
+        Text(tr('أكملت ختمتك. تقبل الله منك. ابدأ ختمة جديدة:'), style: TextStyle(color: cs.primary, fontWeight: FontWeight.w500)),
         const SizedBox(height: 12),
         _picker(),
       ]);
@@ -313,17 +306,17 @@ class _WirdScreenState extends State<WirdScreen> {
         Row(children: [
           Expanded(
             child: Text(trf('ورد اليوم: صفحة {0} إلى {1}', [arNum(pl.from), arNum(pl.to)]),
-                style: TextStyle(color: cs.primary, fontWeight: FontWeight.w800, fontSize: 17)),
+                style: TextStyle(color: cs.primary, fontWeight: FontWeight.w500, fontSize: 16)),
           ),
           Icon(pl.doneToday ? Icons.check_circle : Icons.radio_button_unchecked,
               color: pl.doneToday ? cs.primary : cs.outline),
         ]),
-        const SizedBox(height: 10),
+        const SizedBox(height: 12),
         ClipRRect(
           borderRadius: BorderRadius.circular(8),
           child: LinearProgressIndicator(value: pl.read / 604, minHeight: 8, backgroundColor: cs.primaryContainer),
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: 8),
         Text(trf('قرأت {0} من ٦٠٤ صفحة', [arNum(pl.read)]),
             style: TextStyle(color: cs.onSurfaceVariant, fontSize: 13)),
         const SizedBox(height: 12),
@@ -341,7 +334,7 @@ class _WirdScreenState extends State<WirdScreen> {
             label: Text(trf('عندك نشاط؟ أكمل: صفحة {0} إلى {1}', [arNum(pl.extraFrom), arNum(pl.extraTo)])),
           ),
         ],
-        const SizedBox(height: 6),
+        const SizedBox(height: 8),
         Row(children: [
           Text(tr('الصفحات في اليوم: ')),
           DropdownButton<int>(
@@ -411,7 +404,7 @@ class _WirdScreenState extends State<WirdScreen> {
         ),
         if (done) Icon(Icons.check_circle, color: cs.primary),
         const SizedBox(width: 4),
-        const Icon(Icons.chevron_left),
+        const Icon(Icons.chevron_right),
       ]),
     );
   }
@@ -438,7 +431,7 @@ class _WirdScreenState extends State<WirdScreen> {
             Text(tr('أنشئ ختمة جماعية أو انضم برمز'), style: TextStyle(color: cs.onSurfaceVariant, fontSize: 13)),
           ]),
         ),
-        const Icon(Icons.chevron_left),
+        const Icon(Icons.chevron_right),
       ]),
     );
   }
@@ -478,7 +471,7 @@ class _WirdScreenState extends State<WirdScreen> {
         child: PageColumn(children: [
           if (isWide(context))
             Row(children: [
-              Expanded(child: DefaultTextStyle(style: tt.headlineSmall!.copyWith(fontWeight: FontWeight.bold), child: title)),
+              Expanded(child: DefaultTextStyle(style: tt.headlineSmall!.copyWith(fontWeight: FontWeight.w500), child: title)),
               if (hidden)
                 TextButton.icon(
                   onPressed: () => _setStepsHidden(false),

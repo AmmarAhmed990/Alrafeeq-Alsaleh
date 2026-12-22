@@ -70,7 +70,7 @@ class _SignInScreenState extends State<SignInScreen> {
     final tt = Theme.of(context).textTheme;
     void open(String page) => launchUrl(Uri.parse('$webUrl/$page'), mode: LaunchMode.externalApplication);
     Widget point(IconData icon, String text) => Padding(
-          padding: const EdgeInsets.symmetric(vertical: 6),
+          padding: const EdgeInsets.symmetric(vertical: 8),
           child: Row(children: [
             Container(
               width: 38,
@@ -113,20 +113,20 @@ class _SignInScreenState extends State<SignInScreen> {
                 const SizedBox(height: 16),
                 Text(tr('الرفيق الصالح'),
                     textAlign: TextAlign.center,
-                    style: GoogleFonts.amiri(fontSize: 30, fontWeight: FontWeight.bold, color: cs.primary)),
+                    style: GoogleFonts.amiri(fontSize: 28, fontWeight: FontWeight.bold, color: cs.primary)),
                 const SizedBox(height: 4),
                 Text(tr(motto), textAlign: TextAlign.center, style: TextStyle(color: cs.onSurfaceVariant)),
                 if (widget.reason != null) ...[
                   const SizedBox(height: 20),
                   Container(
-                    padding: const EdgeInsets.all(14),
+                    padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
                       color: cs.primaryContainer.withOpacity(0.6),
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: BorderRadius.circular(12),
                     ),
                     child: Text(widget.reason!,
                         textAlign: TextAlign.center,
-                        style: TextStyle(fontWeight: FontWeight.w600, color: cs.onPrimaryContainer)),
+                        style: TextStyle(fontWeight: FontWeight.w500, color: cs.onPrimaryContainer)),
                   ),
                 ],
                 const SizedBox(height: 28),
@@ -141,7 +141,7 @@ class _SignInScreenState extends State<SignInScreen> {
                   style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54)),
                 ),
                 if (_showApple) ...[
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 12),
                   FilledButton.icon(
                     onPressed: busy ? null : () => _go(() => AccountSync.apple()),
                     icon: const Icon(Icons.apple),
@@ -158,7 +158,7 @@ class _SignInScreenState extends State<SignInScreen> {
                   builder: (_, e, __) => e == null
                       ? const SizedBox.shrink()
                       : Padding(
-                          padding: const EdgeInsets.only(top: 10),
+                          padding: const EdgeInsets.only(top: 12),
                           child: Text(tr('لم يكتمل تسجيل الدخول. حاول مرة أخرى.'),
                               textAlign: TextAlign.center, style: TextStyle(color: cs.error)),
                         ),

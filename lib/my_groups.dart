@@ -86,7 +86,7 @@ class GroupSwitcher extends StatelessWidget {
               selectedColor: cs.primary,
               labelStyle: TextStyle(
                 color: c == current ? cs.onPrimary : cs.onSurface,
-                fontWeight: c == current ? FontWeight.w700 : FontWeight.w500,
+                fontWeight: c == current ? FontWeight.w500 : FontWeight.w400,
               ),
               showCheckmark: false,
               onSelected: (_) => onSwitch(c),

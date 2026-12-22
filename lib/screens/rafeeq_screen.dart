@@ -64,7 +64,7 @@ class RafeeqBanner extends StatelessWidget {
   String _message() {
     final agent = RafeeqAgent(prefs);
     if (agent.missedTwoDays) {
-      return tr('اشتقنا لك! صفحة واحدة اليوم تعيدك للطريق.');
+      return tr('اشتقنا لك، صفحة واحدة اليوم تعيدك للطريق');
     }
     final t = tomorrowSeasons();
     if (t.isNotEmpty) return tr(t.first.body);
@@ -86,19 +86,19 @@ class RafeeqBanner extends StatelessWidget {
       label: tr('تحدث مع رفيق'),
       child: Material(
         color: cs.primaryContainer.withOpacity(0.55),
-        borderRadius: BorderRadius.circular(40),
+        borderRadius: BorderRadius.circular(kRadius),
         child: InkWell(
-          borderRadius: BorderRadius.circular(40),
+          borderRadius: BorderRadius.circular(kRadius),
           onTap: open,
           child: Padding(
-            padding: const EdgeInsetsDirectional.fromSTEB(8, 8, 14, 8),
+            padding: const EdgeInsetsDirectional.fromSTEB(12, 12, 16, 12),
             child: Row(children: [
               const RafeeqAvatar(size: 40),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(_title(),
-                      style: TextStyle(fontWeight: FontWeight.w700, color: cs.onPrimaryContainer)),
+                      style: TextStyle(fontWeight: FontWeight.w500, color: cs.onPrimaryContainer)),
                   Text(_message(),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
@@ -289,7 +289,7 @@ class _RafeeqScreenState extends State<RafeeqScreen> {
     }
     if (agent.missedTwoDays) {
       final n = agent.wird['days_missed_in_a_row'];
-      _rafeeq(trf('اشتقنا لك! مضى {0} أيام بدون ورد. لا بأس، صفحة واحدة اليوم تعيدك للطريق، وأحب الأعمال إلى الله أدومها وإن قلّ.',
+      _rafeeq(trf('اشتقنا لك. مضى {0} أيام بدون ورد. لا بأس، صفحة واحدة اليوم تعيدك للطريق، وأحب الأعمال إلى الله أدومها وإن قلّ.',
           [arNum(n as int)]));
     }
     _rafeeq(tr('هل تريد أن أضيف لك المهام اليومية: أذكار الصباح (٧:٠٠)، وأذكار المساء، وسورة الملك؟'),
@@ -325,7 +325,7 @@ class _RafeeqScreenState extends State<RafeeqScreen> {
       setState(() => msgs.add(_Msg(true, o)));
       await agent.addDailyDefaults();
       _action(tr('أضفت المهام اليومية'));
-      setState(() => _rafeeq(tr('تم! هل عندك مهام أخرى تريد إضافتها؟ اكتبها لي.')));
+      setState(() => _rafeeq(tr('تم. هل عندك مهام أخرى تريد إضافتها؟ اكتبها لي.')));
       _scrollDown();
       return;
     }
@@ -451,12 +451,12 @@ class _RafeeqScreenState extends State<RafeeqScreen> {
         titleSpacing: 0,
         title: Row(children: [
           const RafeeqAvatar(size: 36),
-          const SizedBox(width: 10),
+          const SizedBox(width: 12),
           Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(tr('رفيق')),
             if (remaining != null)
               Text(trf('{0} رسالة متبقية اليوم', [arNum(remaining!)]),
-                  style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
+                  style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant)),
           ]),
         ]),
       ),
@@ -488,7 +488,7 @@ class _RafeeqScreenState extends State<RafeeqScreen> {
   Widget _typing(ColorScheme cs) => Align(
         alignment: AlignmentDirectional.centerStart,
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 6),
+          padding: const EdgeInsets.symmetric(vertical: 8),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             const RafeeqAvatar(size: 28),
             const SizedBox(width: 8),
@@ -503,7 +503,7 @@ class _RafeeqScreenState extends State<RafeeqScreen> {
         padding: const EdgeInsets.symmetric(vertical: 4),
         child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
           Icon(Icons.check_circle, size: 16, color: cs.primary),
-          const SizedBox(width: 6),
+          const SizedBox(width: 8),
           Flexible(child: Text(m.text, style: TextStyle(color: cs.primary, fontSize: 13))),
         ]),
       );
@@ -511,10 +511,10 @@ class _RafeeqScreenState extends State<RafeeqScreen> {
     final mine = m.fromUser;
     final bubble = Container(
       constraints: const BoxConstraints(maxWidth: 560),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
         color: mine ? cs.primary : cardColor(context),
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(16),
         boxShadow: mine ? null : softShadow(),
       ),
       child: SelectableText(
@@ -524,7 +524,7 @@ class _RafeeqScreenState extends State<RafeeqScreen> {
       ),
     );
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
+      padding: const EdgeInsets.symmetric(vertical: 8),
       child: Column(
         crossAxisAlignment: mine ? CrossAxisAlignment.end : CrossAxisAlignment.start,
         children: [
@@ -631,7 +631,7 @@ class _RafeeqScreenState extends State<RafeeqScreen> {
           ),
         ),
         if (micOn) ...[
-          const SizedBox(width: 6),
+          const SizedBox(width: 8),
           IconButton(
             tooltip: listening ? tr('إيقاف') : tr('تكلّم'),
             onPressed: busy || transcribing ? null : _toggleMic,

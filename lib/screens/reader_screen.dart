@@ -115,7 +115,7 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
       context: context,
       showDragHandle: true,
       backgroundColor: _paper,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
       builder: (c) => SafeArea(
         child: Padding(
           padding: EdgeInsets.fromLTRB(16, 0, 16, 16),
@@ -128,14 +128,14 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
               textAlign: TextAlign.center,
               style: GoogleFonts.amiri(fontSize: 20, fontWeight: FontWeight.bold, color: _ink),
             ),
-            SizedBox(height: 14),
+            SizedBox(height: 16),
             FilledButton.icon(
               style: FilledButton.styleFrom(backgroundColor: _accent, minimumSize: Size.fromHeight(52)),
               onPressed: () => Navigator.pop(c, 'play'),
               icon: Icon(Icons.play_circle_outline),
               label: Text(trf('استمع للآية بصوت {0}', [tr(reciterName(rec.reciter))])),
             ),
-            SizedBox(height: 10),
+            SizedBox(height: 12),
             OutlinedButton.icon(
               style: OutlinedButton.styleFrom(
                   foregroundColor: _ink, side: BorderSide(color: _accent), minimumSize: Size.fromHeight(52)),
@@ -143,7 +143,7 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
               icon: Icon(Icons.menu_book_outlined),
               label: Text(tr('تفسير الآية')),
             ),
-            SizedBox(height: 10),
+            SizedBox(height: 12),
             OutlinedButton.icon(
               style: OutlinedButton.styleFrom(
                   foregroundColor: _ink, side: BorderSide(color: _accent), minimumSize: Size.fromHeight(52)),
@@ -310,7 +310,7 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
         // ١) اسم السورة
         children.add(Container(
           margin: EdgeInsets.only(top: 12, bottom: 4),
-          padding: EdgeInsets.symmetric(vertical: 10),
+          padding: EdgeInsets.symmetric(vertical: 12),
           alignment: Alignment.center,
           decoration: BoxDecoration(
             color: _band,
@@ -330,7 +330,7 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
         if (sn != 1 && sn != 9) {
           text = _stripBasmala(text);
           children.add(Padding(
-            padding: EdgeInsets.symmetric(vertical: 6),
+            padding: EdgeInsets.symmetric(vertical: 8),
             child: Text(
               _basmala,
               textAlign: TextAlign.center,
@@ -436,14 +436,14 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
                     : Container(
                         width: double.infinity,
                         color: _band,
-                        padding: EdgeInsets.fromLTRB(16, 6, 8, 6),
+                        padding: EdgeInsets.fromLTRB(16, 8, 8, 8),
                         child: Row(children: [
                           Icon(Icons.do_not_disturb_on, size: 18, color: _accent),
                           SizedBox(width: 8),
                           Expanded(
                             child: Text(
                               muted ? tr('وضع التركيز · الإشعارات مكتومة') : tr('وضع التركيز'),
-                              style: TextStyle(color: _ink, fontWeight: FontWeight.w600),
+                              style: TextStyle(color: _ink, fontWeight: FontWeight.w500),
                             ),
                           ),
                           TextButton(
@@ -529,7 +529,7 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
                             Expanded(
                               child: Text(
                                 trf('{0} · الآية {1}', [tr(reciterName(rec.reciter)), arNum(cur.n)]),
-                                style: TextStyle(color: _ink, fontWeight: FontWeight.w600),
+                                style: TextStyle(color: _ink, fontWeight: FontWeight.w500),
                               ),
                             ),
                             ValueListenableBuilder<bool>(

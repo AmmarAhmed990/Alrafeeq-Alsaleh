@@ -24,11 +24,12 @@ class QuranRepo {
   QuranRepo(this.prefs);
 
   Map<String, dynamic>? _local;
-  bool _localTried = false;
+  Future<void>? _localLoad;
 
-  Future<void> _initLocal() async {
-    if (_localTried) return;
-    _localTried = true;
+  // كل الطلبات تنتظر نفس التحميل، فلا يذهب طلب إلى الإنترنت قبل اكتماله.
+  Future<void> _initLocal() => _localLoad ??= _loadLocal();
+
+  Future<void> _loadLocal() async {
     try {
       final s = await rootBundle.loadString('assets/quran/pages.json');
       final j = jsonDecode(s);

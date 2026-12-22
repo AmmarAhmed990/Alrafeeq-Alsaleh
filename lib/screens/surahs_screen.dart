@@ -5,6 +5,7 @@ import '../appearance.dart';
 import '../data.dart';
 import '../responsive.dart';
 import '../surahs.dart';
+import '../widgets.dart';
 import 'reader_screen.dart';
 import '../bookmarks.dart';
 import '../i18n.dart';
@@ -35,9 +36,9 @@ class _SurahsScreenState extends State<SurahsScreen> {
           hintText: tr('ابحث عن سورة'),
           filled: true,
           fillColor: cardColor(context),
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14),
-            borderSide: BorderSide.none,
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide(color: Theme.of(context).colorScheme.onSurface.withOpacity(0.16)),
           ),
         ),
       ),
@@ -79,7 +80,11 @@ class _SurahsScreenState extends State<SurahsScreen> {
 
     return Scaffold(
       appBar: wide ? null : AppBar(
-              title: Text(tr('سور القرآن')),
+              title: Row(mainAxisSize: MainAxisSize.min, children: [
+                const Icon(Icons.menu_book_outlined),
+                const SizedBox(width: 8),
+                Text(tr('سور القرآن')),
+              ]),
               actions: [LangSwitch(), SizedBox(width: 8), ThemeSwitch(), SizedBox(width: 12)],
             ),
       body: Align(
@@ -97,7 +102,7 @@ class _SurahsScreenState extends State<SurahsScreen> {
                           style: Theme.of(context)
                               .textTheme
                               .headlineSmall
-                              ?.copyWith(fontWeight: FontWeight.bold)),
+                              ?.copyWith(fontWeight: FontWeight.w700)),
                       SizedBox(height: 16),
                     ],
                     ConstrainedBox(
@@ -109,19 +114,28 @@ class _SurahsScreenState extends State<SurahsScreen> {
               ),
               SliverPadding(
                 padding: EdgeInsets.fromLTRB(pad, 0, pad, 32),
-                sliver: SliverGrid(
-                  gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
-                    maxCrossAxisExtent: wide ? 340 : 600,
-                    mainAxisExtent: 76,
-                    crossAxisSpacing: 16,
-                    mainAxisSpacing: 16,
+                sliver: DecoratedSliver(
+                  decoration: BoxDecoration(
+                    color: cardColor(context),
+                    borderRadius: BorderRadius.circular(kRadius),
+                    border: hairline(context),
                   ),
-                  delegate: SliverChildBuilderDelegate(
-                    (_, k) => _SurahCard(
-                      index: items[k],
-                      onTap: () => _open(surahStartPage[items[k]]),
+                  sliver: SliverPadding(
+                    padding: const EdgeInsets.all(8),
+                    sliver: SliverGrid(
+                      gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+                        maxCrossAxisExtent: wide ? 360 : 600,
+                        mainAxisExtent: 64,
+                        crossAxisSpacing: 16,
+                      ),
+                      delegate: SliverChildBuilderDelegate(
+                        (_, k) => _SurahRow(
+                          index: items[k],
+                          onTap: () => _open(surahStartPage[items[k]]),
+                        ),
+                        childCount: items.length,
+                      ),
                     ),
-                    childCount: items.length,
                   ),
                 ),
               ),
@@ -133,76 +147,35 @@ class _SurahsScreenState extends State<SurahsScreen> {
   }
 }
 
-class _SurahCard extends StatefulWidget {
+class _SurahRow extends StatelessWidget {
   final int index;
   final VoidCallback onTap;
-  const _SurahCard({required this.index, required this.onTap});
-
-  @override
-  State<_SurahCard> createState() => _SurahCardState();
-}
-
-class _SurahCardState extends State<_SurahCard> {
-  bool hover = false;
+  const _SurahRow({required this.index, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final i = widget.index;
-    return MouseRegion(
-      onEnter: (_) => setState(() => hover = true),
-      onExit: (_) => setState(() => hover = false),
-      cursor: SystemMouseCursors.click,
-      child: AnimatedContainer(
-        duration: Duration(milliseconds: 180),
-        curve: Curves.easeOut,
-        transform: Matrix4.translationValues(0, hover ? -2 : 0, 0),
-        decoration: BoxDecoration(
-          color: cardColor(context),
-          borderRadius: BorderRadius.circular(16),
-          boxShadow: softShadow(hover: hover),
-        ),
-        child: Material(
-          color: Colors.transparent,
-          borderRadius: BorderRadius.circular(16),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(16),
-            onTap: widget.onTap,
-            child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: 16),
-              child: Row(children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: hover ? cs.primary : cs.primaryContainer,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Text(
-                    arNum(i + 1),
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.bold,
-                      color: hover ? cs.onPrimary : cs.onPrimaryContainer,
-                    ),
-                  ),
-                ),
-                SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(trf('سورة {0}', [surahName(i, surahNames[i])]),
-                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-                      Text(trf('صفحة {0}', [arNum(surahStartPage[i])]),
-                          style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant)),
-                    ],
-                  ),
-                ),
-              ]),
-            ),
+    return DecoratedBox(
+      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: cs.onSurface.withOpacity(0.06)))),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(8),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Row(children: [
+              StarNumber(arNum(index + 1)),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(trf('سورة {0}', [surahName(index, surahNames[index])]),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
+              ),
+              Text(trf('صفحة {0}', [arNum(surahStartPage[index])]),
+                  style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant)),
+            ]),
           ),
         ),
       ),

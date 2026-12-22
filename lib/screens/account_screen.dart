@@ -74,7 +74,7 @@ class _AccountScreenState extends State<AccountScreen> {
       context: context,
       builder: (c) => AlertDialog(
         title: Text(tr('تسجيل الخروج')),
-        content: Text(tr('تقدمك محفوظ في حسابك، وسيُمسح من هذا الجهاز حتى تسجّل الدخول مرة أخرى.')),
+        content: Text(tr('تقدمك محفوظ في حسابك، وسيُمسح من هذا الجهاز حتى تسجّل الدخول مرة أخرى')),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, false), child: Text(tr('إلغاء'))),
           FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(tr('تسجيل الخروج'))),
@@ -115,7 +115,7 @@ class _AccountScreenState extends State<AccountScreen> {
     final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
     Widget point(IconData icon, String text) => Padding(
-          padding: const EdgeInsets.symmetric(vertical: 6),
+          padding: const EdgeInsets.symmetric(vertical: 8),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Icon(icon, size: 20, color: cs.primary),
             const SizedBox(width: 12),
@@ -129,19 +129,19 @@ class _AccountScreenState extends State<AccountScreen> {
           tilePadding: EdgeInsets.zero,
           childrenPadding: const EdgeInsets.only(bottom: 4),
           expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
-          leading: Icon(Icons.auto_awesome_outlined, color: cs.primary),
+          leading: Icon(Icons.info_outline, color: cs.primary),
           title: Text(tr('عن التطبيق'), style: tt.titleMedium),
           children: [
             Text(
               tr('«الرفيق الصالح» هو مساحة رقمية هادئة وموثوقة، صُممت لتكون رفيقك اليومي في رحلتك الإيمانية، وتجمع لك كل ما تحتاجه لتنظيم عباداتك وأورادك اليومية في مكان واحد، بكل يسر وسكينة.'),
               style: tt.bodyLarge,
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
             point(Icons.groups_outlined, tr('ختمة جماعية: أنشئ مجموعة، وحدد صفحات اليوم، وادعُ أصحابك، وشجّعوا بعضكم حتى تكتمل الختمة.')),
-            point(Icons.menu_book_outlined, tr('قراءة المصحف مع تلاوة الشيخ علي جابر، ووضع تركيز يكتم الإشعارات أثناء القراءة.')),
-            point(Icons.task_alt, tr('ورد شخصي ومهام يومية مع حلقة تقدم تشجعك على الإنجاز.')),
-            point(Icons.wb_sunny_outlined, tr('أذكار الصباح والمساء والنوم والسفر والأدعية النبوية، مع مصادرها وعدّاد للتسبيح.')),
-            point(Icons.notifications_active_outlined, tr('تذكيرات بالورد وسورة الملك والأذكار والوتر والحوقلة، وبمواسم الطاعات.')),
+            point(Icons.menu_book_outlined, tr('قراءة المصحف مع تلاوة الشيخ علي جابر، ووضع تركيز يكتم الإشعارات أثناء القراءة')),
+            point(Icons.task_alt, tr('ورد شخصي ومهام يومية مع حلقة تقدم تشجعك على الإنجاز')),
+            point(Icons.wb_sunny_outlined, tr('أذكار الصباح والمساء والنوم والسفر والأدعية النبوية، مع مصادرها وعدّاد للتسبيح')),
+            point(Icons.notifications_active_outlined, tr('تذكيرات بالورد وسورة الملك والأذكار والوتر والحوقلة، وبمواسم الطاعات')),
             point(Icons.chat_bubble_outline, tr('«رفيق»: مساعد يرتب مهامك، ويعدّل تذكيراتك، ويحسب زكاتك، ويذكّرك بالسنن.')),
           ],
         ),
@@ -154,13 +154,8 @@ class _AccountScreenState extends State<AccountScreen> {
     return LiftTile(
       onTap: () => openContactEmail(subject: tr('تطبيق الرفيق الصالح')),
       child: Row(children: [
-        Container(
-          width: 44,
-          height: 44,
-          decoration: BoxDecoration(color: cs.primaryContainer, borderRadius: BorderRadius.circular(12)),
-          child: Icon(Icons.mail_outline, color: cs.primary),
-        ),
-        SizedBox(width: 14),
+        Icon(Icons.mail_outline, color: cs.primary),
+        SizedBox(width: 12),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(tr('تواصل معنا'), style: Theme.of(context).textTheme.titleMedium),
@@ -207,7 +202,7 @@ class _AccountScreenState extends State<AccountScreen> {
                 backgroundColor: cs.primaryContainer,
                 child: Icon(Icons.verified_user, color: cs.primary),
               ),
-              SizedBox(width: 14),
+              SizedBox(width: 16),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(tr('تقدمك محفوظ في حسابك'), style: tt.titleMedium),
@@ -225,7 +220,7 @@ class _AccountScreenState extends State<AccountScreen> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Text(tr('احفظ تقدمك'), style: tt.titleMedium),
             SizedBox(height: 4),
-            Text(tr('سجّل دخولك ليُحفظ وردك ومهامك وإعداداتك، وتستعيدها على أي جهاز.'),
+            Text(tr('سجّل دخولك ليُحفظ وردك ومهامك وإعداداتك، وتستعيدها على أي جهاز'),
                 style: TextStyle(color: cs.onSurfaceVariant)),
             SizedBox(height: 16),
             OutlinedButton.icon(
@@ -235,7 +230,7 @@ class _AccountScreenState extends State<AccountScreen> {
               style: OutlinedButton.styleFrom(minimumSize: Size.fromHeight(52)),
             ),
             if (_showApple) ...[
-              SizedBox(height: 10),
+              SizedBox(height: 12),
               FilledButton.icon(
                 onPressed: _apple,
                 icon: Icon(Icons.apple),
@@ -252,7 +247,7 @@ class _AccountScreenState extends State<AccountScreen> {
               builder: (_, e, __) => e == null
                   ? SizedBox.shrink()
                   : Padding(
-                      padding: EdgeInsets.only(top: 10),
+                      padding: EdgeInsets.only(top: 12),
                       child: Text(tr('لم يكتمل تسجيل الدخول. حاول مرة أخرى.'),
                           style: TextStyle(color: cs.error)),
                     ),
@@ -334,8 +329,8 @@ class _AccountScreenState extends State<AccountScreen> {
               },
             ),
         ]),
-        SizedBox(height: 6),
-        Text(tr('لا يصل التذكير في ساعات النوم (من ١٢ ليلاً إلى ٧ صباحاً).'),
+        SizedBox(height: 8),
+        Text(tr('لا يصل التذكير في ساعات النوم (من ١٢ ليلاً إلى ٧ صباحاً)'),
             style: Theme.of(context).textTheme.bodySmall),
         SizedBox(height: 8),
       ],
@@ -441,7 +436,7 @@ class _AccountScreenState extends State<AccountScreen> {
           value: p.getBool(NKey.sunnahOn) ?? true,
           onChanged: (v) => _toggleNotif(NKey.sunnahOn, v),
         ),
-        Text(tr('قد يتأخر التنبيه دقائق حسب توفير البطارية في جوالك.'),
+        Text(tr('قد يتأخر التنبيه دقائق حسب توفير البطارية في جوالك'),
             style: Theme.of(context).textTheme.bodySmall),
     ]);
   }

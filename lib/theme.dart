@@ -39,6 +39,7 @@ ThemeData appTheme(Brightness b) {
   }
   final base = ThemeData(
     useMaterial3: true,
+    visualDensity: VisualDensity.standard,
     colorScheme: cs,
     fontFamily: 'Tajawal',
     scaffoldBackgroundColor: light ? Color(0xFFFBF7EE) : Color(0xFF1E1D1B),
@@ -46,8 +47,8 @@ ThemeData appTheme(Brightness b) {
   final tt = base.textTheme;
   return base.copyWith(
     textTheme: tt.copyWith(
-      headlineMedium: tt.headlineMedium?.copyWith(fontWeight: FontWeight.w800),
-      headlineSmall: tt.headlineSmall?.copyWith(fontWeight: FontWeight.w800),
+      headlineMedium: tt.headlineMedium?.copyWith(fontWeight: FontWeight.w700),
+      headlineSmall: tt.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
       titleLarge: tt.titleLarge?.copyWith(fontWeight: FontWeight.w700),
       titleMedium: tt.titleMedium?.copyWith(fontWeight: FontWeight.w700, fontSize: 18),
       titleSmall: tt.titleSmall?.copyWith(fontWeight: FontWeight.w700),
@@ -72,23 +73,23 @@ ThemeData appTheme(Brightness b) {
       labelTextStyle: WidgetStateProperty.resolveWith((st) => TextStyle(
             fontFamily: 'Tajawal',
             fontSize: 12,
-            fontWeight: st.contains(WidgetState.selected) ? FontWeight.bold : FontWeight.w500,
+            fontWeight: st.contains(WidgetState.selected) ? FontWeight.w700 : FontWeight.w400,
           )),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: light ? Color(0xFFF3EDDF) : cs.surfaceContainerHighest,
-      contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(12),
         borderSide: BorderSide.none,
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(12),
         borderSide: BorderSide.none,
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(12),
         borderSide: BorderSide(color: cs.primary, width: 1.5),
       ),
     ),
@@ -97,13 +98,20 @@ ThemeData appTheme(Brightness b) {
       backgroundColor: Color(0xFF1B4332),
       contentTextStyle: TextStyle(fontFamily: 'Tajawal', color: Colors.white, fontSize: 15),
       actionTextColor: Color(0xFFE8D9A8),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
     ),
     pageTransitionsTheme: PageTransitionsTheme(builders: {
       for (final p in TargetPlatform.values) p: FadeForwardsPageTransitionsBuilder(),
     }),
+    segmentedButtonTheme: SegmentedButtonThemeData(
+      style: ButtonStyle(
+        side: WidgetStatePropertyAll(BorderSide(color: cs.onSurface.withOpacity(0.16))),
+        shape: WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+      ),
+    ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
+        minimumSize: Size(64, 48),
         textStyle: TextStyle(fontFamily: 'Tajawal', fontWeight: FontWeight.w700, fontSize: 15),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         animationDuration: Duration(milliseconds: 200),
@@ -111,7 +119,9 @@ ThemeData appTheme(Brightness b) {
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
-        textStyle: TextStyle(fontFamily: 'Tajawal', fontWeight: FontWeight.w700, fontSize: 15),
+        minimumSize: Size(64, 44),
+        side: BorderSide(color: cs.onSurface.withOpacity(0.16)),
+        textStyle: TextStyle(fontFamily: 'Tajawal', fontWeight: FontWeight.w500, fontSize: 15),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         animationDuration: Duration(milliseconds: 200),
       ),

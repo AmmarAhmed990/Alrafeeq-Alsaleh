@@ -59,17 +59,17 @@ class _WebPushCardState extends State<WebPushCard> {
         title: Text(tr('التذكيرات على الآيفون')),
         content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(tr('١. افتح الموقع في سفاري.')),
-          const SizedBox(height: 6),
+          const SizedBox(height: 8),
           Row(children: [
             Flexible(child: Text(tr('٢. اضغط زر المشاركة'))),
-            const SizedBox(width: 6),
+            const SizedBox(width: 8),
             const Icon(Icons.ios_share, size: 20),
           ]),
-          const SizedBox(height: 6),
+          const SizedBox(height: 8),
           Text(tr('٣. اختر «إضافة إلى الشاشة الرئيسية».')),
-          const SizedBox(height: 6),
+          const SizedBox(height: 8),
           Text(tr('٤. افتح التطبيق من الأيقونة الجديدة، ثم فعّل التذكيرات.')),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           Text(tr('يحتاج iOS 16.4 أو أحدث.'), style: Theme.of(c).textTheme.bodySmall),
         ]),
         actions: [TextButton(onPressed: () => Navigator.of(c).pop(), child: Text(tr('حسناً')))],
@@ -96,7 +96,7 @@ class _WebPushCardState extends State<WebPushCard> {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(tr('لا تفوتك تذكيراتك'), style: Theme.of(context).textTheme.titleSmall),
                   Text(tr('الورد والأذكار ومواقيت الصلاة، تصلك إشعاراً.'),
-                      style: TextStyle(color: cs.onSurfaceVariant, fontSize: 12.5)),
+                      style: TextStyle(color: cs.onSurfaceVariant, fontSize: 13)),
                 ]),
               ),
               const SizedBox(width: 8),
@@ -130,7 +130,7 @@ class _WebPushCardState extends State<WebPushCard> {
             ),
           'ios-install' => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Text(tr('لتصلك التذكيرات على الآيفون، أضف الموقع إلى الشاشة الرئيسية أولاً.')),
-              const SizedBox(height: 6),
+              const SizedBox(height: 8),
               OutlinedButton.icon(
                 onPressed: _iosSteps,
                 icon: const Icon(Icons.ios_share),

@@ -430,7 +430,7 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _requestJoin() async {
-    if (!await requireSignIn(context, reason: tr('سجّل دخولك لتنضم إلى الختمة الجماعية.'))) return;
+    if (!await requireSignIn(context, reason: tr('سجّل دخولك لتنضم إلى الختمة الجماعية'))) return;
     if (!mounted) return;
     final name = clip(joinNameC.text.trim(), 24);
     if (name.isEmpty) {
@@ -708,7 +708,7 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
             if (Navigator.of(context).canPop()) const BackButton(),
             Expanded(
               child: Text((info?['name'] as String?) ?? tr('الرفيق الصالح'),
-                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
+                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
             ),
             KhatmaInfoChip(),
           ]),
@@ -732,11 +732,11 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
         child: Shimmer(
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             SkeletonBox(width: 160, height: 20),
-            SizedBox(height: 14),
+            SizedBox(height: 16),
             SkeletonBox(height: 12),
-            SizedBox(height: 10),
+            SizedBox(height: 12),
             SkeletonBox(width: 220, height: 12),
-            SizedBox(height: 18),
+            SizedBox(height: 16),
             SkeletonBox(height: 48, radius: 14),
           ]),
         ),
@@ -766,7 +766,7 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
           SizedBox(height: 8),
           Text(tr('تبدأ الختمة'), style: sub),
           Text(longDate(info!['startDate'] as String),
-              style: tt.headlineMedium?.copyWith(color: cs.primary, fontWeight: FontWeight.bold)),
+              style: tt.headlineMedium?.copyWith(color: cs.primary, fontWeight: FontWeight.w700)),
           SizedBox(height: 4),
           Text(trf('الورد اليومي {0} {1}', [arNum(p.ppd), pagesWord(p.ppd)]), style: sub),
         ]),
@@ -778,7 +778,7 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
           Text(tr('اكتملت الختمة'), style: tt.titleMedium),
           SizedBox(height: 8),
           Text(tr('تقبل الله منا ومنكم'),
-              style: tt.headlineMedium?.copyWith(color: cs.primary, fontWeight: FontWeight.bold)),
+              style: tt.headlineMedium?.copyWith(color: cs.primary, fontWeight: FontWeight.w700)),
           SizedBox(height: 4),
           Text(trf('خلصتوا {0} صفحة خلال {1} يوم.', [arNum(p.total), arNum(p.days)]), style: sub),
         ]),
@@ -811,10 +811,10 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
           label: Text(tr('اقرأ وردك')),
           style: FilledButton.styleFrom(
             minimumSize: Size.fromHeight(56),
-            textStyle: tt.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+            textStyle: tt.titleMedium?.copyWith(fontWeight: FontWeight.w700),
           ),
         ),
-        SizedBox(height: 10),
+        SizedBox(height: 12),
         // بعد الإنهاء: يكمل من بعد ورد المجموعة إن وجد نشاطاً (ورد الغد للمجموعة لا يتغيّر)
         if (done && p.to < 604) ...[
           OutlinedButton.icon(
@@ -824,7 +824,7 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
             icon: Icon(Icons.add),
             label: Text(tr('عندك نشاط؟ أكمل القراءة')),
           ),
-          SizedBox(height: 10),
+          SizedBox(height: 12),
         ],
         if (done)
           FilledButton.tonalIcon(
@@ -852,7 +852,7 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
           textBaseline: TextBaseline.alphabetic,
           children: [
             Text(rangeText,
-                style: tt.displayMedium?.copyWith(color: cs.primary, fontWeight: FontWeight.bold)),
+                style: tt.displayMedium?.copyWith(color: cs.primary, fontWeight: FontWeight.w500)),
             SizedBox(width: 8),
             Text(p.from == p.to ? tr('صفحة') : tr('صفحات'),
                 style: tt.titleMedium?.copyWith(color: cs.onSurfaceVariant)),
@@ -866,17 +866,17 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
             Icon(Icons.local_fire_department, size: 20, color: cs.primary),
             SizedBox(width: 4),
             Text(trf('{0} {1} متتالية', [arNum(streakN), streakN == 1 ? tr('يوم') : tr('أيام')]),
-                style: TextStyle(color: cs.primary, fontWeight: FontWeight.w600)),
+                style: TextStyle(color: cs.primary, fontWeight: FontWeight.w500)),
           ]),
         ],
         if (count > 1 && _groupStreak() > 0) ...[
-          SizedBox(height: 6),
+          SizedBox(height: 8),
           Row(children: [
             Icon(Icons.groups, size: 20, color: cs.secondary),
             SizedBox(width: 4),
             Flexible(
               child: Text(trf('{0} يوماً متتالياً أنهى الجميع وردهم', [arNum(_groupStreak())]),
-                  style: TextStyle(color: cs.secondary, fontWeight: FontWeight.w600)),
+                  style: TextStyle(color: cs.secondary, fontWeight: FontWeight.w500)),
             ),
           ]),
         ],
@@ -888,7 +888,7 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
             Text(tr('أنهوا ورد اليوم'), style: sub),
             Text(trf('{0} من {1}', [arNum(finished), arNum(count)]), style: sub),
           ]),
-          SizedBox(height: 6),
+          SizedBox(height: 8),
           ClipRRect(
             borderRadius: BorderRadius.circular(99),
             child: LinearProgressIndicator(value: finished / count, minHeight: 8),
@@ -942,7 +942,7 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
         SizedBox(height: 4),
         Text(isPublic ? tr('مجموعة عامة: تنضم مباشرة بدون انتظار.') : tr('مجموعة خاصة: المضيف يوافق على كل عضو جديد.'),
             style: sub),
-        SizedBox(height: 14),
+        SizedBox(height: 16),
         TextField(
           controller: joinNameC,
           maxLength: 24,
@@ -969,7 +969,7 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
         SizedBox(height: 4),
         Text(isPublic ? tr('مجموعة عامة: كل من يفتح الرابط أو يكتب الرمز ينضم مباشرة.') : tr('اللي يكتب الرمز أو يفتح الرابط يرسل طلب انضمام، والمضيف يوافق عليه.'),
             style: _subStyle(context)),
-        SizedBox(height: 10),
+        SizedBox(height: 12),
         Directionality(
           textDirection: TextDirection.ltr,
           child: SelectableText(trf('الرمز: {0}', [widget.code]), style: tt.titleMedium),
@@ -978,16 +978,18 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
         Row(children: [
           Expanded(
             child: FilledButton.icon(
+              style: FilledButton.styleFrom(padding: EdgeInsets.symmetric(horizontal: 12)),
               onPressed: _shareInvite,
-              icon: Icon(Icons.share),
-              label: Text(tr('مشاركة الدعوة')),
+              icon: Icon(Icons.share, size: 20),
+              label: FittedBox(fit: BoxFit.scaleDown, child: Text(tr('مشاركة الدعوة'), maxLines: 1)),
             ),
           ),
-          SizedBox(width: 10),
+          SizedBox(width: 12),
           Expanded(
             child: OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(padding: EdgeInsets.symmetric(horizontal: 12), minimumSize: Size(64, 48)),
               onPressed: _copyInvite,
-              icon: Icon(Icons.copy),
+              icon: Icon(Icons.copy, size: 20),
               label: Text(tr('نسخ الدعوة')),
             ),
           ),
@@ -1011,14 +1013,14 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
         SizedBox(height: 8),
         for (final r in reqs)
           Padding(
-            padding: EdgeInsets.symmetric(vertical: 6),
+            padding: EdgeInsets.symmetric(vertical: 8),
             child: Row(children: [
               Expanded(
                 child: Text((r['name'] as String?) ?? tr('عضو جديد'),
-                    style: tt.bodyLarge?.copyWith(fontWeight: FontWeight.w600)),
+                    style: tt.bodyLarge?.copyWith(fontWeight: FontWeight.w500)),
               ),
               FilledButton(onPressed: () => _approve(r), child: Text(tr('قبول'))),
-              SizedBox(width: 6),
+              SizedBox(width: 8),
               TextButton(onPressed: () => _decline(r), child: Text(tr('رفض'))),
             ]),
           ),
@@ -1070,7 +1072,7 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
           actions.add(Row(mainAxisSize: MainAxisSize.min, children: [
             Icon(Icons.check_circle, size: 20, color: cs.primary),
             SizedBox(width: 4),
-            Text(tr('أنهى'), style: TextStyle(color: cs.primary, fontWeight: FontWeight.w600)),
+            Text(tr('أنهى'), style: TextStyle(color: cs.primary, fontWeight: FontWeight.w500)),
           ]));
         } else if (isMe) {
           actions.add(Text(tr('ما أنهيت'), style: sub));
@@ -1104,7 +1106,7 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text.rich(TextSpan(children: [
-                TextSpan(text: name, style: tt.bodyLarge?.copyWith(fontWeight: FontWeight.w600)),
+                TextSpan(text: name, style: tt.bodyLarge?.copyWith(fontWeight: FontWeight.w500)),
                 if (isMe) TextSpan(text: tr('  (أنت)'), style: sub),
                 if (isHost) TextSpan(text: tr('  المضيف'), style: sub),
               ])),
@@ -1112,14 +1114,14 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
                 SizedBox(height: 4),
                 Row(children: [
                   DotsRow(_dotStates(m)),
-                  SizedBox(width: 10),
+                  SizedBox(width: 12),
                   Text('${arNum(cd)} ${cd == 1 ? tr('يوم') : tr('أيام')}', style: sub),
                 ]),
-                SizedBox(height: 6),
+                SizedBox(height: 8),
                 Row(children: [
                   Expanded(
                     child: ClipRRect(
-                      borderRadius: BorderRadius.circular(6),
+                      borderRadius: BorderRadius.circular(8),
                       child: LinearProgressIndicator(
                         value: (cd / p.days).clamp(0.0, 1.0),
                         minHeight: 8,
@@ -1192,7 +1194,7 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
             Align(
               alignment: AlignmentDirectional.centerStart,
               child: Padding(
-                padding: EdgeInsets.only(top: 6),
+                padding: EdgeInsets.only(top: 8),
                 child: Text(days, style: _subStyle(context)),
               ),
             ),

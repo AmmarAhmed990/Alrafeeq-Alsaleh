@@ -35,7 +35,7 @@ class DesktopDownloadButton extends StatelessWidget {
         content: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 400),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(tr('مواقيت الصلاة وتنبيهاتها فقط، وتصلك والبرنامج مغلق.')),
+            Text(tr('مواقيت الصلاة وتنبيهاتها فقط، وتصلك والبرنامج مغلق')),
             const SizedBox(height: 12),
             Text(
               tr('قد يعرض ويندوز تحذيراً عند التثبيت لأن البرنامج غير موقّع بشهادة. للمتابعة اضغط More info ثم Run anyway.'),

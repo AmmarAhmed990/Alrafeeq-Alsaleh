@@ -90,18 +90,18 @@ class BannerBox extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     return Container(
-      padding: EdgeInsets.all(14),
+      padding: EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: cs.tertiaryContainer,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(12),
       ),
       child: Row(children: [
         Icon(Icons.notifications_active_outlined, color: cs.onTertiaryContainer),
-        SizedBox(width: 10),
+        SizedBox(width: 12),
         Expanded(
           child: Text(
             text,
-            style: TextStyle(color: cs.onTertiaryContainer, fontWeight: FontWeight.w600),
+            style: TextStyle(color: cs.onTertiaryContainer, fontWeight: FontWeight.w500),
           ),
         ),
       ]),
@@ -109,37 +109,70 @@ class BannerBox extends StatelessWidget {
   }
 }
 
-/// بطاقة بيضاء بزوايا دائرية وظل ناعم، وتتحرك قليلاً عند مرور الفأرة.
-class Panel extends StatefulWidget {
+/// بطاقة المحتوى: سطح أعلى من الخلفية بخط رفيع. ثابتة، لأنها لا تُضغط.
+class Panel extends StatelessWidget {
   final Widget child;
   const Panel({super.key, required this.child});
 
   @override
-  State<Panel> createState() => _PanelState();
-}
-
-class _PanelState extends State<Panel> {
-  bool hover = false;
-
-  @override
-  Widget build(BuildContext context) {
-    return MouseRegion(
-      onEnter: (_) => setState(() => hover = true),
-      onExit: (_) => setState(() => hover = false),
-      child: AnimatedContainer(
-        duration: Duration(milliseconds: 200),
-        curve: Curves.easeOut,
-        transform: Matrix4.translationValues(0, hover ? -2 : 0, 0),
-        padding: EdgeInsets.all(24),
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.all(24),
         decoration: BoxDecoration(
           color: cardColor(context),
           borderRadius: BorderRadius.circular(kRadius),
-          boxShadow: softShadow(hover: hover),
+          border: hairline(context),
+          boxShadow: softShadow(),
         ),
-        child: widget.child,
+        child: child,
+      );
+}
+
+/// رقم داخل نجمة ثمانية (ربع الحزب ۞): العلامة المميزة للتطبيق، للسور والخطوات.
+class StarNumber extends StatelessWidget {
+  final String text;
+  final double size;
+  final IconData? icon; // أيقونة بدل الرقم (الجولة التعريفية)
+  const StarNumber(this.text, {super.key, this.size = 40, this.icon});
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return CustomPaint(
+      painter: _StarPainter(icon == null ? null : cs.primaryContainer, cs.primary.withOpacity(icon == null ? 0.7 : 0)),
+      child: SizedBox(
+        width: size,
+        height: size,
+        child: Center(
+          child: icon != null
+              ? Icon(icon, size: size * 0.38, color: cs.primary)
+              : Text(text, style: TextStyle(fontSize: 13, height: 1.2, fontWeight: FontWeight.w500, color: cs.onSurface)),
+        ),
       ),
     );
   }
+}
+
+class _StarPainter extends CustomPainter {
+  final Color? fill;
+  final Color line;
+  _StarPainter(this.fill, this.line);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = size.center(Offset.zero), r = size.width / 2 - 1;
+    final path = Path();
+    for (var i = 0; i < 16; i++) {
+      final a = i * math.pi / 8, k = i.isEven ? r : r * 0.8;
+      final o = c + Offset(math.cos(a) * k, math.sin(a) * k);
+      i == 0 ? path.moveTo(o.dx, o.dy) : path.lineTo(o.dx, o.dy);
+    }
+    path.close();
+    if (fill != null) canvas.drawPath(path, Paint()..color = fill!);
+    canvas.drawPath(path, Paint()..color = line..style = PaintingStyle.stroke..strokeWidth = 1.2..strokeJoin = StrokeJoin.round);
+  }
+
+  @override
+  bool shouldRepaint(_StarPainter o) => o.fill != fill || o.line != line;
 }
 
 /// بطاقة ناعمة بدون حشوة (للقوائم).
@@ -153,6 +186,7 @@ class SoftCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: cardColor(context),
         borderRadius: BorderRadius.circular(kRadius),
+        border: hairline(context),
         boxShadow: softShadow(),
       ),
       clipBehavior: Clip.antiAlias,
@@ -184,7 +218,7 @@ Future<void> showKhatmaInfo(BuildContext context) {
   final cs = Theme.of(context).colorScheme;
   final tt = Theme.of(context).textTheme;
   Widget point(IconData icon, String title, String body) => Padding(
-        padding: EdgeInsets.only(bottom: 14),
+        padding: EdgeInsets.only(bottom: 16),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Container(
             width: 38,
@@ -195,8 +229,8 @@ Future<void> showKhatmaInfo(BuildContext context) {
           SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(title, style: TextStyle(fontWeight: FontWeight.w700)),
-              Text(body, style: TextStyle(color: cs.onSurfaceVariant, fontSize: 14)),
+              Text(title, style: TextStyle(fontWeight: FontWeight.w500)),
+              Text(body, style: TextStyle(color: cs.onSurfaceVariant, fontSize: 15)),
             ]),
           ),
         ]),
@@ -206,7 +240,7 @@ Future<void> showKhatmaInfo(BuildContext context) {
     isScrollControlled: true,
     showDragHandle: true,
     backgroundColor: cardColor(context),
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
     builder: (ctx) => SafeArea(
       child: ConstrainedBox(
         constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(ctx).height * 0.85),
@@ -215,7 +249,7 @@ Future<void> showKhatmaInfo(BuildContext context) {
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Text(tr('ما هي الختمة الجماعية؟'),
                 style: GoogleFonts.amiri(fontSize: 24, fontWeight: FontWeight.bold, color: cs.primary)),
-            SizedBox(height: 6),
+            SizedBox(height: 8),
             Text(
               tr('تختم القرآن مع أهلك أو أصحابك: يقرأ الجميع ورداً يومياً صغيراً، وتشجّعون بعضكم حتى تكتمل الختمة. الصحبة الصالحة تعينك على الاستمرار.'),
               style: tt.bodyLarge,
@@ -233,7 +267,7 @@ Future<void> showKhatmaInfo(BuildContext context) {
                 tr('بزر «ذكّره» يصل لصاحبك تذكير لطيف يعيده للورد.')),
             point(Icons.timeline_outlined, tr('تابع التقدم'),
                 tr('تعرف متى تكتمل الختمة وكم قرأتم معاً.')),
-            SizedBox(height: 6),
+            SizedBox(height: 8),
             FilledButton(
               onPressed: () => Navigator.of(ctx).pop(),
               style: FilledButton.styleFrom(minimumSize: Size.fromHeight(50)),
@@ -259,7 +293,7 @@ class PrivacyChoice extends StatelessWidget {
       final sel = value == pub;
       return Expanded(
         child: InkWell(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(12),
           onTap: () => onChanged(pub),
           child: AnimatedContainer(
             duration: Duration(milliseconds: 180),
@@ -267,16 +301,16 @@ class PrivacyChoice extends StatelessWidget {
             decoration: BoxDecoration(
               color: sel ? cs.primaryContainer : Colors.transparent,
               border: Border.all(color: sel ? cs.primary : cs.outlineVariant, width: sel ? 1.6 : 1),
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(12),
             ),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
                 Icon(icon, size: 20, color: sel ? cs.primary : cs.onSurfaceVariant),
-                SizedBox(width: 6),
-                Text(title, style: TextStyle(fontWeight: FontWeight.w700, color: sel ? cs.primary : cs.onSurface)),
+                SizedBox(width: 8),
+                Text(title, style: TextStyle(fontWeight: FontWeight.w500, color: sel ? cs.primary : cs.onSurface)),
               ]),
               SizedBox(height: 4),
-              Text(sub, style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
+              Text(sub, style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant)),
             ]),
           ),
         ),
@@ -284,11 +318,11 @@ class PrivacyChoice extends StatelessWidget {
     }
 
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Text(tr('نوع المجموعة'), style: TextStyle(fontWeight: FontWeight.w600)),
+      Text(tr('نوع المجموعة'), style: TextStyle(fontWeight: FontWeight.w500)),
       SizedBox(height: 8),
       Row(children: [
         opt(false, Icons.lock_outline, tr('خاصة'), tr('المضيف يوافق على كل من يطلب الانضمام')),
-        SizedBox(width: 10),
+        SizedBox(width: 12),
         opt(true, Icons.public, tr('عامة'), tr('كل من معه الرابط ينضم مباشرة')),
       ]),
     ]);
@@ -322,10 +356,10 @@ class MottoCard extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     if (!isWide(context)) {
       return Container(
-        padding: EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+        padding: EdgeInsets.symmetric(horizontal: 20, vertical: 16),
         decoration: BoxDecoration(
           color: cs.secondaryContainer,
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(16),
         ),
         child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
           Flexible(
@@ -514,7 +548,7 @@ class BootSplash extends StatelessWidget {
               ),
             ),
             if (greetingFor(bootGreetName) case final g?) ...[
-              SizedBox(height: 10),
+              SizedBox(height: 12),
               Text(g,
                   textAlign: TextAlign.center,
                   style: TextStyle(fontSize: 16, color: Colors.white.withOpacity(0.75))),
@@ -564,10 +598,10 @@ class _LiftTileState extends State<LiftTile> {
         child: AnimatedContainer(
           duration: Duration(milliseconds: 200),
           curve: Curves.easeOut,
-          transform: Matrix4.translationValues(0, hover ? -4 : 0, 0),
           decoration: BoxDecoration(
             color: widget.color ?? cardColor(context),
             borderRadius: r,
+            border: hairline(context),
             boxShadow: softShadow(hover: hover),
           ),
           child: Material(
@@ -623,9 +657,9 @@ class TaskRing extends StatelessWidget {
                 child: complete
                     ? Icon(Icons.check_rounded, key: ValueKey('ok'), size: size * 0.42, color: cs.primary)
                     : Text(
-                        '${arNum(done)}/${arNum(total)}',
+                        trf('{0} من {1}', [arNum(done), arNum(total)]),
                         key: ValueKey('n'),
-                        style: tt.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                        style: tt.titleMedium?.copyWith(fontWeight: FontWeight.w700),
                       ),
               ),
             ),
