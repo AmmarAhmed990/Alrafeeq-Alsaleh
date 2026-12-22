@@ -461,3 +461,85 @@ grant execute on function public.push_secret(text) to service_role;
 --     timeout_milliseconds := 20000)
 --   where exists (select 1 from public.push_queue where at <= now());
 -- $$);
+
+-- تشديد أمان قاعدة البيانات (مراجعة ٢٢ ديسمبر ٢٠٢٦).
+-- طُبّق على القاعدة الفعلية (migration: security_hardening). يُشغَّل مرة واحدة بعد ما سبق.
+begin;
+
+-- ١) أقل صلاحية: الزائر بلا جلسة (anon) لا يحتاج أي جدول، والمستخدم يأخذ ما يستعمله التطبيق فقط.
+revoke all on public.groups, public.members, public.completions, public.allowed,
+  public.requests, public.nudges, public.profiles, public.push_subs, public.push_queue from anon;
+revoke all on public.push_subs, public.push_queue from authenticated;
+revoke all on sequence public.push_queue_id_seq from anon, authenticated;
+revoke truncate, references, trigger on public.groups, public.members, public.completions, public.allowed,
+  public.requests, public.nudges, public.profiles from authenticated;
+revoke update on public.completions, public.allowed, public.nudges from authenticated;
+revoke delete on public.nudges, public.groups, public.profiles from authenticated;
+-- المضيف يعدّل الإعدادات فقط؛ الرمز والمالك يتغيران عبر leave_group وحدها.
+revoke update on public.groups from authenticated;
+grant update (name, pages_per_day, start_date, is_public) on public.groups to authenticated;
+-- الجداول والدوال الجديدة لا تُفتح للزائر تلقائياً.
+alter default privileges in schema public revoke all on tables from anon;
+alter default privileges in schema public revoke all on sequences from anon;
+alter default privileges in schema public revoke execute on functions from anon;
+
+-- ٢) حدود القيم
+alter table public.groups add constraint groups_total_pages_check check (total_pages = 604);
+alter table public.allowed add constraint allowed_name_check check (char_length(name) between 1 and 24);
+alter table public.profiles add constraint profiles_data_check
+  check (jsonb_typeof(data) = 'object' and octet_length(data::text) <= 1000000);
+
+-- ٣) شرط الدخول يُفرض على الخادم أيضاً (كان في الواجهة فقط)، مع حد لعدد المجموعات والطلبات.
+create or replace function public.is_signed_in() returns boolean
+language sql stable set search_path = '' as $$
+  select auth.uid() is not null and not coalesce((auth.jwt()->>'is_anonymous')::boolean, false);
+$$;
+create or replace function public.under_limit(kind text) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select case kind
+    when 'groups' then (select count(*) from public.groups where owner_id = auth.uid()) < 20
+    when 'requests' then (select count(*) from public.requests where user_id = auth.uid()) < 20
+    else false end;
+$$;
+create or replace function public.is_group_member(gcode text, uid uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select public.is_member(gcode)
+    and exists (select 1 from public.members m where m.group_code = gcode and m.user_id = uid);
+$$;
+revoke all on function public.is_signed_in(), public.under_limit(text), public.is_group_member(text, uuid) from public, anon;
+grant execute on function public.is_signed_in(), public.under_limit(text), public.is_group_member(text, uuid) to authenticated;
+
+alter policy groups_insert on public.groups
+  with check (owner_id = (select auth.uid()) and (select public.is_signed_in()) and (select public.under_limit('groups')));
+alter policy members_insert on public.members
+  with check (user_id = (select auth.uid()) and (select public.is_signed_in())
+              and (public.is_host(group_code) or public.is_allowed(group_code) or public.is_public_group(group_code)));
+alter policy requests_insert on public.requests
+  with check (user_id = (select auth.uid()) and (select public.is_signed_in()) and (select public.under_limit('requests')));
+
+-- ٤) الإنجاز والتذكير لليوم الحالي فقط (± يوم لفرق التوقيت)، والتذكير لعضو في نفس المجموعة.
+alter policy completions_insert on public.completions
+  with check (user_id = (select auth.uid()) and public.is_member(group_code)
+              and day between current_date - 1 and current_date + 1);
+alter policy nudges_insert on public.nudges
+  with check (from_id = (select auth.uid()) and public.is_group_member(group_code, to_id)
+              and day between current_date - 1 and current_date + 1);
+
+-- ٥) اشتراك الإشعارات: خدمات المتصفحات المعروفة فقط (كان أي رابط https)، و١٠ أجهزة لكل مستخدم.
+create or replace function public.save_push_sub(p_endpoint text, p_p256dh text, p_auth text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then raise exception 'not signed in'; end if;
+  if length(p_endpoint) > 1000 or p_endpoint !~
+     '^https://(fcm\.googleapis\.com|([a-z0-9-]+\.)*push\.apple\.com|updates\.push\.services\.mozilla\.com|([a-z0-9-]+\.)+notify\.windows\.com)/'
+  then raise exception 'bad endpoint'; end if;
+  if p_p256dh !~ '^[A-Za-z0-9_=-]{80,100}$' or p_auth !~ '^[A-Za-z0-9_=-]{16,40}$' then raise exception 'bad keys'; end if;
+  if (select count(*) from public.push_subs s where s.user_id = auth.uid() and s.endpoint <> p_endpoint) >= 10 then
+    raise exception 'too many devices';
+  end if;
+  insert into public.push_subs(endpoint, user_id, p256dh, auth)
+  values (p_endpoint, auth.uid(), p_p256dh, p_auth)
+  on conflict (endpoint) do update set user_id = excluded.user_id, p256dh = excluded.p256dh, auth = excluded.auth;
+end $$;
+
+commit;
