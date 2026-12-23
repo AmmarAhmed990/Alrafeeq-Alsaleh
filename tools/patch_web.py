@@ -14,6 +14,10 @@ if 'id="splash"' not in s:
     head = '''  <meta name="theme-color" content="#061611">
   <link rel="preload" href="main.dart.js" as="script">
   <script src="push.js" defer></script>
+  <style>
+    /* الصفحة rtl، وFlutter يضع عناصر قارئ الشاشة بـ transform بلا left، فتنزاح كلها عن أماكنها إلا إذا كانت حاويته ltr. */
+    flt-semantics-host { direction: ltr; }
+  </style>
   <link rel="preconnect" href="https://yzxyfpohvjaunjvrtwpw.supabase.co" crossorigin>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <script>

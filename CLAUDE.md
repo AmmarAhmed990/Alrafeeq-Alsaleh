@@ -106,7 +106,7 @@ tools/patch_pubspec.py               الأصول والخطوط في pubspec
 tools/patch_signing.py               توقيع APK/AAB الإصدار بمفتاح ثابت
 tools/patch_ios.py                   Info.plist: الاسم، رابط alrafeeq://، وصف إذن الموقع، تشغيل الصوت في الخلفية، iOS 13
 tools/patch_windows.py                الأصول وحجم النافذة وعنوانها لنسخة الكمبيوتر، وwindows_installer.iss مثبّت Inno Setup
-tools/patch_web.py                   web/index.html: العنوان والوصف وشاشة تحميل HTML فورية وتحميل مسبق لـ main.dart.js وCanvasKit (الويب يُبنى بـ --no-web-resources-cdn)
+tools/patch_web.py                   web/index.html: العنوان والوصف وشاشة تحميل HTML فورية وتحميل مسبق لـ main.dart.js وCanvasKit (الويب يُبنى بـ --no-web-resources-cdn)، و`flt-semantics-host { direction: ltr }`: لا تحذفها، بدونها تنزاح أزرار قارئ الشاشة كلها عن أماكنها لأن الصفحة rtl
 tools/splash.html                    شاشة البداية في الويب (canvas)، يضيفها patch_web.py إلى index.html. الرسم في worker في Chromium حتى لا تتجمد أثناء تشغيل Flutter، وفي الصفحة نفسها في غيره
 tools/patch_headers.py               يضيف Content-Security-Policy إلى _headers بعد البناء (بصمات السكربتات المضمّنة). أي نطاق خارجي جديد (API، صوت، صور) يُضاف فيه وإلا حجبه المتصفح
 web_static/_headers                  هيدرز الأمان (HSTS، X-Frame-Options، Permissions-Policy)، والتخزين في المتصفح: الملفات الثابتة تحت /v/<أول ٨ من الـ commit>/assets/ (assetBase في flutter_bootstrap.js يكتبه patch_web.py، وcloudflare.yml ينقل assets إليها) فتُخزَّن سنة؛ والباقي no-cache
