@@ -1,51 +1,14 @@
-import 'shimmer.dart';
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:http/http.dart' as http;
 
+import 'content.dart';
 import 'data.dart';
 import 'i18n.dart';
 import 'responsive.dart';
+import 'shimmer.dart';
 import 'surahs.dart';
 
-/// المصدر الوحيد المعتمد للتفسير: التفسير الميسر
-/// (نخبة من العلماء · مجمع الملك فهد لطباعة المصحف الشريف)، عبر api.quran.com (المعرّف 16).
-const tafsirId = 16;
-const tafsirName = 'التفسير الميسر';
-const tafsirAuthor = 'نخبة من العلماء · مجمع الملك فهد لطباعة المصحف الشريف';
-
-final Map<String, String> _cache = {};
-
-/// يجلب تفسير آية واحدة كنص عادي، ويحفظه في الذاكرة.
-Future<String> fetchTafsir(int surah, int ayah) async {
-  final key = '$surah:$ayah';
-  final hit = _cache[key];
-  if (hit != null) return hit;
-  final res = await http
-      .get(Uri.parse('https://api.quran.com/api/v4/tafsirs/$tafsirId/by_ayah/$surah:$ayah'))
-      .timeout(const Duration(seconds: 20));
-  if (res.statusCode != 200) throw Exception('tafsir ${res.statusCode}');
-  final j = jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
-  final text = _plain('${(j['tafsir'] as Map?)?['text'] ?? ''}');
-  _cache[key] = text;
-  return text;
-}
-
-/// يحوّل HTML البسيط في التفسير إلى نص بفقرات.
-String _plain(String html) {
-  var s = html
-      .replaceAll(RegExp(r'<\s*br\s*/?>', caseSensitive: false), '\n')
-      .replaceAll(RegExp(r'</\s*(p|h\d|div|li)\s*>', caseSensitive: false), '\n\n')
-      .replaceAll(RegExp(r'<[^>]+>'), '');
-  const ent = {'&nbsp;': ' ', '&amp;': '&', '&quot;': '"', '&#39;': "'", '&lt;': '<', '&gt;': '>'};
-  ent.forEach((k, v) => s = s.replaceAll(k, v));
-  s = s.replaceAll(RegExp(r'[ \t]+\n'), '\n').replaceAll(RegExp(r'\n{3,}'), '\n\n');
-  return s.trim();
-}
-
-/// نافذة تفسير الآية (بالعربية دائماً).
+/// نافذة تفسير الآية (بالعربية دائماً)، وفوقه ترجمة المعنى في الواجهة الإنجليزية.
 Future<void> showTafsir(BuildContext context, int surah, int ayah) {
   return showModalBottomSheet<void>(
     context: context,
@@ -57,26 +20,21 @@ Future<void> showTafsir(BuildContext context, int surah, int ayah) {
   );
 }
 
-class _TafsirSheet extends StatefulWidget {
+class _TafsirSheet extends StatelessWidget {
   final int surah, ayah;
   const _TafsirSheet({required this.surah, required this.ayah});
-
-  @override
-  State<_TafsirSheet> createState() => _TafsirSheetState();
-}
-
-class _TafsirSheetState extends State<_TafsirSheet> {
-  late Future<String> future = fetchTafsir(widget.surah, widget.ayah);
-
-  void _retry() => setState(() => future = fetchTafsir(widget.surah, widget.ayah));
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final title = trf('{0} · الآية {1}', [
-      trf('سورة {0}', [surahName(widget.surah - 1, surahNames[widget.surah - 1])]),
-      arNum(widget.ayah),
+      trf('سورة {0}', [surahName(surah - 1, surahNames[surah - 1])]),
+      arNum(ayah),
     ]);
+    Widget heading(String t) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Text(tr(t), style: Theme.of(context).textTheme.titleMedium),
+        );
     return DraggableScrollableSheet(
       expand: false,
       initialChildSize: 0.7,
@@ -86,41 +44,82 @@ class _TafsirSheetState extends State<_TafsirSheet> {
         controller: scroll,
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
         children: [
-          Text(tr('تفسير الآية'), style: GoogleFonts.amiri(fontSize: 24, fontWeight: FontWeight.bold, color: cs.primary)),
-          Text(title, style: TextStyle(color: cs.onSurfaceVariant)),
-          const SizedBox(height: 4),
-          Text('$tafsirName · $tafsirAuthor',
-              textDirection: TextDirection.rtl,
-              style: TextStyle(color: cs.onSurfaceVariant, fontSize: 13)),
-          const SizedBox(height: 16),
-          FutureBuilder<String>(
-            future: future,
-            builder: (_, snap) {
-              if (snap.connectionState != ConnectionState.done) {
-                return const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 8),
-                  child: SkeletonLines(lines: 5),
-                );
-              }
-              if (snap.hasError || (snap.data ?? '').isEmpty) {
-                return Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 24),
-                  child: Column(children: [
-                    Text(tr('تعذّر تحميل التفسير. تأكد من الاتصال بالإنترنت.'), textAlign: TextAlign.center),
-                    const SizedBox(height: 12),
-                    OutlinedButton(onPressed: _retry, child: Text(tr('إعادة المحاولة'))),
-                  ]),
-                );
-              }
-              return SelectableText(
-                snap.data!,
-                textDirection: TextDirection.rtl,
-                style: GoogleFonts.amiri(fontSize: 18, height: 2.0, color: cs.onSurface),
-              );
-            },
-          ),
+          Text(title, style: GoogleFonts.amiri(fontSize: 24, fontWeight: FontWeight.bold, color: cs.primary)),
+          if (isEn) ...[
+            heading('ترجمة المعنى'),
+            AyahMeaningView(surah: surah, ayah: ayah, en: true),
+            const Divider(height: 40),
+          ],
+          heading('تفسير الآية'),
+          AyahMeaningView(surah: surah, ayah: ayah, en: false),
         ],
       ),
     );
   }
+}
+
+/// نص المعنى: Amiri للغتين، لأن Tajawal لا يحوي حروف النقل الإنجليزية مثل ā و ḥ.
+TextStyle meaningText(bool en, Color color) =>
+    GoogleFonts.amiri(fontSize: 18, height: en ? 1.6 : 1.9, color: color);
+
+TextStyle englishText(Color color, {double size = 18}) =>
+    GoogleFonts.amiri(fontSize: size, height: 1.6, color: color);
+
+/// معنى آية واحدة مع حواشيها ومصدرها، كما هي بلا تعديل: التفسير الميسر، أو الترجمة الإنجليزية ([en]).
+class AyahMeaningView extends StatefulWidget {
+  final int surah, ayah;
+  final bool en;
+  const AyahMeaningView({super.key, required this.surah, required this.ayah, required this.en});
+
+  @override
+  State<AyahMeaningView> createState() => _AyahMeaningViewState();
+}
+
+class _AyahMeaningViewState extends State<AyahMeaningView> {
+  late Future<AyahMeaning> future = _load();
+
+  Future<AyahMeaning> _load() => ayahMeaning(widget.surah, widget.ayah, en: widget.en);
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return FutureBuilder<AyahMeaning>(
+      future: future,
+      builder: (_, s) {
+        if (s.connectionState != ConnectionState.done) return const SkeletonLines(lines: 3);
+        final m = s.data;
+        if (m == null) {
+          return Column(children: [
+            Text(tr('تعذّر التحميل. تأكد من الاتصال بالإنترنت.'), textAlign: TextAlign.center),
+            const SizedBox(height: 12),
+            OutlinedButton(onPressed: () => setState(() => future = _load()), child: Text(tr('إعادة المحاولة'))),
+          ]);
+        }
+        return Directionality(
+          textDirection: widget.en ? TextDirection.ltr : TextDirection.rtl,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            SelectableText(m.text, style: meaningText(widget.en, cs.onSurface)),
+            if (m.notes.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              SelectableText(m.notes, style: englishText(cs.onSurfaceVariant, size: 15)),
+            ],
+            const SizedBox(height: 8),
+            MeaningSource(m.version, en: widget.en),
+          ]),
+        );
+      },
+    );
+  }
+}
+
+/// صاحب النص والمصدر ورقم الإصدار (شرط إعادة النشر).
+class MeaningSource extends StatelessWidget {
+  final String version;
+  final bool en;
+  final Color? color;
+  const MeaningSource(this.version, {super.key, required this.en, this.color});
+
+  @override
+  Widget build(BuildContext context) => Text('${meaningAuthor(en)} · QuranEnc.com $version',
+      style: TextStyle(fontSize: 13, height: 1.6, color: color ?? Theme.of(context).colorScheme.onSurfaceVariant));
 }

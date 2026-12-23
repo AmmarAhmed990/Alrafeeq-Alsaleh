@@ -11,6 +11,7 @@ import '../focus.dart';
 import '../quran_source.dart';
 import '../recitation.dart';
 import '../surahs.dart';
+import '../content.dart';
 import '../tafsir.dart';
 import '../bookmarks.dart';
 import '../i18n.dart';
@@ -282,6 +283,14 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
     widget.prefs.setDouble('qfont', v);
   }
 
+  /// معاني الصفحة تحتها: التفسير الميسر في الواجهة العربية (مخفي حتى يطلبه)، والترجمة في الإنجليزية (ظاهرة).
+  late bool meaning = widget.prefs.getBool('page_meaning') ?? isEn;
+
+  void _toggleMeaning() {
+    setState(() => meaning = !meaning);
+    widget.prefs.setBool('page_meaning', meaning);
+  }
+
   Widget _body(List<QuranAyah> ayahs) {
     final textStyle = GoogleFonts.amiriQuran(fontSize: fontSize, height: 2.1, color: _ink);
     final markStyle = TextStyle(fontSize: fontSize * 0.7, color: _accent);
@@ -360,6 +369,23 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
       padding: EdgeInsets.fromLTRB(20, 8, 20, 24),
       children: [
         ...children,
+        SizedBox(height: 16),
+        Center(
+          child: TextButton.icon(
+            style: TextButton.styleFrom(foregroundColor: _accent),
+            onPressed: _toggleMeaning,
+            icon: Icon(isEn ? Icons.translate : Icons.menu_book_outlined, size: 18),
+            label: Text(meaning ? tr('إخفاء تفسير الصفحة') : tr('تفسير الصفحة')),
+          ),
+        ),
+        if (meaning)
+          _PageMeaning(
+            key: ValueKey(page),
+            refs: [for (final a in ayahs) AyahRef(_surahNumber(a), a.n)],
+            ink: _ink,
+            accent: _accent,
+            onTap: (r) => showTafsir(context, r.sn, r.n),
+          ),
       ],
     ),
       ),
@@ -596,6 +622,71 @@ class _ReaderScreenState extends State<ReaderScreen> with WidgetsBindingObserver
         ),
       ),
     ),
+    );
+  }
+}
+
+/// معاني آيات الصفحة بلغة الواجهة (نص المصدر كما هو). الضغط على الآية يفتحها وحدها مع الحواشي.
+class _PageMeaning extends StatefulWidget {
+  final List<AyahRef> refs;
+  final Color ink, accent;
+  final void Function(AyahRef) onTap;
+  const _PageMeaning({super.key, required this.refs, required this.ink, required this.accent, required this.onTap});
+
+  @override
+  State<_PageMeaning> createState() => _PageMeaningState();
+}
+
+class _PageMeaningState extends State<_PageMeaning> {
+  final en = isEn;
+  late final Future<List<AyahMeaning>> future =
+      Future.wait([for (final r in widget.refs) ayahMeaning(r.sn, r.n, en: en)]);
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<List<AyahMeaning>>(
+      future: future,
+      builder: (_, s) {
+        if (s.hasError) {
+          return Text(tr('تعذّر التحميل. تأكد من الاتصال بالإنترنت.'),
+              textAlign: TextAlign.center, style: TextStyle(color: widget.ink));
+        }
+        final l = s.data;
+        if (l == null) return SkeletonLines(lines: 6);
+        return Directionality(
+          textDirection: en ? TextDirection.ltr : TextDirection.rtl,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            for (final (i, m) in l.indexed) ...[
+              if (i == 0 || widget.refs[i].sn != widget.refs[i - 1].sn)
+                Padding(
+                  padding: EdgeInsets.fromLTRB(8, 16, 8, 4),
+                  child: Text(trf('سورة {0}', [surahName(widget.refs[i].sn - 1, surahNames[widget.refs[i].sn - 1])]),
+                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: widget.accent)),
+                ),
+              InkWell(
+                borderRadius: BorderRadius.circular(8),
+                onTap: () => widget.onTap(widget.refs[i]),
+                child: Padding(
+                  padding: EdgeInsets.all(8),
+                  child: Text.rich(TextSpan(
+                    style: meaningText(en, widget.ink),
+                    children: [
+                      TextSpan(
+                          text: en ? '${widget.refs[i].n}  ' : '﴿${arNum(widget.refs[i].n)}﴾ ',
+                          style: TextStyle(fontWeight: FontWeight.w700, color: widget.accent)),
+                      TextSpan(text: m.text),
+                    ],
+                  )),
+                ),
+              ),
+            ],
+            Padding(
+              padding: EdgeInsets.fromLTRB(8, 12, 8, 0),
+              child: MeaningSource(l.first.version, en: en, color: widget.ink.withOpacity(0.7)),
+            ),
+          ]),
+        );
+      },
     );
   }
 }

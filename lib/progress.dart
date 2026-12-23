@@ -7,7 +7,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'ayat_data.dart';
 import 'data.dart';
-import 'hadith_data.dart';
+import 'content.dart';
+import 'screens/hadith_screen.dart';
 import 'i18n.dart';
 import 'responsive.dart';
 import 'share_card.dart';
@@ -192,7 +193,6 @@ class AyahOfDayCard extends StatefulWidget {
 
 class _AyahOfDayCardState extends State<AyahOfDayCard> {
   late final (int, int, String) a = ayah;
-  late final Future<String> tafsir = fetchTafsir(a.$1, a.$2); // التفسير يظهر مباشرة تحت الآية
 
   (int, int, String) get ayah {
     final n = DateTime.now();
@@ -228,20 +228,16 @@ class _AyahOfDayCardState extends State<AyahOfDayCard> {
         ),
         Text(_ref(a), textAlign: TextAlign.center, style: TextStyle(color: cs.onSurfaceVariant, fontSize: 13)),
         const SizedBox(height: 16),
+        if (isEn) ...[
+          _ExplainBox(
+            title: tr('ترجمة المعنى'),
+            child: AyahMeaningView(surah: a.$1, ayah: a.$2, en: true),
+          ),
+          const SizedBox(height: 12),
+        ],
         _ExplainBox(
           title: tr('التفسير الميسر'),
-          child: FutureBuilder<String>(
-            future: tafsir,
-            builder: (_, s) {
-              if (s.connectionState != ConnectionState.done) return const SkeletonLines(lines: 3);
-              if (s.hasError || (s.data ?? '').isEmpty) {
-                return Text(tr('تعذّر تحميل التفسير. تأكد من الاتصال بالإنترنت.'));
-              }
-              return Text(s.data!,
-                  textDirection: TextDirection.rtl,
-                  style: GoogleFonts.amiri(fontSize: 16, height: 1.9, color: cs.onSurface));
-            },
-          ),
+          child: AyahMeaningView(surah: a.$1, ayah: a.$2, en: false),
         ),
       ]),
     );
@@ -274,56 +270,79 @@ class _ExplainBox extends StatelessWidget {
   }
 }
 
-/// «حديث اليوم»: حديث قصير صحيح مع مصدره، يتغير كل يوم.
-class HadithOfDayCard extends StatelessWidget {
+/// «حديث اليوم»: حديث قصير من الصحيحين مع شرحه، يتغير كل يوم. والضغط على «الفوائد والمراجع» يفتحه كاملاً.
+class HadithOfDayCard extends StatefulWidget {
   const HadithOfDayCard({super.key});
 
-  static int get _index {
-    final n = DateTime.now();
-    final day = DateTime(n.year, n.month, n.day).difference(DateTime(2024)).inDays;
-    return (day * 7 + 3) % hadithOfDay.length;
-  }
+  @override
+  State<HadithOfDayCard> createState() => _HadithOfDayCardState();
+}
 
-  static (String, String) get today => hadithOfDay[_index];
+class _HadithOfDayCardState extends State<HadithOfDayCard> {
+  late final Future<Hadith> future = hadithOfDay(DateTime.now());
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final h = today;
-    final meaning = _index < hadithMeanings.length ? hadithMeanings[_index] : '';
-    return Panel(
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Row(children: [
-          Icon(Icons.format_quote_rounded, color: cs.primary),
-          const SizedBox(width: 8),
-          Expanded(child: Text(tr('حديث اليوم'), style: Theme.of(context).textTheme.titleMedium)),
-          IconButton(
-            tooltip: tr('مشاركة كصورة'),
-            onPressed: () => showShareCard(context,
-                title: tr('قال رسول الله ﷺ'), text: h.$1, reference: h.$2, quran: false),
-            icon: const Icon(Icons.share_outlined),
-          ),
-        ]),
-        Text(tr('قال رسول الله ﷺ:'), style: TextStyle(color: cs.onSurfaceVariant, fontSize: 13)),
-        const SizedBox(height: 8),
-        Text(
-          '«${h.$1}»',
-          textAlign: TextAlign.center,
-          textDirection: TextDirection.rtl,
-          style: GoogleFonts.amiri(fontSize: 20, height: 1.9, color: cs.onSurface),
-        ),
-        const SizedBox(height: 4),
-        Text(h.$2, textAlign: TextAlign.center, style: TextStyle(color: cs.onSurfaceVariant, fontSize: 13)),
-        if (meaning.isNotEmpty) ...[
-          const SizedBox(height: 16),
-          _ExplainBox(
-            title: tr('معنى الحديث'),
-            child: Text(meaning,
+    return FutureBuilder<Hadith>(
+      future: future,
+      builder: (context, s) {
+        if (s.hasError) return const SizedBox.shrink();
+        final h = s.data;
+        return Panel(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Row(children: [
+              Icon(Icons.format_quote_rounded, color: cs.primary),
+              const SizedBox(width: 8),
+              Expanded(child: Text(tr('حديث اليوم'), style: Theme.of(context).textTheme.titleMedium)),
+              IconButton(
+                tooltip: tr('مشاركة كصورة'),
+                onPressed: h == null ? null : () => shareHadith(context, h),
+                icon: const Icon(Icons.share_outlined),
+              ),
+            ]),
+            const SizedBox(height: 8),
+            if (h == null)
+              const SkeletonLines(lines: 6)
+            else ...[
+              Text(
+                h.text(false),
+                textAlign: TextAlign.center,
                 textDirection: TextDirection.rtl,
-                style: GoogleFonts.amiri(fontSize: 16, height: 1.9, color: cs.onSurface)),
-          ),
-        ],
-      ]),
+                style: GoogleFonts.amiri(fontSize: 20, height: 1.9, color: cs.onSurface),
+              ),
+              if (isEn) ...[
+                const SizedBox(height: 12),
+                Text(h.text(true), style: englishText(cs.onSurface)),
+              ],
+              const SizedBox(height: 4),
+              Text(h.takhrij(isEn),
+                  textAlign: isEn ? TextAlign.start : TextAlign.center,
+                  style: TextStyle(color: cs.onSurfaceVariant, fontSize: 13)),
+              const SizedBox(height: 16),
+              _ExplainBox(
+                title: tr('الشرح'),
+                child: Text(h.explanation(isEn),
+                    style: isEn
+                        ? englishText(cs.onSurface, size: 16)
+                        : GoogleFonts.amiri(fontSize: 16, height: 1.9, color: cs.onSurface)),
+              ),
+              const SizedBox(height: 8),
+              Wrap(alignment: WrapAlignment.spaceBetween, children: [
+                TextButton(
+                  onPressed: () => openHadith(context, [h.id], 0),
+                  child: Text(tr('الفوائد والمراجع')),
+                ),
+                TextButton(
+                  onPressed: () => Navigator.of(context)
+                      .push(MaterialPageRoute(builder: (_) => const HadithTopicsScreen())),
+                  child: Text(tr('كل الأحاديث')),
+                ),
+              ]),
+            ],
+          ]),
+        );
+      },
     );
   }
 }

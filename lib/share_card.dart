@@ -243,7 +243,11 @@ class _Card extends StatelessWidget {
               Expanded(
                 child: Center(
                   child: Text(
-                    quran ? '﴿$text﴾' : '«$text»',
+                    quran
+                        ? '﴿$text﴾'
+                        : text.contains('«')
+                            ? text // نص الحديث كاملاً مع الراوي، والأقواس داخله
+                            : '«$text»',
                     textAlign: TextAlign.center,
                     style: body,
                   ),

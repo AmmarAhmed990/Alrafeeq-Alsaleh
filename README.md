@@ -32,6 +32,8 @@
 #### القرآن الكريم
 - المصحف كاملاً بالرسم العثماني **مضمَّن في التطبيق**، فالقراءة تعمل بلا إنترنت.
 - **تلاوة الشيخ علي جابر** من الآية التي تضغطها.
+- **تفسير الصفحة** كاملة تحتها بالعربية، أو ترجمة المعاني في الواجهة الإنجليزية.
+- **الأحاديث:** ٩٣٤ حديثاً مع الشرح والفوائد والترجمة، مع بحث.
 - الضغط على أي آية: استماع، أو **التفسير الميسر**، أو حفظها مع ملاحظة.
 - وضع تركيز يفعّل «عدم الإزعاج» في أندرويد، وتكبير الخط.
 
@@ -39,7 +41,7 @@
 - وردك اليوم مع حالة مجموعتك، و«يومي وأهدافي» (المهام وأقرب موعد).
 - بطاقة الوقت (أذكار الصباح أو المساء أو النوم، والكهف يوم الجمعة).
 - **مواقيت الصلاة** (أم القرى) مع التاريخ الميلادي والهجري، والقبلة.
-- **آية اليوم** مع التفسير الميسر، أو **حديث اليوم** مع معناه، وتُشارك **كصورة** بخمس خلفيات هادئة بلا شعار أو رابط.
+- **آية اليوم** مع التفسير الميسر، أو **حديث اليوم** مع شرحه، وتُشارك **كصورة** بخمس خلفيات هادئة بلا شعار أو رابط.
 - خريطة الاستمرار خلال السنة.
 
 #### الأسئلة الدينية
@@ -97,7 +99,7 @@ lib/                      كود التطبيق (Dart)
   prayer.dart qibla.dart  المواقيت والقبلة
   calendar.dart goals.dart seasons.dart
   quiz.dart quiz_data.dart
-  adhkar.dart hadith_data.dart ayat_data.dart
+  adhkar.dart content.dart ayat_data.dart
   tafsir.dart recitation.dart quran_source.dart
   notifier.dart web_push*.dart   التذكيرات وإشعارات الويب
   account_sync.dart       الدخول والمزامنة
@@ -145,9 +147,10 @@ flutter run -d chrome
 ### مصادر المحتوى
 - **نص المصحف:** [alquran.cloud](https://alquran.cloud) (الرسم العثماني).
 - **التلاوة:** الشيخ علي جابر، من [quran.com](https://quran.com).
-- **التفسير:** التفسير الميسر، مجمع الملك فهد لطباعة المصحف الشريف.
+- **التفسير:** التفسير الميسر، مجمع الملك فهد لطباعة المصحف الشريف، من [QuranEnc.com](https://quranenc.com).
+- **ترجمة المعاني:** Saheeh International، مركز نور الدولي، من [QuranEnc.com](https://quranenc.com).
 - **الأذكار:** حصن المسلم، مع أرقام الأحاديث.
-- **الأحاديث:** الصحيحان والسنن، مع حكم الشيخ الألباني لغير الصحيحين.
+- **الأحاديث وشروحها:** [HadeethEnc.com](https://hadeethenc.com)، بلا تعديل.
 - **مواقيت الصلاة:** تقويم أم القرى.
 
 ### الخصوصية
@@ -184,6 +187,8 @@ A **completely free** Islamic companion, delivered as a website and an Android a
 #### Quran
 - The full Mushaf in Uthmani script is **bundled in the app**, so reading works offline.
 - **Sheikh Ali Jaber's recitation**, starting from the verse you tap.
+- **Page tafsir** in Arabic, or the English translation of the meanings, below each page.
+- **Hadiths:** 934 hadiths with explanations and English translations, searchable.
 - Tap any verse to listen, read the **Al-Muyassar tafsir**, or bookmark it with a note.
 - Focus mode turns on Do Not Disturb on Android. Adjustable font size.
 
@@ -191,7 +196,7 @@ A **completely free** Islamic companion, delivered as a website and an Android a
 - Today's portion with your group status, plus "My day and goals" (tasks and next appointment).
 - A time-of-day card (morning, evening or sleep adhkar, and Al-Kahf on Friday).
 - **Prayer times** (Umm al-Qura) with the Gregorian and Hijri date, and the Qibla.
-- **Verse of the day** with tafsir, or **Hadith of the day** with its meaning, shareable **as an image** with five calm backgrounds and no logo or link.
+- **Verse of the day** with tafsir, or **Hadith of the day** with its explanation, shareable **as an image** with five calm backgrounds and no logo or link.
 - A year-long consistency map.
 
 #### Religious quiz
@@ -249,7 +254,7 @@ lib/                      App code (Dart)
   prayer.dart qibla.dart  Prayer times and Qibla
   calendar.dart goals.dart seasons.dart
   quiz.dart quiz_data.dart
-  adhkar.dart hadith_data.dart ayat_data.dart
+  adhkar.dart content.dart ayat_data.dart
   tafsir.dart recitation.dart quran_source.dart
   notifier.dart web_push*.dart   Reminders and web push
   account_sync.dart       Sign-in and sync
@@ -297,9 +302,10 @@ On Windows: `setup.ps1`.
 ### Content sources
 - **Quran text:** [alquran.cloud](https://alquran.cloud) (Uthmani script).
 - **Recitation:** Sheikh Ali Jaber, via [quran.com](https://quran.com).
-- **Tafsir:** Al-Muyassar, King Fahd Complex for the Printing of the Holy Quran.
+- **Tafsir:** Al-Muyassar, King Fahd Complex for the Printing of the Holy Quran, from [QuranEnc.com](https://quranenc.com).
+- **Translation of the meanings:** Saheeh International, Noor International Center, from [QuranEnc.com](https://quranenc.com).
 - **Adhkar:** Hisn al-Muslim, with hadith numbers.
-- **Hadith:** Bukhari, Muslim and the Sunan, with Sheikh al-Albani's grading outside the two Sahihs.
+- **Hadiths and explanations:** [HadeethEnc.com](https://hadeethenc.com), unmodified.
 - **Prayer times:** Umm al-Qura calendar.
 
 ### Privacy

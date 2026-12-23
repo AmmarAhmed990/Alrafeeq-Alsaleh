@@ -39,6 +39,7 @@ if (-not (Test-Path 'assets\quran')) { New-Item -ItemType Directory -Path 'asset
 $localPages = Join-Path $src 'assets\quran\pages.json'
 $targetPages = 'assets\quran\pages.json'
 if (Test-Path $localPages) { Copy-Item $localPages $targetPages -Force }
+foreach ($d in 'hadith', 'quran_ar', 'quran_en') { Copy-Item -Recurse -Force (Join-Path $src "assets\$d") 'assets' }
 
 $utf8 = New-Object System.Text.UTF8Encoding($false)
 
@@ -46,7 +47,7 @@ $utf8 = New-Object System.Text.UTF8Encoding($false)
 $pub = (Resolve-Path 'pubspec.yaml').Path
 $py = [System.IO.File]::ReadAllText($pub, $utf8)
 if ($py -notmatch 'assets/quran/') {
-  $py = $py -replace 'uses-material-design: true', ("uses-material-design: true`n`n  assets:`n    - assets/quran/")
+  $py = $py -replace 'uses-material-design: true', ("uses-material-design: true`n`n  assets:`n    - assets/quran/`n    - assets/quran_ar/`n    - assets/quran_en/`n    - assets/hadith/")
   [System.IO.File]::WriteAllText($pub, $py, $utf8)
 }
 

@@ -43,6 +43,7 @@ jobs:
           cp ../assets/icon/*.png assets/icon/
           mkdir -p assets/loading && cp ../assets/loading/* assets/loading/
           mkdir -p assets/sounds && cp ../assets/sounds/* assets/sounds/
+          cp -r ../assets/hadith ../assets/quran_ar ../assets/quran_en assets/
           printf '%s\n' 'flutter_launcher_icons:' '  android: false' '  ios: false' '  image_path: "assets/icon/icon.png"' '  web:' '    generate: true' '    image_path: "assets/icon/icon.png"' '    background_color: "#0A2C21"' '    theme_color: "#0A2C21"' > flutter_launcher_icons.yaml
           mkdir -p assets/fonts
           for w in Regular Medium Bold; do curl -fsSL --retry 3 -o assets/fonts/Tajawal-$w.ttf "https://raw.githubusercontent.com/google/fonts/main/ofl/tajawal/Tajawal-$w.ttf" || true; done

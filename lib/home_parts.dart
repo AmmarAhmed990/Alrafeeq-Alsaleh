@@ -8,6 +8,7 @@ import 'i18n.dart';
 import 'progress.dart';
 import 'responsive.dart';
 import 'screens/adhkar_screen.dart';
+import 'screens/hadith_screen.dart';
 
 /// سطر حالة المجموعة داخل بطاقة الورد: «مجموعة كذا: ٥ من ٨ أنهوا وردهم» وزر «أنهيت وردي».
 /// لا يظهر شيء إذا لم يكن المستخدم في مجموعة.
@@ -140,7 +141,7 @@ class InspirationCard extends StatelessWidget {
   }
 }
 
-/// صف اختصارات صغير: التقويم، الأذكار (أهدافي من عنوان «يومي وأهدافي»، والقبلة من بطاقة المواقيت).
+/// صف اختصارات صغير: التقويم، الأذكار، الأحاديث (أهدافي من عنوان «يومي وأهدافي»، والقبلة من بطاقة المواقيت).
 class ShortcutsRow extends StatelessWidget {
   final SharedPreferences prefs;
   final VoidCallback? onReturn;
@@ -156,13 +157,18 @@ class ShortcutsRow extends StatelessWidget {
     final items = <(IconData, String, VoidCallback)>[
       (Icons.calendar_month_outlined, 'التقويم', () => go(CalendarScreen(prefs: prefs))),
       (Icons.auto_stories_outlined, 'الأذكار', () => go(const AdhkarListScreen())),
+      (Icons.format_quote_rounded, 'الأحاديث', () => go(const HadithTopicsScreen())),
     ];
     return Row(children: [
       for (final (i, (icon, label, onTap)) in items.indexed) ...[
-        if (i > 0) const SizedBox(width: 12),
+        if (i > 0) const SizedBox(width: 8),
         Expanded(
           child: OutlinedButton.icon(
-            style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48), backgroundColor: cardColor(context)),
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size.fromHeight(48),
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              backgroundColor: cardColor(context),
+            ),
             onPressed: onTap,
             icon: Icon(icon, size: 20),
             label: Text(tr(label), maxLines: 1, overflow: TextOverflow.ellipsis),
