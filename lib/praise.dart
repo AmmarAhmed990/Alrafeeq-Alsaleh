@@ -1,11 +1,15 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import 'i18n.dart';
+import 'sfx.dart';
 
 OverlayEntry? _current;
 
-/// «تم إتمام المهمة، كفو عليك»: يظهر وسط الشاشة نحو ثانيتين ثم يختفي، ولا يمنع الضغط على ما تحته.
+/// «تم إتمام المهمة، كفو عليك»: يظهر وسط الشاشة نحو ثانيتين مع رنّة قصيرة ثم يختفي، ولا يمنع الضغط على ما تحته.
 void showPraise(BuildContext context) {
+  unawaited(playSfx('done.mp3', volume: 0.45));
   _current?.remove();
   late final OverlayEntry entry;
   entry = OverlayEntry(

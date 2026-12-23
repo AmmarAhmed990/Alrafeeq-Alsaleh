@@ -1,13 +1,13 @@
 import 'dart:convert';
 import 'dart:math';
 
-import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'contact.dart';
 import 'data.dart';
 import 'i18n.dart';
+import 'sfx.dart';
 import 'quiz_data.dart';
 import 'responsive.dart';
 import 'widgets.dart';
@@ -180,28 +180,12 @@ class _QuizPlayScreenState extends State<QuizPlayScreen> {
     final right = _ids(p, 'quiz_right');
     if (shuffled[k] == q.choices.first) {
       right.add(q.id);
-      _playCorrect();
+      playSfx('correct.mp3');
     } else {
       right.remove(q.id);
     }
     await _saveIds(p, 'quiz_done', done);
     await _saveIds(p, 'quiz_right', right);
-  }
-
-  // صوت خفيف عند الإجابة الصحيحة (assets/sounds/correct.mp3، أقل من ٥ كيلوبايت)
-  final AudioPlayer _sfx = AudioPlayer();
-
-  Future<void> _playCorrect() async {
-    try {
-      await _sfx.stop();
-      await _sfx.play(AssetSource('sounds/correct.mp3'), volume: 0.6);
-    } catch (_) {}
-  }
-
-  @override
-  void dispose() {
-    _sfx.dispose();
-    super.dispose();
   }
 
   void _next() {

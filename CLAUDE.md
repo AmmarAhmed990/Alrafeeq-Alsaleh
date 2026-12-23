@@ -75,7 +75,8 @@ lib/
   reminders_hook.dart  rescheduleReminders: Notifier.apply في التطبيق، وDesktopNotifier.apply في الكمبيوتر
   splash_art.dart      رسم شاشة البداية «حلقة الختمة» (SplashPainter)، نفس الرسم والتوقيت في tools/splash.html، وأي تعديل يكون في الاثنين. splash_bridge_web.dart (أو _stub) يخبر شاشة الويب أن التطبيق جاهز (window.rafeeqAppReady)
   theme.dart           appTheme (مشترك)، hijri_dates.dart: hijriOf وأسماء الشهور
-  praise.dart          showPraise: «تم إتمام المهمة، كفو عليك» وسط الشاشة نحو ثانيتين عند إنهاء مهمة
+  praise.dart          showPraise: «تم إتمام المهمة، كفو عليك» وسط الشاشة نحو ثانيتين مع رنّة قصيرة عند إنهاء مهمة
+  sfx.dart             playSfx: رنّات قصيرة (إجابة صحيحة، إتمام مهمة). في الويب الرابط من sfx_url_web.dart، لأن AssetSource في audioplayers يتجاهل assetBase فيرجع 404 على الموقع المنشور
   desktop_download.dart  زر «حمّل نسخة الكمبيوتر» في بطاقة المواقيت: يظهر في الويب من ويندوز فقط (windowsAppUrl في config.dart)
   prayer.dart          بطاقة الرئيسية (العنوان وتحته تاريخ اليوم ميلادي وهجري، وزرّا المدينة والقبلة)
   qibla.dart           QiblaScreen: اتجاه القبلة من موقع المواقيت (وزر «حدد موقعك» إن لم يُحدد)، بوصلة حية في أندرويد (flutter_compass) وفي الويب على الجوال (`window.rafeeqCompass` في push.js: webkitCompassHeading في الآيفون بعد زر «فعّل البوصلة»، وdeviceorientationabsolute في أندرويد)، مع تنعيم الاتجاه، والسهم سهم عادي رمادي يصير أخضر عند الاتجاه الصحيح (فرق أقل من ٥°)؛ وزاوية ثابتة إن لم يرسل الجهاز اتجاهه
@@ -110,7 +111,7 @@ tools/splash.html                    شاشة البداية في الويب (ca
 tools/patch_headers.py               يضيف Content-Security-Policy إلى _headers بعد البناء (بصمات السكربتات المضمّنة). أي نطاق خارجي جديد (API، صوت، صور) يُضاف فيه وإلا حجبه المتصفح
 web_static/_headers                  هيدرز الأمان (HSTS، X-Frame-Options، Permissions-Policy)، والتخزين في المتصفح: الملفات الثابتة تحت /v/<أول ٨ من الـ commit>/assets/ (assetBase في flutter_bootstrap.js يكتبه patch_web.py، وcloudflare.yml ينقل assets إليها) فتُخزَّن سنة؛ والباقي no-cache
 web_static/                          privacy.html، terms.html، 404.html (يجعل المسارات غير الموجودة ترجع 404)، push.js (window.rafeeqPush)، push-sw.js (service worker للإشعارات فقط)
-assets/icon (الشعار الجديد: icon/brand/icon_fg/icon_bg)، assets/loading/loading.webp (الشعار المتحرك، ~٢٠٠ كيلوبايت، مضغوط من GIF المالك؛ لم يعد يُعرض منذ «حلقة الختمة»)، assets/quran، assets/sounds/correct.mp3 (رنّة قصيرة عند الإجابة الصحيحة في الأسئلة)
+assets/icon (الشعار الجديد: icon/brand/icon_fg/icon_bg)، assets/loading/loading.webp (الشعار المتحرك، ~٢٠٠ كيلوبايت، مضغوط من GIF المالك؛ لم يعد يُعرض منذ «حلقة الختمة»)، assets/quran، assets/sounds/correct.mp3 (رنّة قصيرة عند الإجابة الصحيحة في الأسئلة)، assets/sounds/done.mp3 (رنّة إتمام المهمة)
 setup.ps1                            بناء محلي على ويندوز
 ```
 
