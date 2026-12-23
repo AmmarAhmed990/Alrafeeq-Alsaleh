@@ -13,7 +13,7 @@ import 'reader_screen.dart';
 import 'sign_in_screen.dart';
 
 /// تبويب «الورد»: يبدأ بشرح مختصر جنباً لجنب (الورد يميناً، والختمة الجماعية يساراً، وتحت كل واحد خطواته).
-/// من بدأ ختمة أو انضم لمجموعة يستطيع إخفاء الشرح، ويرجع من علامة الاستفهام (prefs 'wird_steps_hidden').
+/// من بدأ ختمة أو انضم لمجموعة يستطيع طيّ الشرح وفتحه من سطر واحد ثابت أعلى الصفحة (prefs 'wird_steps_hidden').
 /// تحته: الختمة الشخصية أولاً («ختمتي»)، ثم بطاقة لكل ختمة جماعية،
 /// ثم «اقرأ مع أهلك وأصحابك» لإنشاء مجموعة أو الانضمام لها.
 /// الشخصية تُحسب بالتقدّم (personal_wird.dart)، والجماعية بالتاريخ (planFor).
@@ -86,7 +86,7 @@ class _WirdScreenState extends State<WirdScreen> {
   }
 
   /// بطاقتان جنباً لجنب: «الورد» و«الختمة الجماعية»، وتحت كل واحدة ٣ خطوات وزر.
-  Widget _steps({required bool personal, required bool canHide}) {
+  Widget _steps({required bool personal}) {
     final cs = Theme.of(context).colorScheme;
     final wide = isWide(context);
     Widget card(IconData icon, String title, String sub, List<String> steps, Widget button) => Container(
@@ -122,50 +122,81 @@ class _WirdScreenState extends State<WirdScreen> {
       minimumSize: const Size.fromHeight(46),
       padding: const EdgeInsets.symmetric(horizontal: 8),
     );
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      IntrinsicHeight(
-        child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Expanded(
-            child: card(
-              Icons.person_outline,
-              tr('الورد'),
-              tr('تقرأ لوحدك'),
-              [
-                tr('اختر كم صفحة تقرأ كل يوم'),
-                tr('اقرأ ورد اليوم'),
-                tr('اضغط «أنهيت وردي»، وغداً تكمل من حيث وقفت'),
-              ],
-              FilledButton(
-                style: style,
-                onPressed: personal ? _read : _openPicker,
-                child: Text(personal ? tr('اقرأ وردك') : tr('ابدأ ختمتي')),
-              ),
+    return IntrinsicHeight(
+      child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Expanded(
+          child: card(
+            Icons.person_outline,
+            tr('الورد'),
+            tr('تقرأ لوحدك'),
+            [
+              tr('اختر كم صفحة تقرأ كل يوم'),
+              tr('اقرأ ورد اليوم'),
+              tr('اضغط «أنهيت وردي»، وغداً تكمل من حيث وقفت'),
+            ],
+            FilledButton(
+              style: style,
+              onPressed: personal ? _read : _openPicker,
+              child: Text(personal ? tr('اقرأ وردك') : tr('ابدأ ختمتي')),
             ),
           ),
-          SizedBox(width: wide ? 20 : 12),
-          Expanded(
-            child: card(
-              Icons.groups_outlined,
-              tr('الختمة الجماعية'),
-              tr('مع أهلك وأصحابك'),
-              [
-                tr('أنشئ مجموعة أو انضم برابط'),
-                tr('كلكم تقرؤون نفس ورد اليوم'),
-                tr('تظهر علامة صح لمن أنهى، وتذكّر من تأخر'),
-              ],
-              FilledButton(
-                style: style,
-                onPressed: widget.onAddGroup,
-                child: Text(tr('أنشئ أو انضم')),
-              ),
-            ),
-          ),
-        ]),
-      ),
-      if (canHide)
-        Align(
-          child: TextButton(onPressed: () => _setStepsHidden(true), child: Text(tr('فهمت، أخفِ الشرح'))),
         ),
+        SizedBox(width: wide ? 20 : 12),
+        Expanded(
+          child: card(
+            Icons.groups_outlined,
+            tr('الختمة الجماعية'),
+            tr('مع أهلك وأصحابك'),
+            [
+              tr('أنشئ مجموعة أو انضم برابط'),
+              tr('كلكم تقرؤون نفس ورد اليوم'),
+              tr('تظهر علامة صح لمن أنهى، وتذكّر من تأخر'),
+            ],
+            FilledButton(
+              style: style,
+              onPressed: widget.onAddGroup,
+              child: Text(tr('أنشئ أو انضم')),
+            ),
+          ),
+        ),
+      ]),
+    );
+  }
+
+  /// سطر هادئ في مكان الشرح نفسه: يطويه ويفتحه، فيعرف من أخفاه أين يجده.
+  Widget _stepsFold({required bool personal, required bool hidden}) {
+    final cs = Theme.of(context).colorScheme;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Semantics(
+        button: true,
+        expanded: !hidden,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: () => _setStepsHidden(!hidden),
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 48),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), border: hairline(context)),
+            child: Row(children: [
+              Icon(Icons.help_outline, size: 20, color: cs.onSurfaceVariant),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(hidden ? tr('شرح الورد والختمة الجماعية') : tr('إخفاء الشرح'),
+                    style: TextStyle(fontSize: 15, color: cs.onSurfaceVariant)),
+              ),
+              Icon(hidden ? Icons.expand_more : Icons.expand_less, color: cs.onSurfaceVariant),
+            ]),
+          ),
+        ),
+      ),
+      AnimatedSize(
+        duration: Duration(milliseconds: MediaQuery.disableAnimationsOf(context) ? 1 : 220),
+        curve: Curves.easeOut,
+        alignment: Alignment.topCenter,
+        child: hidden
+            ? const SizedBox(width: double.infinity)
+            : Padding(padding: const EdgeInsets.only(top: 12), child: _steps(personal: personal)),
+      ),
     ]);
   }
 
@@ -458,12 +489,17 @@ class _WirdScreenState extends State<WirdScreen> {
                 LangSwitch(),
                 const SizedBox(width: 8),
                 ThemeSwitch(),
-                IconButton(
-                  tooltip: hidden ? tr('أظهر الشرح') : tr('ما هي الختمة الجماعية؟'),
-                  onPressed: () => hidden ? _setStepsHidden(false) : showKhatmaInfo(context),
-                  icon: const Icon(Icons.help_outline),
-                ),
-                const SizedBox(width: 4),
+                // مع سطر الشرح تكفي وسيلة واحدة، وشرح الختمة موجود أيضاً في صفحة المجموعة
+                if (canHide)
+                  const SizedBox(width: 16)
+                else ...[
+                  IconButton(
+                    tooltip: tr('ما هي الختمة الجماعية؟'),
+                    onPressed: () => showKhatmaInfo(context),
+                    icon: const Icon(Icons.help_outline),
+                  ),
+                  const SizedBox(width: 4),
+                ],
               ],
             ),
       body: RefreshIndicator(
@@ -472,16 +508,9 @@ class _WirdScreenState extends State<WirdScreen> {
           if (isWide(context))
             Row(children: [
               Expanded(child: DefaultTextStyle(style: tt.headlineSmall!.copyWith(fontWeight: FontWeight.w500), child: title)),
-              if (hidden)
-                TextButton.icon(
-                  onPressed: () => _setStepsHidden(false),
-                  icon: const Icon(Icons.help_outline, size: 18),
-                  label: Text(tr('أظهر الشرح')),
-                )
-              else
-                KhatmaInfoChip(),
+              if (!canHide) KhatmaInfoChip(),
             ]),
-          if (!hidden) _steps(personal: active, canHide: canHide),
+          canHide ? _stepsFold(personal: active, hidden: hidden) : _steps(personal: active),
           if (started || hidden) _personal(),
           if (hidden || widget.groups.isNotEmpty) Text(tr('الختمات الجماعية'), style: tt.titleMedium),
           for (final c in widget.groups) _groupCard(c),
