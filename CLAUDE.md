@@ -73,6 +73,7 @@ lib/
   main_desktop.dart    نسخة الكمبيوتر (ويندوز): مواقيت الصلاة وتنبيهاتها فقط، بلا حساب ولا Supabase. لا تستورد فيها ما يجرّ supabase
   desktop_notifier.dart  DesktopNotifier: يجدول تنبيهات الصلاة في ويندوز نفسه لـ ٣٠ يوماً (قبل الأذان بعشر دقائق، وعند دخول الوقت)، فتصل والتطبيق مغلق، وتتجدد عند فتحه. لا تحذف التنبيه الترحيبي (show مرة واحدة، prefs d_welcomed): بدونه يتجاهل ويندوز كل التنبيهات المجدولة
   reminders_hook.dart  rescheduleReminders: Notifier.apply في التطبيق، وDesktopNotifier.apply في الكمبيوتر
+  splash_art.dart      رسم شاشة البداية «حلقة الختمة» (SplashPainter)، نفس الرسم والتوقيت في tools/splash.html، وأي تعديل يكون في الاثنين. splash_bridge_web.dart (أو _stub) يخبر شاشة الويب أن التطبيق جاهز (window.rafeeqAppReady)
   theme.dart           appTheme (مشترك)، hijri_dates.dart: hijriOf وأسماء الشهور
   praise.dart          showPraise: «تم إتمام المهمة، كفو عليك» وسط الشاشة نحو ثانيتين عند إنهاء مهمة
   desktop_download.dart  زر «حمّل نسخة الكمبيوتر» في بطاقة المواقيت: يظهر في الويب من ويندوز فقط (windowsAppUrl في config.dart)
@@ -105,10 +106,11 @@ tools/patch_signing.py               توقيع APK/AAB الإصدار بمفت�
 tools/patch_ios.py                   Info.plist: الاسم، رابط alrafeeq://، وصف إذن الموقع، تشغيل الصوت في الخلفية، iOS 13
 tools/patch_windows.py                الأصول وحجم النافذة وعنوانها لنسخة الكمبيوتر، وwindows_installer.iss مثبّت Inno Setup
 tools/patch_web.py                   web/index.html: العنوان والوصف وشاشة تحميل HTML فورية وتحميل مسبق لـ main.dart.js وCanvasKit (الويب يُبنى بـ --no-web-resources-cdn)
+tools/splash.html                    شاشة البداية في الويب (canvas)، يضيفها patch_web.py إلى index.html. الرسم في worker في Chromium حتى لا تتجمد أثناء تشغيل Flutter، وفي الصفحة نفسها في غيره
 tools/patch_headers.py               يضيف Content-Security-Policy إلى _headers بعد البناء (بصمات السكربتات المضمّنة). أي نطاق خارجي جديد (API، صوت، صور) يُضاف فيه وإلا حجبه المتصفح
 web_static/_headers                  هيدرز الأمان (HSTS، X-Frame-Options، Permissions-Policy)، والتخزين في المتصفح: الملفات الثابتة تحت /v/<أول ٨ من الـ commit>/assets/ (assetBase في flutter_bootstrap.js يكتبه patch_web.py، وcloudflare.yml ينقل assets إليها) فتُخزَّن سنة؛ والباقي no-cache
 web_static/                          privacy.html، terms.html، 404.html (يجعل المسارات غير الموجودة ترجع 404)، push.js (window.rafeeqPush)، push-sw.js (service worker للإشعارات فقط)
-assets/icon (الشعار الجديد: icon/brand/icon_fg/icon_bg)، assets/loading/loading.webp (الشعار المتحرك، ~٢٠٠ كيلوبايت، مضغوط من GIF المالك؛ يُنسخ للويب باسم splash.webp)، assets/quran، assets/sounds/correct.mp3 (رنّة قصيرة عند الإجابة الصحيحة في الأسئلة)
+assets/icon (الشعار الجديد: icon/brand/icon_fg/icon_bg)، assets/loading/loading.webp (الشعار المتحرك، ~٢٠٠ كيلوبايت، مضغوط من GIF المالك؛ لم يعد يُعرض منذ «حلقة الختمة»)، assets/quran، assets/sounds/correct.mp3 (رنّة قصيرة عند الإجابة الصحيحة في الأسئلة)
 setup.ps1                            بناء محلي على ويندوز
 ```
 
@@ -189,7 +191,8 @@ setup.ps1                            بناء محلي على ويندوز
 - أذكار بعد الصلاة، والرقية الشرعية بمصادرها، و«حديث اليوم» في الرئيسية، واتجاه القبلة (زر البوصلة في بطاقة المواقيت).
 - بناء APK: إذا كان سر `ANDROID_KEYSTORE_BASE64` غير صالح يُبنى بتوقيع debug مع تحذير.
 - التذكيرات في حسابي خانة واحدة فيها عدد المفعّل، وتُفتح القائمة عند الضغط.
-- تحية «صباح/مساء الخير يا <الاسم الأول>» في شاشة التحميل (ويب وأندرويد) للمسجّلين فقط، من prefs 'greet_name' (لا يُزامن، ويُحذف عند الخروج).
+- شاشة البداية «حلقة الختمة» (٢٣ ديسمبر ٢٠٢٦): ٣٠ نجمة بعدد الأجزاء تجتمع في حلقة، ثم الاسم والتحية، ثم تتسع الحلقة وتفتح التطبيق. تُعرض كاملة (٣٫٥ ثانية ثم ٠٫٧٥) في كل فتح حتى لو جهز التطبيق قبلها، بلا تخطٍّ (طلب المالك)، وإن تأخر التطبيق تنتظره.
+- تحية «صباح/مساء الخير يا <الاسم الأول>» في شاشة البداية (ويب وأندرويد) للمسجّلين فقط، من prefs 'greet_name' (لا يُزامن، ويُحذف عند الخروج).
 - التقويم (من زر التقويم في بطاقة المهام ومن حسابي)، وسطر «أقرب موعد» في بطاقة المهام، ويوم الاختبار يقترح صفحة واحدة.
 - «أهدافي» (من بطاقة الورد ومن حسابي): أهداف السنة والشهر، وهدف الختمات بتقدّم تلقائي.
 - آية اليوم يظهر تحتها التفسير الميسر مباشرة، وحديث اليوم تحته «معنى الحديث»، والمشاركة صورة مصممة.

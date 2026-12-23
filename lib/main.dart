@@ -11,6 +11,7 @@ import 'data.dart';
 import 'account_sync.dart';
 import 'notifier.dart';
 import 'reminders_hook.dart';
+import 'splash_bridge_stub.dart' if (dart.library.js_interop) 'splash_bridge_web.dart';
 import 'theme.dart';
 import 'widgets.dart';
 import 'screens/home_shell.dart';
@@ -76,6 +77,8 @@ class _RootState extends State<Root> {
   SharedPreferences? prefs;
   String? start;
   bool ready = false;
+  bool reveal = false; // يُبنى التطبيق تحت شاشة البداية
+  bool splash = !kIsWeb; // شاشة البداية فوق التطبيق حتى تنفتح حلقتها
   bool signedIn = true;
   bool onboard = false;
 
@@ -86,8 +89,6 @@ class _RootState extends State<Root> {
   }
 
   Future<void> _boot() async {
-    // على الويب شاشة التحميل في HTML، فلا انتظار إضافي
-    final minShow = Future.delayed(Duration(milliseconds: kIsWeb ? 0 : 1600));
     final p = await SharedPreferences.getInstance();
     // جدولة التذكيرات في الخلفية حتى لا تؤخر ظهور التطبيق.
     unawaited(Notifier.apply(p));
@@ -121,7 +122,6 @@ class _RootState extends State<Root> {
         p.getInt('pw_ppd') == null &&
         p.getString('tasks') == null;
     if (!fresh) await p.setBool('onboarded', true);
-    await minShow;
     if (!mounted) return;
     setState(() {
       onboard = fresh;
@@ -129,23 +129,35 @@ class _RootState extends State<Root> {
       start = s ?? p.getString('last');
       signedIn = ok;
       ready = true;
+      if (kIsWeb) reveal = true; // شاشة HTML تغطي التطبيق حتى تكتمل حركتها
     });
+    if (kIsWeb) WidgetsBinding.instance.addPostFrameCallback((_) => splashAppReady());
   }
 
   @override
   Widget build(BuildContext context) {
-    // تلاشي ناعم من شاشة التحميل إلى التطبيق.
-    // يُعاد البناء عند كل تغيّر في حالة الحساب
-    return ValueListenableBuilder<int>(
-      valueListenable: accountTick,
-      builder: (_, __, ___) => _body(),
-    );
+    return Stack(fit: StackFit.expand, children: [
+      if (reveal)
+        // يُعاد البناء عند كل تغيّر في حالة الحساب
+        ValueListenableBuilder<int>(
+          key: ValueKey('app'),
+          valueListenable: accountTick,
+          builder: (_, __, ___) => _body(),
+        ),
+      if (splash || !reveal)
+        BootSplash(
+          key: ValueKey('boot'),
+          ready: ready,
+          onReveal: () => setState(() => reveal = true),
+          onDone: () => setState(() => splash = false),
+        ),
+    ]);
   }
 
   Widget _body() {
     // التصفّح متاح للجميع، والدخول يُطلب عند القراءة أو الختمة أو المجموعات (requireSignIn / SignInGate).
     // رابط الدعوة يبقى محفوظاً فقط أثناء الذهاب لصفحة Google والعودة منها.
-    if (ready && !onboard && prefs?.getString('pending_invite') != null &&
+    if (!onboard && prefs?.getString('pending_invite') != null &&
         (AccountSync.signedIn || !(prefs!.getBool('oauth_pending') ?? false))) {
       prefs!.remove('pending_invite');
     }
@@ -153,16 +165,14 @@ class _RootState extends State<Root> {
       duration: Duration(milliseconds: 450),
       switchInCurve: Curves.easeOut,
       switchOutCurve: Curves.easeIn,
-      child: !ready
-          ? BootSplash(key: ValueKey('boot'))
-          : onboard
-              ? OnboardingScreen(
-                  key: ValueKey('onboarding'),
-                  onDone: () {
-                    prefs!.setBool('onboarded', true);
-                    setState(() => onboard = false);
-                  },
-                )
+      child: onboard
+          ? OnboardingScreen(
+              key: ValueKey('onboarding'),
+              onDone: () {
+                prefs!.setBool('onboarded', true);
+                setState(() => onboard = false);
+              },
+            )
           // لو فشل الدخول نفتح بدون مجموعة.
           : HomeShell(
               key: ValueKey('app-${appLang.value}'),

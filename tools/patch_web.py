@@ -31,48 +31,18 @@ if 'id="splash"' not in s:
       document.head.appendChild(wasm);
     })();
   </script>
-  <style>
-    html, body { margin: 0; background: #061611; }
-    #splash { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center;
-      justify-content: center; gap: 18px; background: #061611; color: rgba(255,255,255,.85);
-      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; transition: opacity .35s ease; z-index: 9; }
-    #splash img { width: min(88vw, 520px); height: auto; aspect-ratio: 16 / 9;
-      -webkit-mask-image: radial-gradient(closest-side, #000 55%, transparent 100%);
-      mask-image: radial-gradient(closest-side, #000 55%, transparent 100%); }
-    #splash h1 { margin: 0; font-size: 22px; font-weight: 700; }
-    #splash p { margin: 0; font-size: 14px; opacity: .7; }
-    #splash.hide { opacity: 0; pointer-events: none; }
-  </style>
 '''
     s = s.replace('</head>', head + '</head>', 1)
-    body = '''  <div id="splash">
-    <img src="splash.webp" alt="الرفيق الصالح" width="640" height="360" fetchpriority="high">
-    <p id="greet" style="opacity:.85;font-size:16px"></p>
-    <p>أحب الأعمال إلى الله أدومها وإن قلّ</p>
-  </div>
-  <script>
-    // تحية المستخدم المسجّل باسمه الأول (يحفظه التطبيق في greet_name ويحذفه عند الخروج).
-    try {
-      var n = JSON.parse(localStorage.getItem('flutter.greet_name') || 'null');
-      if (n) {
-        var h = new Date().getHours(), en = JSON.parse(localStorage.getItem('flutter.lang') || 'null') === 'en';
-        var g = (h >= 4 && h < 12) ? (en ? 'Good morning' : 'صباح الخير') : (en ? 'Good evening' : 'مساء الخير');
-        document.getElementById('greet').textContent = en ? g + ', ' + n : g + ' يا ' + n;
-      } else {
-        document.getElementById('greet').remove();
-      }
-    } catch (e) {}
-    window.addEventListener('flutter-first-frame', function () {
-      var el = document.getElementById('splash');
-      if (el) { el.classList.add('hide'); setTimeout(function () { el.remove(); }, 400); }
-    });
-  </script>
-'''
+    # شاشة البداية المتحركة (tools/splash.html). خطها Tajawal من ملفات التطبيق نفسها، فلا تنزيل إضافي.
+    body = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'splash.html'), encoding='utf8').read()
+    base = f'v/{ver}/' if ver else ''
+    body = body.replace('__FONT__', ''.join(
+        f'@font-face {{ font-family: SplashTajawal; font-weight: {w}; font-display: swap; '
+        f'src: url("{base}assets/assets/fonts/Tajawal-{n}.ttf"); }} ' for n, w in (('Regular', 400), ('Bold', 700))))
     s = re.sub(r'(<body[^>]*>)', r'\1\n' + body.replace('\\', '\\\\'), s, count=1)
 if ver:
-    # صور الصفحة نفسها (الأيقونة وشاشة التحميل) برقم الإصدار
+    # صور الصفحة نفسها (الأيقونة) برقم الإصدار
     s = s.replace('href="favicon.png"', f'href="favicon.png?v={ver}"')
-    s = s.replace('src="splash.webp"', f'src="splash.webp?v={ver}"')
     # Flutter يحمّل assets/ (الخطوط والصور) من v/<الإصدار>/assets/ ؛ ينقلها الـ CI بعد البناء.
     boot = os.path.join(os.path.dirname(f), 'flutter_bootstrap.js')
     open(boot, 'w', encoding='utf8').write(

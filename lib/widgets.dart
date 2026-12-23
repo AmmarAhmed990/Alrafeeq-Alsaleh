@@ -2,10 +2,12 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart' show Ticker;
 import 'package:google_fonts/google_fonts.dart';
 
 import 'data.dart';
 import 'responsive.dart';
+import 'splash_art.dart';
 import 'i18n.dart';
 
 /// صفحة بعرض أقصى مريح. في الشاشات العريضة تُوزَّع البطاقات على عمودين
@@ -502,7 +504,6 @@ class _LoadingViewState extends State<LoadingView> with SingleTickerProviderStat
   }
 }
 
-/// شاشة البداية: الصورة المتحركة على خلفيتها الداكنة، ثم العبارة.
 /// الاسم الأول للمستخدم المسجّل، يُقرأ في main قبل التشغيل لتحية شاشة التحميل.
 String? bootGreetName;
 
@@ -514,46 +515,113 @@ String? greetingFor(String? name) {
   return trf('{0} يا {1}', [g, name.trim()]);
 }
 
-class BootSplash extends StatelessWidget {
-  const BootSplash({super.key});
+/// شاشة البداية «حلقة الختمة». تُعرض الحركة كاملة دائماً، ثم تنتظر [ready]، ثم تتسع الحلقة وتفتح التطبيق.
+/// في الويب تعرض الحركة شاشة HTML (tools/splash.html)، فهنا آخر لقطة منها فقط.
+class BootSplash extends StatefulWidget {
+  final bool ready;
 
-  static const bg = Color(0xFF061611); // أخضر خلفية الشعار المتحرك
+  /// اكتملت الحركة والتطبيق جاهز: يُبنى التطبيق تحت الشاشة.
+  final VoidCallback? onReveal;
+
+  /// انفتحت الحلقة كاملة: تُزال الشاشة.
+  final VoidCallback? onDone;
+  const BootSplash({super.key, this.ready = false, this.onReveal, this.onDone});
+
+  @override
+  State<BootSplash> createState() => _BootSplashState();
+}
+
+class _BootSplashState extends State<BootSplash> with SingleTickerProviderStateMixin {
+  late final Ticker ticker;
+  Duration last = Duration.zero;
+  double t = 0, hold = 0;
+  bool still = false, revealed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    ticker = createTicker(_tick);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    still = MediaQuery.disableAnimationsOf(context);
+    if (kIsWeb) {
+      t = splashEnd;
+    } else if (!ticker.isActive) {
+      ticker.start();
+    }
+  }
+
+  void _tick(Duration now) {
+    // الزمن بخطوات صغيرة: إذا انشغل الجهاز بتشغيل التطبيق تتمهّل الحركة ولا تقفز.
+    final dt = math.min(.05, (now - last).inMicroseconds / 1e6);
+    last = now;
+    setState(() {
+      if (still) t = splashEnd;
+      if (t < splashEnd) {
+        t = math.min(splashEnd, t + dt);
+      } else if (!widget.ready || (still && hold < 1.5)) {
+        hold += dt;
+      } else if (revealed) {
+        t += still ? splashOpen : dt;
+      }
+    });
+    if (t < splashEnd || !widget.ready || (still && hold < 1.5)) return;
+    if (!revealed) {
+      revealed = true;
+      widget.onReveal?.call();
+    } else if (t >= splashEnd + splashOpen) {
+      ticker.stop();
+      widget.onDone?.call();
+    }
+  }
+
+  @override
+  void dispose() {
+    ticker.dispose();
+    super.dispose();
+  }
+
+  Widget _line(double top, double start, String text, TextStyle style, {TextDirection? dir}) {
+    final v = splashOut(splashPart(t, start, .55));
+    return Positioned(
+      top: top,
+      left: 16,
+      right: 16,
+      child: Opacity(
+        opacity: v * (1 - splashPart(t, splashEnd, .25)),
+        child: Transform.translate(
+          offset: Offset(0, 12 * (1 - v)),
+          child: Text(text, textAlign: TextAlign.center, textDirection: dir, style: style),
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: bg,
-      body: Center(
-        child: Semantics(
-          label: tr('جاري التحميل'),
-          liveRegion: true,
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            // الشعار المتحرك (assets/loading/loading.webp، ~٢٠٠ كيلوبايت)، وحوافه تذوب في الخلفية.
-            // في الويب تعرضه شاشة HTML قبل تشغيل Flutter، فلا نحمّله مرة ثانية هنا.
-            if (kIsWeb)
-              SizedBox(height: 120)
-            else
-            ShaderMask(
-              shaderCallback: (r) => RadialGradient(
-                colors: [Colors.white, Colors.white, Colors.transparent],
-                stops: [0, 0.55, 1],
-              ).createShader(r),
-              blendMode: BlendMode.dstIn,
-              child: Image.asset(
-                'assets/loading/loading.webp',
-                width: (MediaQuery.sizeOf(context).width * 0.88).clamp(200.0, 520.0),
-                fit: BoxFit.contain,
-                gaplessPlayback: true,
-                errorBuilder: (_, __, ___) => LoadingView(size: 120),
-              ),
-            ),
-            if (greetingFor(bootGreetName) case final g?) ...[
-              SizedBox(height: 12),
-              Text(g,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 16, color: Colors.white.withOpacity(0.75))),
-            ],
-          ]),
+    final greet = greetingFor(bootGreetName);
+    return AbsorbPointer(
+      child: Semantics(
+        label: tr('جاري التحميل'),
+        liveRegion: true,
+        child: Material(
+          type: MaterialType.transparency,
+          child: LayoutBuilder(builder: (_, box) {
+            final size = box.biggest, r = splashRadius(size), cy = size.height * .45;
+            return CustomPaint(
+              painter: SplashPainter(t, hold),
+              child: Stack(children: [
+                if (greet != null)
+                  _line(cy + r * .3, 2.3, greet,
+                      TextStyle(fontSize: math.max(15, r * .118), height: 1.5, fontWeight: FontWeight.w700, color: Color(0xFFF3EAD3))),
+                _line(cy + r + 30, 2.5, 'أحب الأعمال إلى الله أدومها وإن قلّ',
+                    TextStyle(fontSize: 16, height: 1.6, color: Color(0xFFC9C2AC)), dir: TextDirection.rtl),
+              ]),
+            );
+          }),
         ),
       ),
     );
