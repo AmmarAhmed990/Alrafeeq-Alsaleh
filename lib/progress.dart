@@ -59,15 +59,22 @@ Future<void> logAdhkarDone(String categoryId) async {
 
 // ---------- خريطة الأيام ----------
 
+/// خريطة الاستمرار: للورد الشخصي في الرئيسية، وللمجموعة في صفحتها (يوم أنهى فيه كل الأعضاء).
 class YearHeatmap extends StatelessWidget {
-  final SharedPreferences prefs;
-  const YearHeatmap({super.key, required this.prefs});
+  final Set<String> days;
+  final String title, legend;
+  YearHeatmap({super.key, required SharedPreferences prefs})
+      : days = readDays(prefs),
+        title = 'خريطة استمرارك',
+        legend = 'يوم قرأت فيه';
+  const YearHeatmap.group({super.key, required this.days})
+      : title = 'خريطة استمرار المجموعة',
+        legend = 'يوم أنهى فيه الجميع وردهم';
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
-    final days = readDays(prefs);
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     // أسابيع تبدأ بالسبت، من الأحدث إلى الأقدم
@@ -107,7 +114,7 @@ class YearHeatmap extends StatelessWidget {
     return Panel(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
-          Expanded(child: Text(tr('خريطة استمرارك'), style: tt.titleMedium)),
+          Expanded(child: Text(tr(title), style: tt.titleMedium)),
           Text(trf('{0} يوماً هذه السنة', [arNum(yearCount)]),
               style: TextStyle(color: cs.onSurfaceVariant, fontSize: 13)),
         ]),
@@ -120,7 +127,7 @@ class YearHeatmap extends StatelessWidget {
         Row(children: [
           Container(width: 12, height: 12, decoration: BoxDecoration(color: cs.primary, borderRadius: BorderRadius.circular(4))),
           const SizedBox(width: 8),
-          Text(tr('يوم قرأت فيه'), style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant)),
+          Text(tr(legend), style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant)),
         ]),
       ]),
     );

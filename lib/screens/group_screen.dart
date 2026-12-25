@@ -163,8 +163,19 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
 
       final mem = List<Map<String, dynamic>>.from(
           await sb.from('members').select().eq('group_code', widget.code));
-      final comps = List<Map<String, dynamic>>.from(
-          await sb.from('completions').select().eq('group_code', widget.code));
+      // الخادم يرجع ١٠٠٠ صف كحد أقصى في الطلب، والمجموعة القديمة قد تتجاوزها
+      final comps = <Map<String, dynamic>>[];
+      while (true) {
+        final page = List<Map<String, dynamic>>.from(await sb
+            .from('completions')
+            .select('user_id,day')
+            .eq('group_code', widget.code)
+            .order('day', ascending: false)
+            .order('user_id')
+            .range(comps.length, comps.length + 999));
+        comps.addAll(page);
+        if (page.length < 1000) break;
+      }
       final reqs = List<Map<String, dynamic>>.from(
           await sb.from('requests').select().eq('group_code', widget.code));
       final alw = List<Map<String, dynamic>>.from(
@@ -594,22 +605,29 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
     return n;
   }
 
-  /// «سلسلة المجموعة»: عدد الأيام المتتالية التي أنهى فيها كل الأعضاء وردهم
-  /// (يُحسب لكل يوم من كان عضواً في ذلك اليوم).
+  /// هل أنهى الجميع ورد ذلك اليوم؟ (يُحسب لكل يوم من كان عضواً فيه)
+  bool _allDone(String day) {
+    final active = members.where((m) {
+      final j = m['joinedAt'] as int?;
+      return j == null || dateKey(DateTime.fromMillisecondsSinceEpoch(j)).compareTo(day) <= 0;
+    });
+    return active.isNotEmpty && active.every((m) => doneOn(m, day));
+  }
+
+  /// أيام خريطة استمرار المجموعة.
+  Set<String> _groupDays() => {
+        for (final m in members)
+          if (m['done'] is Map)
+            for (final k in (m['done'] as Map).keys) '$k',
+      }.where(_allDone).toSet();
+
+  /// «سلسلة المجموعة»: عدد الأيام المتتالية التي أنهى فيها كل الأعضاء وردهم.
   int _groupStreak() {
     if (members.isEmpty || info == null) return 0;
     final start = info!['startDate'] as String;
-    bool allDone(String day) {
-      final active = members.where((m) {
-        final j = m['joinedAt'] as int?;
-        return j == null || dateKey(DateTime.fromMillisecondsSinceEpoch(j)).compareTo(day) <= 0;
-      }).toList();
-      return active.isNotEmpty && active.every((m) => doneOn(m, day));
-    }
-
-    var k = allDone(today) ? today : addDays(today, -1);
+    var k = _allDone(today) ? today : addDays(today, -1);
     var n = 0;
-    while (dayDiff(start, k) >= 0 && allDone(k)) {
+    while (dayDiff(start, k) >= 0 && _allDone(k)) {
       n++;
       k = addDays(k, -1);
     }
@@ -655,6 +673,7 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
       if (nb != null) parts.add(nb);
       final jb = _joinCard();
       if (jb != null) parts.add(jb);
+      if (info != null && members.isNotEmpty) parts.add(YearHeatmap.group(days: _groupDays()));
     } else {
       if (me != null || isOwner) parts.add(_shareCard());
       final hb = _hostCard();

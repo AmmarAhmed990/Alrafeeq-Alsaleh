@@ -499,6 +499,8 @@ const _en = <String, String>{
   'التفسير': 'Tafsir',
   'التفسير الميسر · نخبة من العلماء · مجمع الملك فهد لطباعة المصحف الشريف': 'Tafsir al-Muyassar · A group of scholars · King Fahd Complex for the Printing of the Holy Quran',
   'خريطة استمرارك': 'Your consistency map',
+  'خريطة استمرار المجموعة': 'Group consistency map',
+  'يوم أنهى فيه الجميع وردهم': 'A day everyone finished',
   '{0} يوماً هذه السنة': '{0} days this year',
   'يوم قرأت فيه': 'A day you read',
   'ملخص أسبوعك': 'Your week',
