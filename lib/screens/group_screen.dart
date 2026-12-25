@@ -472,6 +472,7 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
       await sb.from('allowed').upsert(
         {'group_code': widget.code, 'user_id': r['id'], 'name': r['name'] ?? tr('عضو')},
         onConflict: 'group_code,user_id',
+        ignoreDuplicates: true, // الجدول بلا صلاحية update، وبدونها يُرفض الطلب كله
       );
       await sb
           .from('requests')
