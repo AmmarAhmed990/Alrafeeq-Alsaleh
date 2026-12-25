@@ -182,6 +182,14 @@ class RafeeqAgent {
         if (introShown.isNotEmpty) 'messages_rafeeq_already_showed': introShown,
       };
 
+  // ---------- تخفيف الهموم ----------
+  /// رقم المرة: يغيّر الآية والحديث إذا رجع المستخدم لنفس الشعور. على الجهاز فقط، ولا يُحفظ الشعور نفسه.
+  int nextComfort() {
+    final n = (p.getInt('comfort_turn') ?? -1) + 1;
+    p.setInt('comfort_turn', n);
+    return n;
+  }
+
   // ---------- الأدوات ----------
   /// ينفذ أداة ويرجع النتيجة (نص يُرسل للنموذج) ووصفاً قصيراً يظهر للمستخدم.
   Future<(String, String?)> runTool(String name, Map<String, dynamic> input) async {
@@ -212,6 +220,7 @@ class RafeeqAgent {
       final res = await Supabase.instance.client.functions.invoke('rafeeq', body: {
         'messages': messages,
         'context': context(introShown),
+        'caps': ['comfort'], // ما تعرفه هذه النسخة من الأدوات الجديدة
         'lang': appLang.value,
       });
       final d = res.data is Map ? Map<String, dynamic>.from(res.data as Map) : <String, dynamic>{};

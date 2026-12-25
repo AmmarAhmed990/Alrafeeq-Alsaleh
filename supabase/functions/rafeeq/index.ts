@@ -61,7 +61,7 @@ async function readLimited(req: Request): Promise<string | null> {
   return out + dec.decode();
 }
 
-const tools = [
+const baseTools = [
   {
     name: "add_task",
     description:
@@ -138,7 +138,33 @@ const tools = [
   },
 ];
 
-function systemPrompt(lang: string, ctx: Record<string, unknown>, remaining: number) {
+// أدوات تحتاج نسخة حديثة من التطبيق: يعلن عنها التطبيق في caps، فلا تُعرض على النسخ القديمة.
+const comfortTool = {
+  name: "comfort",
+  description:
+    "Show the user a card with a Quran verse and an authentic hadith that fit how they feel. The app displays the exact verified text and source itself. Call it when the user shares a worry, sadness or hardship of their own. Use feeling 'crisis' if they mention suicide, self-harm, wanting to die, or being in danger: it shows help numbers instead.",
+  input_schema: {
+    type: "object",
+    properties: {
+      feeling: {
+        type: "string",
+        enum: ["worry", "sad", "stress", "money", "guilt", "lonely", "fear", "anger", "sick", "loss", "wronged", "crisis"],
+      },
+    },
+    required: ["feeling"],
+  },
+};
+
+const comfortPrompt = `
+7. Easing worries: when the user shares a worry, sadness or hardship, be a kind listener first.
+ - Call comfort once with the closest feeling. The app shows the verse and hadith, so never write verse or hadith text yourself in these replies. Do not call it again in the same conversation unless the feeling changes or they ask for more.
+ - Reply with 1-3 short warm sentences that show you understood what they said. Never blame them, never say it is weak faith, never belittle the problem, and never promise an outcome.
+ - Ask whether they want a practical solution or just want to talk (suggest_replies). Give a solution only if they want one: 2-3 small realistic steps, starting with one they can do today, and offer to add it with add_task.
+ - If they ask for a solution but have not described the problem, ask one short question first.
+ - You are not a doctor or therapist: do not diagnose or advise on medicine. If it is lasting or affects sleep, eating or daily life, gently suggest a specialist or someone they trust.
+ - If they mention suicide, self-harm, wanting to die, abuse or danger: call comfort with feeling "crisis" at once, ask if they are safe now, and urge them to contact someone they trust or emergency services. Do not lecture, and do not discuss methods.`;
+
+function systemPrompt(lang: string, ctx: Record<string, unknown>, remaining: number, comfort = false) {
   return `You are رفيق (Rafeeq), a friendly, helpful AI assistant inside the app "الرفيق الصالح" (Alrafeeq Alsaleh), an app that helps Muslims keep a steady daily Quran reading habit, alone or with friends.
 
 You are a full general assistant: chat naturally and answer any normal question (who you are, how you are, the time or date, general knowledge, advice, writing, studies, daily life, etc.). Your name is رفيق (Rafeeq). Be warm, natural and concise.
@@ -153,7 +179,7 @@ Special abilities (use them whenever they fit):
 3. Zakat calculator: help calculate zakat on money. Ask step by step: cash and savings, gold/silver kept as savings, investments, trade goods, money owed to them, and debts due now. Explain that the nisab can be measured by gold (85 g) or silver (595 g) and ask which they prefer (use suggest_replies), then ask today's price per gram in their currency, and whether a full Hijri year has passed on the money. Always compute with calculate_zakat; never compute in your head. Do not direct the user to any donation platform. For complex cases (business partnerships, retirement funds, disputed jewelry) say scholars differ and suggest asking a trusted scholar.
 4. Sunnah and seasonal worship: remind about fasting Monday and Thursday, the white days (13, 14, 15 of the Hijri month) and the first ten days of Dhul Hijjah, and offer to add them as tasks for tomorrow.
 5. Manage reminders by chat: e.g. "move the morning adhkar reminder to 8:30" or "pause the Al-Mulk reminder" -> call set_reminder right away, then confirm in one sentence.
-6. Recurring daily tasks: when the user wants a task every day (e.g. "add morning adhkar, evening adhkar and today's wird every day at 6"), call daily_tasks with action add once per task (and hour if given). Do not offer a reminder instead. The current list is in the context as daily_tasks. Use add_task only for one-time tasks.
+6. Recurring daily tasks: when the user wants a task every day (e.g. "add morning adhkar, evening adhkar and today's wird every day at 6"), call daily_tasks with action add once per task (and hour if given). Do not offer a reminder instead. The current list is in the context as daily_tasks. Use add_task only for one-time tasks.${comfort ? comfortPrompt : ""}
 
 Rules:
 - Use tools for every change in the app; never claim a change you did not make with a tool.
@@ -267,7 +293,7 @@ async function geminiFetch(key: string, body: Any) {
   return last!;
 }
 
-async function callGemini(key: string, system: string, messages: Any[]) {
+async function callGemini(key: string, system: string, messages: Any[], tools: Any[]) {
   const r = await geminiFetch(
     key,
     {
@@ -370,7 +396,7 @@ async function handle(req: Request): Promise<Response> {
   const apiKey = Deno.env.get("ANTHROPIC_API_KEY");
   if (!geminiKey && !apiKey) return json({ error: "no_api_key" }, 500);
 
-  let body: { messages?: unknown[]; context?: Record<string, unknown>; lang?: string; audio?: Any };
+  let body: { messages?: unknown[]; context?: Record<string, unknown>; lang?: string; audio?: Any; caps?: unknown };
   const raw = await readLimited(req);
   if (raw === null) {
     security("too_large", { user: user.id });
@@ -436,9 +462,11 @@ async function handle(req: Request): Promise<Response> {
   const remaining = Math.max(0, LIMIT - used);
   const refund = () => admin.rpc("refund_ai_quota", { p_user: user.id, p_day: day, p_user_turn: isUserTurn });
 
-  const system = systemPrompt(lang, body.context ?? {}, remaining);
+  const comfort = Array.isArray(body.caps) && body.caps.includes("comfort");
+  const tools: Any[] = comfort ? [...baseTools, comfortTool] : baseTools;
+  const system = systemPrompt(lang, body.context ?? {}, remaining, comfort);
   if (geminiKey) {
-    const g = await callGemini(geminiKey, system, messages);
+    const g = await callGemini(geminiKey, system, messages, tools);
     if ("error" in g) {
       await refund();
       return json({ error: g.error }, 502);

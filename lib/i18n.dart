@@ -61,9 +61,37 @@ String trSource(String s) {
 const _surahEn = ['Al-Fatihah', 'Al-Baqarah', 'Aal-Imran', 'An-Nisa', 'Al-Ma\'idah', 'Al-An\'am', 'Al-A\'raf', 'Al-Anfal', 'At-Tawbah', 'Yunus', 'Hud', 'Yusuf', 'Ar-Ra\'d', 'Ibrahim', 'Al-Hijr', 'An-Nahl', 'Al-Isra', 'Al-Kahf', 'Maryam', 'Ta-Ha', 'Al-Anbiya', 'Al-Hajj', 'Al-Mu\'minun', 'An-Nur', 'Al-Furqan', 'Ash-Shu\'ara', 'An-Naml', 'Al-Qasas', 'Al-Ankabut', 'Ar-Rum', 'Luqman', 'As-Sajdah', 'Al-Ahzab', 'Saba', 'Fatir', 'Ya-Sin', 'As-Saffat', 'Sad', 'Az-Zumar', 'Ghafir', 'Fussilat', 'Ash-Shura', 'Az-Zukhruf', 'Ad-Dukhan', 'Al-Jathiyah', 'Al-Ahqaf', 'Muhammad', 'Al-Fath', 'Al-Hujurat', 'Qaf', 'Adh-Dhariyat', 'At-Tur', 'An-Najm', 'Al-Qamar', 'Ar-Rahman', 'Al-Waqi\'ah', 'Al-Hadid', 'Al-Mujadilah', 'Al-Hashr', 'Al-Mumtahanah', 'As-Saff', 'Al-Jumu\'ah', 'Al-Munafiqun', 'At-Taghabun', 'At-Talaq', 'At-Tahrim', 'Al-Mulk', 'Al-Qalam', 'Al-Haqqah', 'Al-Ma\'arij', 'Nuh', 'Al-Jinn', 'Al-Muzzammil', 'Al-Muddaththir', 'Al-Qiyamah', 'Al-Insan', 'Al-Mursalat', 'An-Naba', 'An-Nazi\'at', 'Abasa', 'At-Takwir', 'Al-Infitar', 'Al-Mutaffifin', 'Al-Inshiqaq', 'Al-Buruj', 'At-Tariq', 'Al-A\'la', 'Al-Ghashiyah', 'Al-Fajr', 'Al-Balad', 'Ash-Shams', 'Al-Layl', 'Ad-Duha', 'Ash-Sharh', 'At-Tin', 'Al-Alaq', 'Al-Qadr', 'Al-Bayyinah', 'Az-Zalzalah', 'Al-Adiyat', 'Al-Qari\'ah', 'At-Takathur', 'Al-Asr', 'Al-Humazah', 'Al-Fil', 'Quraysh', 'Al-Ma\'un', 'Al-Kawthar', 'Al-Kafirun', 'An-Nasr', 'Al-Masad', 'Al-Ikhlas', 'Al-Falaq', 'An-Nas'];
 
 /// اسم السورة (index من ٠ إلى ١١٣) حسب اللغة.
+/// الأسماء الإنجليزية للسور (للتعرف عليها في نص المهام).
+List<String> get surahEnNames => _surahEn;
+
 String surahName(int index, String ar) => isEn ? _surahEn[index] : ar;
 
 const _en = <String, String>{
+  'هم وقلق': 'Worry',
+  'حزن': 'Sadness',
+  'ضغط دراسة أو عمل': 'Study or work stress',
+  'ضيق رزق أو دين': 'Money or debt',
+  'ندم على ذنب': 'Regret over a sin',
+  'وحدة': 'Loneliness',
+  'خوف': 'Fear',
+  'غضب': 'Anger',
+  'مرض': 'Illness',
+  'فقد عزيز': 'Losing someone',
+  'ظلم': 'Being wronged',
+  'الله يشرح صدرك وييسّر أمرك. تبغى نفكر في حل مع بعض؟': 'May Allah ease your heart and your affairs. Shall we think about a solution together?',
+  'يكفيني هذا، شكراً': 'This is enough, thank you',
+  'أنا موجود متى ما احتجتني.': 'I\'m here whenever you need me.',
+  'ساعدني بحل: {0}': 'Help me with a solution: {0}',
+  'أنا معك. اختر الأقرب لما تشعر به، أو اكتب لي براحتك.\nاختيارك يبقى في جهازك. أما ما تكتبه فيُرسل إلى Google لتوليد الرد، فلا تكتب أسماء أو معلومات خاصة.': 'I\'m with you. Pick what is closest to how you feel, or just write to me.\nYour pick stays on your device. What you write is sent to Google to generate the reply, so leave out names and private details.',
+  'مهموم؟ أنا أسمعك': 'Feeling low? I\'m listening',
+  'شرح الحديث': 'Hadith explanation',
+  'الحديث': 'Hadith',
+  'أنت مهم، ولا يلزم أن تمر بهذا وحدك': 'You matter, and you don\'t have to go through this alone',
+  'كلّم الآن شخصاً تثق به وابقَ قريباً منه. وإذا كنت في خطر فاتصل بالطوارئ فوراً. خارج السعودية، اتصل برقم الطوارئ في بلدك.': 'Talk to someone you trust now and stay close to them. If you are in danger, call emergency services right away. Outside Saudi Arabia, call your local emergency number.',
+  'الإسعاف في السعودية: ٩٩٧': 'Ambulance in Saudi Arabia: 997',
+  'استشارة صحية على مدار الساعة: ٩٣٧': '24-hour health consultation (Saudi Arabia): 937',
+  'تعذّر التحميل. تأكد من الإنترنت.': 'Could not load. Check your internet connection.',
+  'افتح': 'Open',
   'الأحاديث': 'Hadiths',
   'ابحث في الأحاديث': 'Search the hadiths',
   '{0} حديثاً مع الشرح': '{0} hadiths with explanation',
@@ -396,7 +424,7 @@ const _en = <String, String>{
   'هل تريد أن أضيف لك المهام اليومية: أذكار الصباح (٧:٠٠)، وأذكار المساء، وسورة الملك؟': 'Shall I add your daily tasks: morning adhkar (7:00), evening adhkar and Surat Al-Mulk?',
   'هل تود إضافتها لقائمة مهامك غداً؟': 'Would you like to add it to tomorrow\'s tasks?',
   'وصلت إلى حدّك اليومي (٣٠ رسالة). أكمل معك غداً إن شاء الله.': 'You\'ve reached today\'s limit (30 messages). I\'ll continue with you tomorrow, in sha Allah.',
-  'السلام عليكم، أنا رفيق، مساعدك في تطبيق الرفيق الصالح. اسألني عن أي شيء، وعندي مزايا خاصة:\n• إضافة مهامك اليومية وتنظيمها\n• تذكيرك بوردك وتشجيعك إذا انقطعت\n• حساب زكاة مالك بدقة\n• تنبيهك بصيام الاثنين والخميس والأيام البيض وعشر ذي الحجة\n• تعديل أوقات التذكيرات بمجرد أن تكتب لي': 'Assalamu alaikum, I\'m Rafeeq, your assistant in Alrafeeq Alsaleh. Ask me anything. I also have special features:\n• add and organize your daily tasks\n• remind you of your reading and encourage you if you fall behind\n• calculate your zakat accurately\n• alert you before the Monday and Thursday fasts, the white days and the ten days of Dhul Hijjah\n• change your reminder times just by writing to me',
+  'السلام عليكم، أنا رفيق، مساعدك في تطبيق الرفيق الصالح. اسألني عن أي شيء، وعندي مزايا خاصة:\n• إضافة مهامك اليومية وتنظيمها\n• تذكيرك بوردك وتشجيعك إذا انقطعت\n• حساب زكاة مالك بدقة\n• تنبيهك بصيام الاثنين والخميس والأيام البيض وعشر ذي الحجة\n• تعديل أوقات التذكيرات بمجرد أن تكتب لي\n• أسمعك إذا ضاق صدرك، مع آية وحديث وحل إن أردت': 'Assalamu alaikum, I\'m Rafeeq, your assistant in Alrafeeq Alsaleh. Ask me anything. I also have special features:\n• add and organize your daily tasks\n• remind you of your reading and encourage you if you fall behind\n• calculate your zakat accurately\n• alert you before the Monday and Thursday fasts, the white days and the ten days of Dhul Hijjah\n• change your reminder times just by writing to me\n• listen when you feel low, with a verse, a hadith and a practical solution if you want one',
   'رفيق مشغول الآن. حاول مرة أخرى بعد دقيقة.': 'Rafeeq is busy right now. Please try again in a minute.',
   'المصادر والمراجع': 'Sources and references',
   'نص القرآن الكريم': 'Quran text',

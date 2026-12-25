@@ -111,7 +111,8 @@ Widget _hadithRow(BuildContext context, HadithIndex ix, List<int> ids, int i) =>
 class HadithScreen extends StatefulWidget {
   final List<int> ids;
   final int index;
-  const HadithScreen({super.key, required this.ids, required this.index});
+  final String title; // عنوان الصفحة إذا كان حديثاً واحداً
+  const HadithScreen({super.key, required this.ids, required this.index, this.title = 'حديث اليوم'});
 
   @override
   State<HadithScreen> createState() => _HadithScreenState();
@@ -135,7 +136,7 @@ class _HadithScreenState extends State<HadithScreen> {
         final h = s.connectionState == ConnectionState.done ? s.data : null;
         return Scaffold(
           appBar: AppBar(
-            title: Text(many ? trf('الحديث {0} من {1}', [arNum(i + 1), arNum(widget.ids.length)]) : tr('حديث اليوم')),
+            title: Text(many ? trf('الحديث {0} من {1}', [arNum(i + 1), arNum(widget.ids.length)]) : tr(widget.title)),
             actions: [
               // الصورة تتسع للحديث القصير فقط
               if (h != null && h.text(false).length <= 420)

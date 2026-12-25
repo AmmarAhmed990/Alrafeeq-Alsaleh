@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../account_sync.dart';
+import '../comfort.dart';
 import '../data.dart';
 import '../i18n.dart';
 import '../rafeeq_agent.dart';
@@ -135,7 +136,8 @@ class _Msg {
   final List<String> options;
   final bool action; // سطر صغير: «أضفت مهمة…»
   final Future<void> Function()? onOption; // خيار محلي بدون ذكاء اصطناعي
-  _Msg(this.fromUser, this.text, {this.options = const [], this.action = false, this.onOption});
+  final Map<String, dynamic>? card; // بطاقة آية وحديث، أو أرقام المساعدة
+  _Msg(this.fromUser, this.text, {this.options = const [], this.action = false, this.onOption, this.card});
 }
 
 class RafeeqScreen extends StatefulWidget {
@@ -175,7 +177,7 @@ void _saveChat(SharedPreferences p) {
           'intro': _chat.introShown,
           'history': hist,
           'msgs': [
-            for (final m in msgs) {'u': m.fromUser, 't': m.text, 'o': m.options, 'a': m.action}
+            for (final m in msgs) {'u': m.fromUser, 't': m.text, 'o': m.options, 'a': m.action, if (m.card != null) 'c': m.card}
           ],
         }));
   } catch (_) {}
@@ -198,7 +200,7 @@ bool _loadChat(SharedPreferences p, String? uid) {
       ..msgs.addAll([
         for (final m in (j['msgs'] as List? ?? const []))
           _Msg(m['u'] == true, '${m['t']}',
-              options: [for (final o in (m['o'] as List? ?? const [])) '$o'], action: m['a'] == true)
+              options: [for (final o in (m['o'] as List? ?? const [])) '$o'], action: m['a'] == true, card: m['c'] is Map ? Map<String, dynamic>.from(m['c'] as Map) : null)
       ]);
     return _chat.msgs.isNotEmpty;
   } catch (_) {
@@ -277,7 +279,7 @@ class _RafeeqScreenState extends State<RafeeqScreen> {
     final n = rafeeqFirstName(widget.prefs);
     if (n != null) _rafeeq(trf('أهلاً {0}', [n]));
     _rafeeq(tr(
-        'السلام عليكم، أنا رفيق، مساعدك في تطبيق الرفيق الصالح. اسألني عن أي شيء، وعندي مزايا خاصة:\n• إضافة مهامك اليومية وتنظيمها\n• تذكيرك بوردك وتشجيعك إذا انقطعت\n• حساب زكاة مالك بدقة\n• تنبيهك بصيام الاثنين والخميس والأيام البيض وعشر ذي الحجة\n• تعديل أوقات التذكيرات بمجرد أن تكتب لي'));
+        'السلام عليكم، أنا رفيق، مساعدك في تطبيق الرفيق الصالح. اسألني عن أي شيء، وعندي مزايا خاصة:\n• إضافة مهامك اليومية وتنظيمها\n• تذكيرك بوردك وتشجيعك إذا انقطعت\n• حساب زكاة مالك بدقة\n• تنبيهك بصيام الاثنين والخميس والأيام البيض وعشر ذي الحجة\n• تعديل أوقات التذكيرات بمجرد أن تكتب لي\n• أسمعك إذا ضاق صدرك، مع آية وحديث وحل إن أردت'));
     if (!AccountSync.signedIn) {
       _rafeeq(tr('للتحدث معي، سجّل دخولك بحساب Google أولاً.'),
           options: [tr('تسجيل الدخول بـ Google')], onOption: () async {
@@ -337,6 +339,23 @@ class _RafeeqScreenState extends State<RafeeqScreen> {
       _scrollDown();
       return;
     }
+    final f = feelings.where((f) => tr(f.label) == o).firstOrNull;
+    if (f != null && m.options.length == feelings.length) {
+      setState(() => msgs.add(_Msg(true, o)));
+      _showCard(comfortCard(f, agent.nextComfort()));
+      setState(() => _rafeeq(tr('الله يشرح صدرك وييسّر أمرك. تبغى نفكر في حل مع بعض؟'),
+          options: [_solution(f), tr('يكفيني هذا، شكراً')]));
+      _scrollDown();
+      return;
+    }
+    if (o == tr('يكفيني هذا، شكراً')) {
+      setState(() {
+        msgs.add(_Msg(true, o));
+        _rafeeq(tr('أنا موجود متى ما احتجتني.'));
+      });
+      _scrollDown();
+      return;
+    }
     if (m.onOption != null) {
       setState(() => msgs.add(_Msg(true, o)));
       await m.onOption!();
@@ -345,9 +364,32 @@ class _RafeeqScreenState extends State<RafeeqScreen> {
     await _send(o);
   }
 
+  String _solution(Feeling f) => trf('ساعدني بحل: {0}', [tr(f.label)]);
+
+  void _showCard(Map<String, dynamic> c) {
+    setState(() => msgs.add(_Msg(false, '', card: c)));
+    _scrollDown();
+  }
+
+  /// «مهموم؟»: اختيار الشعور يعمل على الجهاز وحده، ولا يُرسل شيء حتى يكتب المستخدم أو يطلب حلاً.
+  void _vent() {
+    if (busy) return;
+    setState(() => _rafeeq(
+        tr('أنا معك. اختر الأقرب لما تشعر به، أو اكتب لي براحتك.\nاختيارك يبقى في جهازك. أما ما تكتبه فيُرسل إلى Google لتوليد الرد، فلا تكتب أسماء أو معلومات خاصة.'),
+        options: [for (final f in feelings) tr(f.label)]));
+    _scrollDown();
+  }
+
   Future<void> _send(String text) async {
     final t = text.trim();
     if (t.isEmpty || busy) return;
+    final crisis = soundsLikeCrisis(t);
+    if (crisis && !AccountSync.signedIn) {
+      input.clear();
+      setState(() => msgs.add(_Msg(true, t)));
+      _showCard(helpCard);
+      return;
+    }
     if (!AccountSync.signedIn) {
       setState(() => _rafeeq(tr('للتحدث معي، سجّل دخولك بحساب Google أولاً.')));
       return;
@@ -355,6 +397,7 @@ class _RafeeqScreenState extends State<RafeeqScreen> {
     input.clear();
     setState(() {
       msgs.add(_Msg(true, t));
+      if (crisis) msgs.add(_Msg(false, '', card: helpCard));
       busy = true;
     });
     _scrollDown();
@@ -399,6 +442,21 @@ class _RafeeqScreenState extends State<RafeeqScreen> {
           final args = Map<String, dynamic>.from((c['input'] as Map?) ?? const {});
           if (c['name'] == 'suggest_replies') {
             options = [for (final o in (args['options'] as List? ?? const [])) '$o'];
+          }
+          if (c['name'] == 'comfort') {
+            final f = feelingById('${args['feeling']}');
+            final help = args['feeling'] == 'crisis';
+            var out = 'error: unknown feeling. Do not quote any verse or hadith from memory.';
+            if (help) {
+              if (!crisis) _showCard(helpCard);
+              out = 'A card with emergency and health hotline numbers is shown. Be caring and brief, ask if they are safe now, and urge them to contact someone they trust now. Do not quote verses or hadith.';
+            } else if (f != null) {
+              final n = agent.nextComfort();
+              _showCard(comfortCard(f, n));
+              out = await comfortForModel(f, n);
+            }
+            results.add({'type': 'tool_result', 'tool_use_id': c['id'], 'content': out});
+            continue;
           }
           final (out, shown) = await agent.runTool('${c['name']}', args);
           if (shown != null) _action(shown);
@@ -477,6 +535,18 @@ class _RafeeqScreenState extends State<RafeeqScreen> {
                   },
                 ),
               ),
+              if (!busy && !(msgs.isNotEmpty && msgs.last.options.length == feelings.length))
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    child: TextButton.icon(
+                      onPressed: _vent,
+                      icon: const Icon(Icons.favorite_border, size: 18),
+                      label: Text(tr('مهموم؟ أنا أسمعك')),
+                    ),
+                  ),
+                ),
               _composer(cs),
             ]),
           ),
@@ -506,6 +576,17 @@ class _RafeeqScreenState extends State<RafeeqScreen> {
           const SizedBox(width: 8),
           Flexible(child: Text(m.text, style: TextStyle(color: cs.primary, fontSize: 13))),
         ]),
+      );
+    }
+    if (m.card != null) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Align(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 560),
+            child: ChatCard(card: m.card!, prefs: widget.prefs),
+          ),
+        ),
       );
     }
     final mine = m.fromUser;

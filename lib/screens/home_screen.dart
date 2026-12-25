@@ -17,6 +17,10 @@ import '../prayer.dart';
 import '../responsive.dart';
 import '../widgets.dart';
 import '../daily_tasks.dart';
+import '../task_link.dart';
+import '../qibla.dart';
+import '../quiz.dart';
+import 'hadith_screen.dart';
 import '../personal_wird.dart';
 import '../web_push.dart';
 import '../web_push_card.dart';
@@ -494,6 +498,25 @@ class _HomeScreenState extends State<HomeScreen> {
     if (mounted) setState(() {});
   }
 
+  /// يفتح المكان الذي تقصده المهمة. الورد بلا ختمة شخصية يفتح تبويب «الورد».
+  Future<void> _openTask(TaskLink l) async {
+    final pl = l.target == TaskTarget.wird ? personalPlan(p, today) : null;
+    if (l.target == TaskTarget.wird && (pl == null || !pl.active)) return widget.onGoAccount();
+    await Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => switch (l.target) {
+        TaskTarget.adhkar => AdhkarScreen(category: l.category!),
+        TaskTarget.adhkarList => const AdhkarListScreen(),
+        TaskTarget.wird =>
+          ReaderScreen(from: pl!.from, to: pl.to, alreadyDone: pl.doneToday, onMarkDone: _markDone, prefs: p),
+        TaskTarget.page => ReaderScreen(initialPage: l.page, prefs: p),
+        TaskTarget.hadith => const HadithTopicsScreen(),
+        TaskTarget.quiz => QuizScreen(prefs: p),
+        TaskTarget.qibla => QiblaScreen(prefs: p),
+      },
+    ));
+    if (mounted) setState(() {});
+  }
+
   Widget _tasksCard() {
     final tt = Theme.of(context).textTheme;
     final cs = Theme.of(context).colorScheme;
@@ -613,6 +636,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   _saveTasks();
                   if (v) showPraise(context);
                 },
+                onOpen: switch (taskLink('${t['t']}')) { final l? => () => _openTask(l), _ => null },
                 onDelete: () => _removeTask(t),
               ),
             if (doneN > 0)
@@ -789,6 +813,9 @@ class _TaskRow extends StatelessWidget {
   final bool done;
   final ValueChanged<bool> onToggle;
   final VoidCallback onDelete;
+
+  /// مهمة لها مكان في التطبيق: الضغط عليها يفتحه، والمربع يعلّمها منجزة.
+  final VoidCallback? onOpen;
   const _TaskRow({
     super.key,
     required this.text,
@@ -796,6 +823,7 @@ class _TaskRow extends StatelessWidget {
     required this.done,
     required this.onToggle,
     required this.onDelete,
+    this.onOpen,
   });
 
   @override
@@ -808,7 +836,7 @@ class _TaskRow extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
         child: InkWell(
           borderRadius: BorderRadius.circular(12),
-          onTap: () => onToggle(!done),
+          onTap: onOpen ?? () => onToggle(!done),
           child: Padding(
             padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             child: Row(children: [
@@ -841,6 +869,7 @@ class _TaskRow extends StatelessWidget {
                         ]),
                 ),
               ),
+              if (onOpen != null) Icon(Icons.chevron_right, size: 20, color: cs.primary, semanticLabel: tr('افتح')),
               IconButton(
                 tooltip: tr('حذف'),
                 icon: Icon(Icons.delete_outline),
