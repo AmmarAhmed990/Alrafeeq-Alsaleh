@@ -56,7 +56,11 @@ Deno.serve(async (req) => {
     }
     try {
       const sub = srv.subscribe({ endpoint: r.endpoint, keys: { p256dh: r.p256dh, auth: r.auth } });
-      await sub.pushTextMessage(JSON.stringify({ title: r.title, body: r.body }), { ttl: 1800 });
+      // high: يصل فوراً والجوال مقفل. الافتراضي (normal) يسمح للآيفون بتأخيره لتوفير البطارية حتى يُفتح التطبيق.
+      await sub.pushTextMessage(JSON.stringify({ title: r.title, body: r.body }), {
+        ttl: 1800,
+        urgency: webpush.Urgency.High,
+      });
       sent++;
     } catch (e) {
       // الاشتراك انتهى (ألغى المستخدم الإذن أو حذف التطبيق): نحذفه
