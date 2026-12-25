@@ -543,3 +543,50 @@ begin
 end $$;
 
 commit;
+
+-- «ذكّره» يصل إشعاراً على جوال العضو، ويمكن تكراره (migration: nudge_push، ٢٥ ديسمبر ٢٠٢٦).
+-- التذكير يدخل push_queue فيرسله push-send خلال دقيقة. nudge_from = من أرسله (فارغ لتذكيرات الجهاز نفسه).
+-- الفهرس الفريد يمنع تذكيرين معلّقين من نفس الشخص لنفس العضو، فأقصى تكرار مرة كل دقيقة.
+begin;
+alter table public.push_queue add column if not exists nudge_from uuid references auth.users on delete cascade;
+create unique index if not exists push_queue_nudge on public.push_queue(nudge_from, user_id) where nudge_from is not null;
+
+-- يرجع: sent (سيصل إشعاراً)، app_only (ما فعّل الإشعارات، فيظهر له داخل التطبيق فقط)، wait (تذكير سابق لم يُرسل بعد)، done (أنهى ورده).
+create or replace function public.nudge_member(gcode text, target uuid, p_day date) returns text
+language plpgsql security definer set search_path = '' as $$
+declare me uuid := auth.uid(); my_name text; g_name text;
+begin
+  if me is null or target = me or not public.is_group_member(gcode, target) then raise exception 'not allowed' using errcode = '42501'; end if;
+  if p_day is null or p_day not between current_date - 1 and current_date + 1 then raise exception 'bad day'; end if;
+  if exists (select 1 from public.completions c where c.group_code = gcode and c.user_id = target and c.day = p_day) then return 'done'; end if;
+
+  insert into public.nudges(group_code, from_id, to_id, day) values (gcode, me, target, p_day) on conflict do nothing;
+  if not exists (select 1 from public.push_subs s where s.user_id = target) then return 'app_only'; end if;
+
+  select m.name into my_name from public.members m where m.group_code = gcode and m.user_id = me;
+  select g.name into g_name from public.groups g where g.code = gcode;
+  insert into public.push_queue(user_id, at, title, body, nudge_from)
+  values (target, now(), 'تذكير بورد اليوم', left('من ' || my_name || ' في «' || g_name || '»', 300), me)
+  on conflict (nudge_from, user_id) where nudge_from is not null do nothing;
+  return case when found then 'sent' else 'wait' end;
+end $$;
+revoke all on function public.nudge_member(text, uuid, date) from public, anon;
+grant execute on function public.nudge_member(text, uuid, date) to authenticated;
+
+-- مزامنة تذكيرات الجهاز لا تحذف تذكيراً أرسله عضو ولم يصل بعد.
+create or replace function public.set_push_queue(items jsonb) returns int
+language plpgsql security definer set search_path = public as $$
+declare me uuid := auth.uid(); n int;
+begin
+  if me is null then raise exception 'not signed in'; end if;
+  if jsonb_typeof(items) <> 'array' or jsonb_array_length(items) > 400 then raise exception 'bad items'; end if;
+  delete from public.push_queue where user_id = me and nudge_from is null;
+  insert into public.push_queue(user_id, at, title, body)
+  select me, (e->>'at')::timestamptz, left(e->>'title', 120), left(e->>'body', 300)
+  from jsonb_array_elements(items) e
+  where (e->>'at')::timestamptz > now() and (e->>'at')::timestamptz < now() + interval '15 days'
+    and coalesce(e->>'title', '') <> '';
+  get diagnostics n = row_count;
+  return n;
+end $$;
+commit;

@@ -428,12 +428,15 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
 
   Future<void> _nudge(Json m) async {
     try {
-      await sb.from('nudges').upsert(
-        {'group_code': widget.code, 'from_id': uid, 'to_id': m['id'], 'day': today},
-        onConflict: 'group_code,from_id,to_id,day',
-        ignoreDuplicates: true,
-      );
-      _snack(trf('أرسلت تذكير ل{0}', [m['name'] ?? tr('العضو')]));
+      final r = await sb.rpc('nudge_member',
+          params: {'gcode': widget.code, 'target': m['id'], 'p_day': today});
+      final name = m['name'] ?? tr('العضو');
+      _snack(switch (r) {
+        'app_only' => trf('إشعارات الموقع غير مفعّلة عند {0}، فسيظهر التذكير داخل التطبيق', [name]),
+        'wait' => tr('تذكيرك السابق في الطريق. يمكنك تكراره بعد دقيقة.'),
+        'done' => trf('ورد اليوم مكتمل عند {0}', [name]),
+        _ => trf('أرسلت تذكير ل{0}', [name]),
+      });
       _load();
     } catch (_) {
       _snack(tr('ما انرسل التذكير'));
@@ -1099,8 +1102,8 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
         } else if (isMember) {
           final sent = nudges.any((x) => x['from'] == uid && x['to'] == id);
           actions.add(OutlinedButton(
-            onPressed: sent ? null : () => _nudge(m),
-            child: Text(sent ? tr('تم التذكير') : tr('ذكّره')),
+            onPressed: () => _nudge(m),
+            child: Text(sent ? tr('كرّر التذكير') : tr('ذكّره')),
           ));
         }
       }
