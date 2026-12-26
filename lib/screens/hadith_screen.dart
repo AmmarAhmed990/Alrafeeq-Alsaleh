@@ -1,20 +1,26 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../account_sync.dart';
 import '../content.dart';
 import '../data.dart';
+import '../hadith_search.dart';
 import '../i18n.dart';
+import '../mic_button.dart';
 import '../responsive.dart';
 import '../share_card.dart';
 import '../shimmer.dart';
 import '../tafsir.dart';
 import '../widgets.dart';
+import 'rafeeq_screen.dart' show RafeeqAvatar;
+import 'sign_in_screen.dart';
 
-void openHadith(BuildContext context, List<int> ids, int index) =>
-    Navigator.of(context).push(MaterialPageRoute(builder: (_) => HadithScreen(ids: ids, index: index)));
+void openHadith(BuildContext context, List<int> ids, int index, {String title = 'الحديث'}) =>
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => HadithScreen(ids: ids, index: index, title: title)));
 
-/// صفحة «الأحاديث»: بحث ومواضيع.
+/// صفحة «الأحاديث»: خانة رفيق للبحث، ثم حديث اليوم والمواضيع.
 class HadithTopicsScreen extends StatefulWidget {
   const HadithTopicsScreen({super.key});
 
@@ -24,62 +30,330 @@ class HadithTopicsScreen extends StatefulWidget {
 
 class _HadithTopicsScreenState extends State<HadithTopicsScreen> {
   late Future<HadithIndex> index = hadithIndex();
+  final input = TextEditingController();
+  HadithSearch? engine;
+  List<int> found = const [];
   String q = '';
+  String? asked; // السؤال الذي بحث عنه رفيق بالمعنى
+  bool busy = false;
+  String? error;
+
+  static const _icons = {
+    12: Icons.menu_book_outlined,
+    265: Icons.workspace_premium_outlined,
+    266: Icons.handshake_outlined,
+    267: Icons.diversity_1_outlined,
+    268: Icons.volunteer_activism_outlined,
+    269: Icons.favorite_border,
+    367: Icons.mosque_outlined,
+  };
+
+  @override
+  void initState() {
+    super.initState();
+    _loadEngine();
+  }
+
+  @override
+  void dispose() {
+    input.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadEngine() async {
+    try {
+      final e = await hadithSearch();
+      if (!mounted) return;
+      setState(() {
+        engine = e;
+        if (q.isNotEmpty && asked == null) found = e.search(q, typing: true);
+      });
+    } catch (_) {}
+  }
+
+  /// أثناء الكتابة: بحث فوري في نص الأحاديث على الجهاز.
+  void _typed(String v) => setState(() {
+        q = v.trim();
+        asked = error = null;
+        found = engine?.search(q, typing: true) ?? const [];
+      });
+
+  /// زر الإرسال: رفيق يفهم المعنى ويقترح كلمات، والتطبيق يبحث بها. النص المعروض من المصدر دائماً.
+  Future<void> _ask([String? text]) async {
+    if (text != null) {
+      input.text = text;
+      _typed(text);
+    }
+    if (q.isEmpty || busy) return;
+    FocusManager.instance.primaryFocus?.unfocus();
+    if (engine == null) await _loadEngine();
+    final e = engine;
+    if (e == null) return setState(() => error = tr('تعذّر الاتصال. تأكد من الإنترنت وحاول مرة أخرى.'));
+    if (!AccountSync.signedIn) {
+      if (found.isNotEmpty) return; // نتائج الجهاز تكفي الزائر، والدخول للبحث بالمعنى فقط
+      if (!mounted || !await requireSignIn(context, reason: tr('سجّل دخولك ليبحث لك رفيق عن الحديث بمعناه'))) return;
+    }
+    final question = q;
+    setState(() {
+      busy = true;
+      error = null;
+    });
+    List<String>? phrases;
+    var code = 'network';
+    try {
+      final res = await Supabase.instance.client.functions.invoke('rafeeq', body: {'find': clip(question, 300)});
+      phrases = [for (final x in ((res.data as Map)['phrases'] as List)) '$x'];
+    } on FunctionException catch (x) {
+      code = x.details is Map ? '${(x.details as Map)['error']}' : 'busy';
+    } catch (_) {}
+    if (!mounted) return;
+    setState(() {
+      busy = false;
+      if (q != question) return; // غيّر كلامه أثناء البحث
+      if (phrases == null) {
+        error = switch (code) {
+          'network' => tr('تعذّر الاتصال. تأكد من الإنترنت وحاول مرة أخرى.'),
+          'limit' => tr('وصلت إلى حد البحث مع رفيق اليوم. البحث أثناء الكتابة يعمل كالمعتاد.'),
+          _ => tr('رفيق مشغول الآن. حاول مرة أخرى بعد دقيقة.'),
+        };
+        return;
+      }
+      asked = question;
+      found = e.searchAll(question, phrases);
+    });
+  }
+
+  void _clear() {
+    input.clear();
+    _typed('');
+  }
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
     return Scaffold(
       appBar: AppBar(title: Text(tr('الأحاديث'))),
       body: FutureBuilder<HadithIndex>(
         future: index,
         builder: (context, s) {
-          if (s.hasError) return _LoadError(onRetry: () => setState(() => index = hadithIndex()));
+          if (s.hasError) {
+            return _LoadError(onRetry: () {
+              setState(() => index = hadithIndex());
+              _loadEngine();
+            });
+          }
           final ix = s.data;
           if (ix == null) return const PageColumn(children: [SkeletonLines(lines: 8)]);
-          final found = ix.search(q);
+          final searching = q.isNotEmpty;
           return _Rows(
             header: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              TextField(
-                onChanged: (v) => setState(() => q = v),
-                decoration: InputDecoration(
-                  prefixIcon: const Icon(Icons.search),
-                  hintText: tr('ابحث في الأحاديث'),
-                  filled: true,
-                  fillColor: cardColor(context),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(color: cs.onSurface.withOpacity(0.16)),
-                  ),
-                ),
+              _RafeeqSearch(
+                input: input,
+                busy: busy,
+                onChanged: _typed,
+                onAsk: _ask,
+                onClear: searching ? _clear : null,
               ),
-              const SizedBox(height: 12),
-              Text(
-                q.trim().isEmpty
-                    ? trf('{0} حديثاً مع الشرح', [arNum(ix.count)])
-                    : found.isEmpty
-                        ? tr('لا توجد نتائج')
-                        : trf('النتائج: {0}', [arNum(found.length)]),
-                style: TextStyle(color: cs.onSurfaceVariant, fontSize: 13),
-              ),
+              if (searching) _status(context) else ..._home(context, ix),
             ]),
-            count: q.trim().isEmpty ? ix.topics.length : found.length,
-            row: (i) {
-              if (q.trim().isNotEmpty) return _hadithRow(context, ix, found, i);
-              final t = ix.topics[i];
-              return _Row(
-                leading: StarNumber(arNum(i + 1)),
-                title: t.title(isEn),
-                lines: 2,
-                trailing: arNum(t.ids.length),
-                onTap: () => Navigator.of(context)
-                    .push(MaterialPageRoute(builder: (_) => HadithListScreen(topic: t, index: ix))),
-              );
-            },
+            count: searching ? found.length : 0,
+            row: (i) => _hadithRow(context, ix, found, i),
             footer: _SourceLine(version: ix.version(isEn)),
           );
         },
       ),
+    );
+  }
+
+  Widget _status(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final n = arNum(found.length);
+    final text = error ??
+        (busy
+            ? tr('رفيق يبحث…')
+            : asked != null
+                ? (found.isEmpty
+                    ? tr('ما وجدته في أحاديث التطبيق. جرّب كلمة أخرى تتذكرها منه.')
+                    : trf('الأقرب لما تبحث عنه: {0}', [n]))
+                : (found.isEmpty ? tr('لا يوجد بهذه الكلمات. اضغط «ابحث» ليبحث رفيق بالمعنى.') : trf('النتائج: {0}', [n])));
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Semantics(
+        liveRegion: true,
+        child: Text(text, style: TextStyle(color: error != null ? cs.error : cs.onSurfaceVariant, fontSize: 13)),
+      ),
+    );
+  }
+
+  List<Widget> _home(BuildContext context, HadithIndex ix) {
+    final cs = Theme.of(context).colorScheme;
+    final tt = Theme.of(context).textTheme;
+    Widget tile(HadithTopic t) => LiftTile(
+          padding: const EdgeInsets.all(16),
+          onTap: () => Navigator.of(context)
+              .push(MaterialPageRoute(builder: (_) => HadithListScreen(topic: t, index: ix))),
+          child: Row(children: [
+            Icon(_icons[t.id] ?? Icons.format_quote_rounded, color: cs.primary, size: 24),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
+                Text(t.title(isEn),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontWeight: FontWeight.w500, height: 1.35)),
+                Text(trf('{0} حديثاً', [arNum(t.ids.length)]),
+                    style: TextStyle(color: cs.onSurfaceVariant, fontSize: 13)),
+              ]),
+            ),
+          ]),
+        );
+    final l = ix.topics;
+    return [
+      const SizedBox(height: 20),
+      const _TodayHadith(),
+      const SizedBox(height: 24),
+      Text(tr('المواضيع'), style: tt.titleMedium),
+      const SizedBox(height: 12),
+      for (var i = 0; i < l.length; i += 2)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: IntrinsicHeight(
+            child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Expanded(child: tile(l[i])),
+              if (i + 1 < l.length) ...[const SizedBox(width: 12), Expanded(child: tile(l[i + 1]))],
+            ]),
+          ),
+        ),
+    ];
+  }
+}
+
+/// خانة رفيق في صفحة الأحاديث: يكتب جزءاً من الحديث أو معناه، أو يتكلم.
+class _RafeeqSearch extends StatefulWidget {
+  final TextEditingController input;
+  final bool busy;
+  final ValueChanged<String> onChanged;
+  final Future<void> Function([String?]) onAsk;
+  final VoidCallback? onClear;
+  const _RafeeqSearch(
+      {required this.input, required this.busy, required this.onChanged, required this.onAsk, this.onClear});
+
+  @override
+  State<_RafeeqSearch> createState() => _RafeeqSearchState();
+}
+
+class _RafeeqSearchState extends State<_RafeeqSearch> {
+  MicState mic = MicState.idle;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: cs.primaryContainer.withOpacity(0.55),
+        borderRadius: BorderRadius.circular(kRadius),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          const RafeeqAvatar(size: 40),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(tr('أي حديث تبحث عنه؟ اكتب ما تذكره منه، أو معناه'),
+                style: TextStyle(fontWeight: FontWeight.w500, height: 1.5, color: cs.onPrimaryContainer)),
+          ),
+        ]),
+        const SizedBox(height: 12),
+        Row(children: [
+          Expanded(
+            child: TextField(
+              controller: widget.input,
+              onChanged: widget.onChanged,
+              onSubmitted: (_) => widget.onAsk(),
+              textInputAction: TextInputAction.search,
+              maxLength: 300,
+              decoration: InputDecoration(
+                counterText: '',
+                hintText: switch (mic) {
+                  MicState.listening => tr('أسمعك… تكلّم ثم اضغط إيقاف'),
+                  MicState.writing => tr('أكتب كلامك…'),
+                  MicState.idle => tr('مثال: لا حسد إلا في اثنتين'),
+                },
+                filled: true,
+                fillColor: cardColor(context),
+                suffixIcon: widget.onClear == null
+                    ? null
+                    : IconButton(tooltip: tr('مسح'), onPressed: widget.onClear, icon: const Icon(Icons.close, size: 20)),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide(color: cs.onSurface.withOpacity(0.12)),
+                ),
+              ),
+            ),
+          ),
+          if (MicButton.supported && AccountSync.signedIn) ...[
+            const SizedBox(width: 4),
+            MicButton(
+              enabled: !widget.busy,
+              onText: (t) => widget.onAsk(t),
+              onState: (s) => setState(() => mic = s),
+            ),
+          ],
+          const SizedBox(width: 4),
+          IconButton.filled(
+            tooltip: tr('ابحث'),
+            onPressed: widget.busy ? null : () => widget.onAsk(),
+            icon: widget.busy
+                ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                : const Icon(Icons.search),
+          ),
+        ]),
+      ]),
+    );
+  }
+}
+
+/// حديث اليوم مختصراً: النص والتخريج، والضغط يفتح شرحه.
+class _TodayHadith extends StatefulWidget {
+  const _TodayHadith();
+
+  @override
+  State<_TodayHadith> createState() => _TodayHadithState();
+}
+
+class _TodayHadithState extends State<_TodayHadith> {
+  final future = hadithOfDay(DateTime.now());
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return FutureBuilder<Hadith>(
+      future: future,
+      builder: (context, s) {
+        if (s.hasError) return const SizedBox.shrink();
+        final h = s.data;
+        return LiftTile(
+          onTap: h == null ? null : () => openHadith(context, [h.id], 0, title: 'حديث اليوم'),
+          child: h == null
+              ? const SkeletonLines(lines: 4)
+              : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  Text(tr('حديث اليوم'), style: TextStyle(color: cs.primary, fontWeight: FontWeight.w500)),
+                  const SizedBox(height: 8),
+                  Text(h.text(isEn),
+                      textDirection: isEn ? TextDirection.ltr : TextDirection.rtl,
+                      style: isEn
+                          ? englishText(cs.onSurface)
+                          : GoogleFonts.amiri(fontSize: 20, height: 1.9, color: cs.onSurface)),
+                  const SizedBox(height: 8),
+                  Row(children: [
+                    Expanded(
+                      child: Text(h.takhrij(isEn), style: TextStyle(color: cs.onSurfaceVariant, fontSize: 13)),
+                    ),
+                    Text(tr('الشرح'), style: TextStyle(color: cs.primary, fontWeight: FontWeight.w500)),
+                    Icon(Icons.chevron_right, size: 20, color: cs.primary),
+                  ]),
+                ]),
+        );
+      },
     );
   }
 }
@@ -112,7 +386,7 @@ class HadithScreen extends StatefulWidget {
   final List<int> ids;
   final int index;
   final String title; // عنوان الصفحة إذا كان حديثاً واحداً
-  const HadithScreen({super.key, required this.ids, required this.index, this.title = 'حديث اليوم'});
+  const HadithScreen({super.key, required this.ids, required this.index, this.title = 'الحديث'});
 
   @override
   State<HadithScreen> createState() => _HadithScreenState();
@@ -351,10 +625,9 @@ class _Rows extends StatelessWidget {
 class _Row extends StatelessWidget {
   final Widget leading;
   final String title;
-  final String? trailing;
   final int lines;
   final VoidCallback onTap;
-  const _Row({required this.leading, required this.title, required this.onTap, this.trailing, this.lines = 1});
+  const _Row({required this.leading, required this.title, required this.onTap, this.lines = 1});
 
   @override
   Widget build(BuildContext context) {
@@ -379,10 +652,6 @@ class _Row extends StatelessWidget {
                         ? englishText(cs.onSurface)
                         : const TextStyle(fontSize: 16, height: 1.5, fontWeight: FontWeight.w500)),
               ),
-              if (trailing != null) ...[
-                const SizedBox(width: 8),
-                Text(trailing!, style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant)),
-              ],
             ]),
           ),
         ),

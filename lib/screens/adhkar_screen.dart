@@ -21,9 +21,11 @@ class AdhkarScreen extends StatefulWidget {
 class _AdhkarScreenState extends State<AdhkarScreen> {
   late List<int> left = [for (final d in widget.category.items) d.count];
 
-  void _tap(int i) {
+  void _tap(int i) => _set(i, left[i] - 1);
+
+  void _set(int i, int n) {
     if (left[i] == 0) return;
-    setState(() => left[i]--);
+    setState(() => left[i] = n);
     if (left[i] == 0) {
       HapticFeedback.mediumImpact();
       if (left.every((x) => x == 0)) {
@@ -33,6 +35,13 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
     } else {
       HapticFeedback.selectionClick();
     }
+  }
+
+  /// «انتهيت» لكل الصفحة: تُحسب منجزة ولو لم يكمل العدد.
+  void _finishAll() {
+    setState(() => left = [for (final _ in left) 0]);
+    HapticFeedback.heavyImpact();
+    logAdhkarDone(widget.category.id);
   }
 
   void _reset() => setState(() => left = [for (final d in widget.category.items) d.count]);
@@ -68,34 +77,33 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
           style: TextStyle(color: cs.onSurfaceVariant),
         ),
         for (var i = 0; i < items.length; i++) _card(i, items[i]),
-        AnimatedSwitcher(
-          duration: Duration(milliseconds: 450),
-          switchInCurve: Curves.easeOutBack,
-          transitionBuilder: (child, a) => FadeTransition(
-            opacity: a,
-            child: ScaleTransition(scale: Tween(begin: 0.85, end: 1.0).animate(a), child: child),
-          ),
-          child: done == items.length && items.isNotEmpty
-              ? Center(
-                  key: ValueKey('done'),
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(vertical: 12),
-                    child: Column(children: [
-                      Container(
-                        width: 64,
-                        height: 64,
-                        decoration: BoxDecoration(color: cs.primaryContainer, shape: BoxShape.circle),
-                        child: Icon(Icons.check_rounded, size: 36, color: cs.primary),
-                      ),
-                      SizedBox(height: 12),
-                      Text(tr('تقبّل الله منك'),
-                          style: TextStyle(color: cs.primary, fontWeight: FontWeight.w500, fontSize: 18)),
-                    ]),
-                  ),
-                )
-              : SizedBox.shrink(key: ValueKey('wait')),
-        ),
       ]),
+      bottomNavigationBar: SafeArea(
+        child: Center(
+          heightFactor: 1,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 760),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              child: SizedBox(
+                height: 48,
+                width: double.infinity,
+                child: done == items.length
+                    ? Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                        Icon(Icons.check_circle, color: cs.primary),
+                        const SizedBox(width: 8),
+                        Text(tr('تقبّل الله منك'),
+                            style: TextStyle(color: cs.primary, fontWeight: FontWeight.w500, fontSize: 18)),
+                      ])
+                    : OutlinedButton(
+                        onPressed: _finishAll,
+                        child: Text(trf('انتهيت من {0}', [tr(widget.category.title)])),
+                      ),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 
@@ -123,6 +131,12 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
               child: Text(trSource(d.source),
                   style: TextStyle(color: cs.onSurfaceVariant, fontSize: 13)),
             ),
+            // الأعداد الكبيرة (١٠ فأكثر): يكفيه ما قاله منها
+            if (d.count >= 10 && !finished)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: TextButton(onPressed: () => _set(i, 0), child: Text(tr('انتهيت'))),
+              ),
             _CountRing(total: d.count, left: left[i]),
           ]),
         ]),

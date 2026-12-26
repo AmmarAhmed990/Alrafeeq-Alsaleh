@@ -3,7 +3,7 @@
 التشغيل من جذر المشروع (يحتاج إنترنت):  python3 tools/build_content.py
 الشروط: لا تعديل ولا حذف في النص، ذكر الناشر والمصدر ورقم الإصدار، والتحديث لآخر إصدار.
 """
-import csv, io, json, os, re, sqlite3, tempfile, urllib.request, zipfile
+import csv, glob, io, json, os, re, sqlite3, tempfile, urllib.request, zipfile
 from concurrent.futures import ThreadPoolExecutor
 
 HADITH = 'https://hadeethenc.com/en/browse/download/%s/sqlite'
@@ -84,7 +84,18 @@ def hadith(tmp):
         'items': {str(i): [c, clean(A[i]['title']), clean(E[i]['title'])] for i, c in chunk_of.items()},
     })
     write('assets/hadith/daily.json', [[i, chunk_of[i]] for i in daily])
+    search_text()
     print('hadith', len(items), 'daily', len(daily), {t['ar']: len(t['h']) for t in topics})
+
+
+def search_text():
+    """نص كامل بلا تشكيل للبحث فقط (lib/hadith_search.dart). لا يُعرض أبداً: المعروض هو نص المصدر كما هو."""
+    out = {}
+    for f in glob.glob('assets/hadith/c*.json'):
+        for h in json.load(open(f, encoding='utf8')):
+            t = re.sub('[\u0610-\u061A\u064B-\u065F\u0670\u0640]', '', h['ar'][0])
+            out[str(h['id'])] = ' '.join(re.sub('[^\u0621-\u064A\u0671]+', ' ', t).split())
+    write('assets/hadith/search.json', out)
 
 
 # أحاديث صحيحة لا تناسب بطاقة الرئيسية (مكررة أو حكم فقهي أو تحتاج سياقاً)، وتبقى في صفحة الأحاديث.

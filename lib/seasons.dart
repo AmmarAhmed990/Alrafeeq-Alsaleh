@@ -4,9 +4,12 @@ import 'package:hijri/hijri_calendar.dart';
 class SeasonEvent {
   final DateTime date; // يوم المناسبة نفسه
   final String title, body, task;
-  final bool weekly;
-  const SeasonEvent(this.date, this.title, this.body, this.task, {this.weekly = false});
+  const SeasonEvent(this.date, this.title, this.body, this.task);
 }
+
+/// يوم يصح فيه صيام التطوع: ليس رمضان ولا العيدين ولا أيام التشريق.
+bool voluntaryFastDay(int hMonth, int hDay) =>
+    hMonth != 9 && !(hMonth == 10 && hDay == 1) && !(hMonth == 12 && hDay >= 10 && hDay <= 13);
 
 DateTime _day(DateTime d) => DateTime(d.year, d.month, d.day);
 
@@ -22,7 +25,9 @@ List<SeasonEvent> upcomingSeasons({int days = 60, DateTime? from}) {
     } catch (_) {
       continue;
     }
-    if (h.hDay == 13) {
+    // لا صيام تطوع في رمضان، ولا في العيدين وأيام التشريق
+    final canFast = voluntaryFastDay(h.hMonth, h.hDay);
+    if (h.hDay == 13 && canFast) {
       out.add(SeasonEvent(d, 'الأيام البيض', 'غداً تبدأ الأيام البيض (١٣ و١٤ و١٥)، ويُسن صيامها.',
           'صيام الأيام البيض'));
     }
@@ -30,11 +35,11 @@ List<SeasonEvent> upcomingSeasons({int days = 60, DateTime? from}) {
       out.add(SeasonEvent(d, 'عشر ذي الحجة', 'غداً تبدأ عشر ذي الحجة، أفضل أيام الدنيا.',
           'اغتنام عشر ذي الحجة'));
     }
-    if (d.weekday == DateTime.monday) {
-      out.add(SeasonEvent(d, 'صيام الاثنين', 'غداً الاثنين، ويُسن صيامه.', 'صيام الاثنين', weekly: true));
+    if (d.weekday == DateTime.monday && canFast) {
+      out.add(SeasonEvent(d, 'صيام الاثنين', 'غداً الاثنين، ويُسن صيامه.', 'صيام الاثنين'));
     }
-    if (d.weekday == DateTime.thursday) {
-      out.add(SeasonEvent(d, 'صيام الخميس', 'غداً الخميس، ويُسن صيامه.', 'صيام الخميس', weekly: true));
+    if (d.weekday == DateTime.thursday && canFast) {
+      out.add(SeasonEvent(d, 'صيام الخميس', 'غداً الخميس، ويُسن صيامه.', 'صيام الخميس'));
     }
   }
   return out;

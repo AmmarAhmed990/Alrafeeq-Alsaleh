@@ -8,6 +8,7 @@ import 'hijri_dates.dart';
 import 'i18n.dart';
 import 'notifier.dart';
 import 'responsive.dart';
+import 'seasons.dart';
 import 'widgets.dart';
 
 // ---------- المواعيد (prefs 'events') ----------
@@ -63,15 +64,15 @@ List<DaySeason> seasonsOn(DateTime d) {
   if (h == null) return const [];
   final out = <DaySeason>[];
   final m = h.hMonth, day = h.hDay;
-  final eid = (m == 10 && day == 1) || (m == 12 && day >= 10 && day <= 13);
+  final canFast = voluntaryFastDay(m, day);
   if (m == 9) out.add(DaySeason(day == 1 ? 'أول رمضان' : 'رمضان'));
   if (m == 10 && day == 1) out.add(const DaySeason('عيد الفطر'));
   if (m == 12 && day == 10) out.add(const DaySeason('عيد الأضحى'));
   if (m == 12 && day >= 1 && day <= 8) out.add(const DaySeason('عشر ذي الحجة'));
   if (m == 12 && day == 9) out.add(const DaySeason('يوم عرفة'));
   if (m == 1 && day == 10) out.add(const DaySeason('عاشوراء'));
-  if (day >= 13 && day <= 15 && !eid && m != 9) out.add(const DaySeason('الأيام البيض'));
-  if (!eid && m != 9) {
+  if (day >= 13 && day <= 15 && canFast) out.add(const DaySeason('الأيام البيض'));
+  if (canFast) {
     if (d.weekday == DateTime.monday) out.add(const DaySeason('صيام الاثنين', major: false));
     if (d.weekday == DateTime.thursday) out.add(const DaySeason('صيام الخميس', major: false));
   }

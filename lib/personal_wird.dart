@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'daily_tasks.dart';
 import 'data.dart';
 
 /// الورد الشخصي يُحسب بالتقدّم لا بالتاريخ: ورد اليوم يبدأ من الصفحة التي بعد آخر صفحة قرأها.
@@ -67,6 +68,7 @@ Future<int> markPersonalDone(SharedPreferences p, String today, {int? pages}) as
   final l = [...(p.getStringList('pw_done') ?? const <String>[])];
   if (!l.contains(today)) l.add(today);
   await p.setStringList('pw_done', l);
+  await completeLinkedTasks(p); // مهمة «وردي» إن وُجدت
   return to - pl.from + 1;
 }
 

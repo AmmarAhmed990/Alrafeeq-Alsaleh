@@ -7,30 +7,23 @@ import 'package:timezone/timezone.dart' as tz;
 import 'calendar.dart';
 import 'data.dart';
 import 'i18n.dart';
+import 'notifier_keys.dart';
 import 'prayer.dart';
 import 'seasons.dart';
+import 'task_reminders.dart';
 import 'web_push.dart';
+
+export 'notifier_keys.dart';
 
 /// أرقام التنبيهات.
 class NId {
-  static const wird = 1, mulk = 2, morning = 3, evening = 4, comeback = 5, monday = 6, thursday = 7, witr = 8;
-  static const seasonBase = 100; // ١٠٠ فما فوق: الأيام البيض وعشر ذي الحجة
+  static const wird = 1, mulk = 2, morning = 3, evening = 4, comeback = 5, witr = 8;
+  static const seasonBase = 100; // ١٠٠–١٩٩: الاثنين والخميس والأيام البيض وعشر ذي الحجة
   static const hawqalaBase = 200; // ٢٠٠ + الساعة: منبه الحوقلة
   static const prayerBase = 300; // ٣٠٠–٣٣٤: قبل الأذان بعشر دقائق (٧ أيام × ٥ صلوات)
   static const aduaBase = 400; // ٤٠٠–٤٣٤: الدعاء بين الأذان والإقامة
   static const eventBase = 500; // ٥٠٠–٥٢٩: مواعيد التقويم (أقرب ٣٠ موعداً)
-}
-
-/// مفاتيح الإعدادات في prefs.
-class NKey {
-  static const wirdOn = 'n_wird_on', wirdH = 'n_wird_h', wirdM = 'n_wird_m';
-  static const mulkOn = 'n_mulk_on', mulkH = 'n_mulk_h', mulkM = 'n_mulk_m';
-  static const amOn = 'n_am_on', amH = 'n_am_h', amM = 'n_am_m';
-  static const pmOn = 'n_pm_on', pmH = 'n_pm_h', pmM = 'n_pm_m';
-  static const sunnahOn = 'n_sunnah_on';
-  static const witrOn = 'n_witr_on', witrH = 'n_witr_h', witrM = 'n_witr_m';
-  static const hqOn = 'n_hq_on', hqEvery = 'n_hq_every';
-  static const ptOn = 'n_pt_on', aduaOn = 'n_adua_on';
+  static const taskBase = 600, taskMax = 40; // ٦٠٠–٦٣٩: المهام التي لم تكتمل
 }
 
 /// خيارات منبه الحوقلة بالساعات.
@@ -130,25 +123,6 @@ class Notifier {
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle);
   }
 
-  /// تنبيه أسبوعي في يوم معيّن (DateTime.monday..sunday).
-  static Future<void> _weekly(int id, String title, String body, int weekday, int h, int m) async {
-    if (_collect != null) {
-      final n = DateTime.now();
-      for (var d = 0; d <= _webDays; d++) {
-        final at = DateTime(n.year, n.month, n.day + d, h, m);
-        if (at.weekday == weekday) _add(at, title, body);
-      }
-      return;
-    }
-    var d = _next(h, m);
-    while (d.weekday != weekday) {
-      d = d.add(const Duration(days: 1));
-    }
-    await _plugin.zonedSchedule(id, title, body, d, _details,
-        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-        matchDateTimeComponents: DateTimeComponents.dayOfWeekAndTime);
-  }
-
   static Future<void> _daily(int id, String title, String body, int h, int m) async {
     if (_collect != null) {
       final n = DateTime.now();
@@ -176,8 +150,41 @@ class Notifier {
     );
   }
 
+  // الجدولة واحدة بعد الأخرى، والطلبات المتتالية قبل أن يبدأ دورها تُنفَّذ مرة واحدة.
+  static Future<void> _tail = Future.value();
+  static Future<void>? _allWaiting, _tasksWaiting;
+
   /// يعيد جدولة كل التنبيهات حسب الإعدادات المحفوظة.
-  static Future<void> apply(SharedPreferences p) async {
+  static Future<void> apply(SharedPreferences p) => _allWaiting ??= _tail = _tail.then((_) {
+        _allWaiting = null;
+        return _applyAll(p);
+      }).catchError((_) {});
+
+  /// تغيّرت المهام: يعيد جدولة تذكيراتها (في الويب يُرفع الجدول كله).
+  static Future<void> tasksChanged(SharedPreferences p) => kIsWeb
+      ? apply(p)
+      : _tasksWaiting ??= _tail = _tail.then((_) async {
+          _tasksWaiting = null;
+          await init();
+          if (!_ready) return;
+          for (var i = 0; i < NId.taskMax; i++) {
+            await _plugin.cancel(NId.taskBase + i);
+          }
+          await _tasks(p);
+        }).catchError((_) {});
+
+  /// المهام التي لم تكتمل: مرتان لكل مهمة، في وقتها المناسب.
+  static Future<void> _tasks(SharedPreferences p) async {
+    if (!(p.getBool(NKey.tasksOn) ?? true)) return;
+    for (final (i, r) in taskReminders(p).take(NId.taskMax).indexed) {
+      final shown = r.titles.take(4).join(isEn ? ', ' : '، ');
+      final more = r.titles.length - 4;
+      await _once(NId.taskBase + i, r.tomorrow ? tr('من مهامك غداً') : tr('بقي من مهامك اليوم'),
+          more > 0 ? trf('{0}، وغيرها ({1})', [shown, arNum(more)]) : shown, r.at);
+    }
+  }
+
+  static Future<void> _applyAll(SharedPreferences p) async {
     if (kIsWeb) {
       _collect = [];
     } else {
@@ -235,20 +242,14 @@ class Notifier {
           }
         }
       }
-      // السنن والمواسم: تنبيه في الليلة السابقة الساعة ٨ مساءً
+      // السنن والمواسم: تنبيه في الليلة السابقة الساعة ٨ مساءً (لا صيام في رمضان والأعياد وأيام التشريق)
       if (p.getBool(NKey.sunnahOn) ?? true) {
-        await _weekly(NId.monday, tr('صيام الاثنين'), tr('غداً الاثنين، ويُسن صيامه.'),
-            DateTime.sunday, 20, 0);
-        await _weekly(NId.thursday, tr('صيام الخميس'), tr('غداً الخميس، ويُسن صيامه.'),
-            DateTime.wednesday, 20, 0);
         var id = NId.seasonBase;
         for (final e in upcomingSeasons(days: 60)) {
-          if (!e.weekly) {
-            final eve = e.date.subtract(const Duration(days: 1));
-            await _once(id++, tr(e.title), tr(e.body), DateTime(eve.year, eve.month, eve.day, 20));
-          }
+          await _once(id++, tr(e.title), tr(e.body), DateTime(e.date.year, e.date.month, e.date.day - 1, 20));
         }
       }
+      await _tasks(p);
       // مواعيد التقويم: يوم الموعد أو قبله بيوم، في الوقت الذي اختاره المستخدم.
       var eid = NId.eventBase;
       for (final e in upcomingEvents(p).where((e) => e['r'] == 'day' || e['r'] == 'before').take(30)) {

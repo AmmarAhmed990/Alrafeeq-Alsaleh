@@ -350,6 +350,7 @@ class _AccountScreenState extends State<AccountScreen> {
         hasLocation(p) && (p.getBool(NKey.aduaOn) ?? true),
         p.getBool(NKey.hqOn) ?? false,
         p.getBool(NKey.sunnahOn) ?? true,
+        p.getBool(NKey.tasksOn) ?? true,
       ].where((b) => b).length;
 
   /// التذكيرات: خانة واحدة فيها ملخّص، وتُفتح القائمة كاملة عند الضغط.
@@ -429,6 +430,13 @@ class _AccountScreenState extends State<AccountScreen> {
             ),
           ),
         _hawqala(),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(tr('تذكير بالمهام التي لم تكتمل')),
+          subtitle: Text(tr('مرتان لكل مهمة، في الوقت المناسب لها')),
+          value: p.getBool(NKey.tasksOn) ?? true,
+          onChanged: (v) => _toggleNotif(NKey.tasksOn, v),
+        ),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
           title: Text(tr('تنبيهات السنن والمواسم')),

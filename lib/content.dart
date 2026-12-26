@@ -33,16 +33,17 @@ class Hadith {
 }
 
 class HadithTopic {
+  final int id;
   final String ar, en;
   final List<int> ids;
-  const HadithTopic(this.ar, this.en, this.ids);
+  const HadithTopic(this.id, this.ar, this.en, this.ids);
   String title(bool e) => e ? en : ar;
 }
 
 class HadithIndex {
   final Map<String, dynamic> _j;
   late final List<HadithTopic> topics = [
-    for (final t in _j['topics'] as List) HadithTopic('${t['ar']}', '${t['en']}', (t['h'] as List).cast<int>()),
+    for (final t in _j['topics'] as List) HadithTopic(t['id'] as int, '${t['ar']}', '${t['en']}', (t['h'] as List).cast<int>()),
   ];
   late final Map<String, dynamic> _items = _j['items'] as Map<String, dynamic>;
   HadithIndex(this._j);
@@ -51,19 +52,6 @@ class HadithIndex {
   String version(bool en) => '${(_j['v'] as Map)[en ? 'en' : 'ar']}';
   int chunk(int id) => (_items['$id'] as List)[0] as int;
   String title(int id, bool en) => '${(_items['$id'] as List)[en ? 2 : 1]}';
-
-  late final Map<int, String> _plain = {
-    for (final e in _items.entries) int.parse(e.key): plainText('${(e.value as List)[1]} ${(e.value as List)[2]}'),
-  };
-
-  List<int> search(String q) {
-    final words = plainText(q).split(' ').where((w) => w.isNotEmpty).toList();
-    if (words.isEmpty) return const [];
-    return [
-      for (final e in _plain.entries)
-        if (words.every(e.value.contains)) e.key,
-    ];
-  }
 }
 
 /// نص للبحث فقط: بلا تشكيل، والألفات والياءات موحّدة.

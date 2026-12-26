@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
@@ -39,6 +40,7 @@ class RafeeqAgent {
 
   Future<void> _saveTasks(List<Map<String, dynamic>> l) async {
     await p.setString('tasks', jsonEncode(l));
+    unawaited(Notifier.tasksChanged(p));
     accountTick.value++;
     AccountSync.push();
   }
@@ -204,6 +206,7 @@ class RafeeqAgent {
       case 'daily_tasks':
         final r = await manageDailyTasks(p, '${input['action'] ?? 'list'}',
             title: input['title'] as String?, hour: (input['hour'] as num?)?.toInt());
+        unawaited(Notifier.tasksChanged(p));
         return (r, r.startsWith('error') || input['action'] == 'list' ? null : tr('حدّثت مهامك اليومية'));
       case 'calculate_zakat':
         return (jsonEncode(zakat(input)), tr('حسبت الزكاة'));

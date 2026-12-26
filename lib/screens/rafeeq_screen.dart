@@ -2,16 +2,15 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../account_sync.dart';
 import '../comfort.dart';
 import '../data.dart';
 import '../i18n.dart';
+import '../mic_button.dart';
 import '../rafeeq_agent.dart';
 import '../responsive.dart';
 import '../seasons.dart';
-import '../speech_bridge_stub.dart' if (dart.library.js_interop) '../speech_bridge_web.dart';
 
 /// صورة رفيق داخل دائرة.
 class RafeeqAvatar extends StatelessWidget {
@@ -633,59 +632,13 @@ class _RafeeqScreenState extends State<RafeeqScreen> {
     );
   }
 
-  // ---- الكلام بدل الكتابة: يُسجَّل الصوت ويكتبه Gemini نصاً في الخانة، ويراجعه المستخدم قبل الإرسال ----
-  bool listening = false, transcribing = false;
-  late final bool micOn = recSupported();
+  // ---- الكلام بدل الكتابة: يظهر النص في الخانة ويراجعه المستخدم قبل الإرسال ----
+  MicState mic = MicState.idle;
 
-  void _snackMsg(String m) {
-    if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
-  }
-
-  Future<void> _toggleMic() async {
-    if (transcribing) return;
-    if (listening) {
-      recStop(); // النتيجة تصل عبر recWait في _onAudio
-      return;
-    }
-    final err = await recStart();
-    if (!mounted) return;
-    if (err.isNotEmpty) {
-      _snackMsg(err == 'denied'
-          ? tr('اسمح للموقع باستخدام الميكروفون من إعدادات المتصفح.')
-          : tr('ما قدرت أسمعك. جرّب مرة ثانية، أو استخدم ميكروفون لوحة المفاتيح.'));
-      return;
-    }
-    setState(() => listening = true);
-    _onAudio(await recWait()); // ينتهي بالضغط مرة ثانية أو بعد ٤٥ ثانية
-  }
-
-  Future<void> _onAudio(String b64) async {
-    if (!mounted) return;
-    setState(() {
-      listening = false;
-      transcribing = b64.isNotEmpty;
-    });
-    if (b64.isEmpty) {
-      _snackMsg(tr('ما قدرت أسمعك. جرّب مرة ثانية، أو استخدم ميكروفون لوحة المفاتيح.'));
-      return;
-    }
-    try {
-      final res = await Supabase.instance.client.functions.invoke('rafeeq', body: {
-        'audio': {'data': b64, 'mime': 'audio/wav'},
-        'lang': appLang.value == 'en' ? 'en' : 'ar',
-      });
-      final t = ((res.data as Map?)?['text'] ?? '').toString().trim();
-      if (t.isEmpty) {
-        _snackMsg(tr('ما قدرت أسمعك. جرّب مرة ثانية، أو استخدم ميكروفون لوحة المفاتيح.'));
-      } else if (mounted) {
-        final before = input.text.trim();
-        final text = before.isEmpty ? t : '$before $t';
-        input.value = TextEditingValue(text: text, selection: TextSelection.collapsed(offset: text.length));
-      }
-    } catch (_) {
-      _snackMsg(tr('ما قدرت أحوّل الصوت الآن. جرّب بعد قليل.'));
-    }
-    if (mounted) setState(() => transcribing = false);
+  void _onSpeech(String t) {
+    final before = input.text.trim();
+    final text = before.isEmpty ? t : '$before $t';
+    input.value = TextEditingValue(text: text, selection: TextSelection.collapsed(offset: text.length));
   }
 
   Widget _composer(ColorScheme cs) {
@@ -702,25 +655,18 @@ class _RafeeqScreenState extends State<RafeeqScreen> {
             textInputAction: TextInputAction.send,
             onSubmitted: _send,
             decoration: InputDecoration(
-              hintText: listening
+              hintText: mic == MicState.listening
                   ? tr('أسمعك… تكلّم ثم اضغط إيقاف')
-                  : transcribing
+                  : mic == MicState.writing
                       ? tr('أكتب كلامك…')
                       : tr('اكتب لرفيق…'),
               counterText: '',
             ),
           ),
         ),
-        if (micOn) ...[
+        if (MicButton.supported) ...[
           const SizedBox(width: 8),
-          IconButton(
-            tooltip: listening ? tr('إيقاف') : tr('تكلّم'),
-            onPressed: busy || transcribing ? null : _toggleMic,
-            style: listening ? IconButton.styleFrom(backgroundColor: cs.errorContainer) : null,
-            icon: transcribing
-                ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                : Icon(listening ? Icons.stop : Icons.mic_none, color: listening ? cs.onErrorContainer : cs.primary),
-          ),
+          MicButton(enabled: !busy, onText: _onSpeech, onState: (s) => setState(() => mic = s)),
         ],
         const SizedBox(width: 8),
         IconButton.filled(

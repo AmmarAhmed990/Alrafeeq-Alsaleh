@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -17,6 +18,8 @@ import '../prayer.dart';
 import '../responsive.dart';
 import '../widgets.dart';
 import '../daily_tasks.dart';
+import '../notifier.dart';
+import '../suggestions.dart';
 import '../task_link.dart';
 import '../qibla.dart';
 import '../quiz.dart';
@@ -55,15 +58,24 @@ class _HomeScreenState extends State<HomeScreen> {
     WebPush.refresh(); // هل تظهر بطاقة «فعّل التذكيرات» (الويب فقط)
     // المهام اليومية المتكررة (أذكار الصباح…): تُضاف من الساعة ٦ صباحاً
     ensureDailyTasks(p).then((changed) {
-      if (changed && mounted) setState(_loadTasks);
+      if (!changed) return;
+      unawaited(Notifier.tasksChanged(p));
+      if (mounted) setState(_loadTasks);
     });
     _loadTasks();
     rafeeqTick.addListener(_onRafeeq);
+    tasksTick.addListener(_onTasksDone);
   }
 
   /// رفيق أضاف مهمة أو غيّر شيئاً (حتى بعد إغلاق محادثته): نعيد قراءة المهام.
   void _onRafeeq() {
     if (mounted) setState(_loadTasks);
+  }
+
+  /// أنهى الأذكار أو الورد من مكانه: مهمته صارت منجزة، ولا حاجة لتذكيره بها.
+  void _onTasksDone() {
+    unawaited(Notifier.tasksChanged(p));
+    _onRafeeq();
   }
 
   void _loadTasks() {
@@ -80,12 +92,14 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void dispose() {
     rafeeqTick.removeListener(_onRafeeq);
+    tasksTick.removeListener(_onTasksDone);
     taskC.dispose();
     super.dispose();
   }
 
   Future<void> _saveTasks() async {
     await p.setString('tasks', jsonEncode(_tasks));
+    unawaited(Notifier.tasksChanged(p));
     if (mounted) setState(() {});
   }
 
@@ -108,6 +122,49 @@ class _HomeScreenState extends State<HomeScreen> {
     _saveTasks();
     _snack(tr('تمت إضافة المهمة'));
     return true;
+  }
+
+  void _addSuggestion(Suggestion s) {
+    // 'daily': تنتهي بنهاية يومها، فلا يبقى «صيام الاثنين» يوم الثلاثاء
+    _tasks.insert(0, {
+      'id': DateTime.now().microsecondsSinceEpoch,
+      't': tr(s.task),
+      'd': false,
+      'daily': s.day,
+      if (s.day != today) 'due': s.day,
+    });
+    _saveTasks();
+    _snack(tr('تمت إضافة المهمة'));
+  }
+
+  /// اقتراح يناسب التاريخ والوقت (الكهف يوم الجمعة، صيام الاثنين…): يُضاف بضغطة أو يُخفى اليوم.
+  Widget _suggestionRow(Suggestion s) {
+    final cs = Theme.of(context).colorScheme;
+    return Container(
+      margin: EdgeInsets.only(top: 12),
+      padding: EdgeInsetsDirectional.fromSTEB(12, 8, 4, 8),
+      decoration: BoxDecoration(color: cs.secondaryContainer, borderRadius: BorderRadius.circular(12)),
+      child: Row(children: [
+        Icon(Icons.lightbulb_outline, size: 20, color: cs.secondary),
+        SizedBox(width: 12),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(tr(s.task), style: TextStyle(fontWeight: FontWeight.w500, color: cs.onSecondaryContainer)),
+            Text(trf('اقتراح · {0}', [tr(s.reason)]),
+                style: TextStyle(fontSize: 13, color: cs.onSecondaryContainer.withOpacity(0.8))),
+          ]),
+        ),
+        TextButton(onPressed: () => _addSuggestion(s), child: Text(tr('أضف'))),
+        IconButton(
+          tooltip: tr('إخفاء اليوم'),
+          icon: Icon(Icons.close, size: 18, color: cs.onSecondaryContainer.withOpacity(0.8)),
+          onPressed: () async {
+            await hideSuggestions(p);
+            if (mounted) setState(() {});
+          },
+        ),
+      ]),
+    );
   }
 
   void _removeTask(Map<String, dynamic> t) {
@@ -568,6 +625,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ]),
         ],
+        if (suggestionNow(p, _tasks, tr) case final s?) _suggestionRow(s),
         if (upcomingEvents(p).firstOrNull case final e?) ...[
           SizedBox(height: 12),
           InkWell(
@@ -633,6 +691,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 done: t['d'] == true,
                 onToggle: (v) {
                   t['d'] = v;
+                  v ? t['dd'] = today : t.remove('dd'); // يوم الإنجاز
                   _saveTasks();
                   if (v) showPraise(context);
                 },

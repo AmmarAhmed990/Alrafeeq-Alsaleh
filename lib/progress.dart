@@ -6,6 +6,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'ayat_data.dart';
+import 'daily_tasks.dart';
 import 'data.dart';
 import 'content.dart';
 import 'screens/hadith_screen.dart';
@@ -55,6 +56,7 @@ Future<void> logAdhkarDone(String categoryId) async {
     l.sort();
     await p.setStringList(k, l.length > 60 ? l.sublist(l.length - 60) : l);
   }
+  await completeLinkedTasks(p); // مهمة هذه الأذكار تُعلَّم منجزة، فلا يصل تذكير بها
 }
 
 // ---------- خريطة الأيام ----------
@@ -337,7 +339,7 @@ class _HadithOfDayCardState extends State<HadithOfDayCard> {
               const SizedBox(height: 8),
               Wrap(alignment: WrapAlignment.spaceBetween, children: [
                 TextButton(
-                  onPressed: () => openHadith(context, [h.id], 0),
+                  onPressed: () => openHadith(context, [h.id], 0, title: 'حديث اليوم'),
                   child: Text(tr('الفوائد والمراجع')),
                 ),
                 TextButton(
