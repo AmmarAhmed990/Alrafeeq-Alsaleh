@@ -14,6 +14,15 @@ List<String> savedGroups(SharedPreferences p) {
   return l;
 }
 
+/// آخر نسخة من بيانات كل مجموعة، على الجهاز فقط (لا تُزامن): تظهر فوراً ثم تُحدَّث من الخادم.
+const groupCachePrefix = 'gc_';
+
+Future<void> clearGroupCache(SharedPreferences p) async {
+  for (final k in p.getKeys().where((k) => k.startsWith(groupCachePrefix)).toList()) {
+    await p.remove(k);
+  }
+}
+
 Future<void> saveGroups(SharedPreferences p, List<String> l) => p.setStringList('groups', l);
 
 /// القائمة من الخادم: المجموعات التي المستخدم عضو أو مضيف فيها، أو ينتظر موافقة المضيف.
@@ -24,14 +33,19 @@ Future<List<String>> discoverGroups(SharedPreferences p) async {
     final sb = Supabase.instance.client;
     final uid = sb.auth.currentUser?.id;
     if (uid == null) return l;
-    final mem = await sb.from('members').select('group_code').eq('user_id', uid);
-    final own = await sb.from('groups').select('code').eq('owner_id', uid);
-    final req = await sb.from('requests').select('group_code').eq('user_id', uid);
+    final [mem, own, req] = await Future.wait([
+      sb.from('members').select('group_code').eq('user_id', uid),
+      sb.from('groups').select('code').eq('owner_id', uid),
+      sb.from('requests').select('group_code').eq('user_id', uid),
+    ]);
     final mine = <String>{
       ...mem.map((e) => '${e['group_code']}'),
       ...own.map((e) => '${e['code']}'),
       ...req.map((e) => '${e['group_code']}'),
     };
+    for (final c in l.where((c) => !mine.contains(c))) {
+      await p.remove('$groupCachePrefix$c');
+    }
     l.removeWhere((c) => !mine.contains(c));
     for (final c in mine) {
       if (!l.contains(c)) l.add(c);

@@ -1,5 +1,6 @@
 import '../shimmer.dart';
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
@@ -10,8 +11,10 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../appearance.dart';
 import '../config.dart';
 import '../data.dart';
+import '../my_groups.dart';
 import '../progress.dart';
 import '../responsive.dart';
+import '../splash_bridge_stub.dart' if (dart.library.js_interop) '../splash_bridge_web.dart';
 import '../widgets.dart';
 import 'reader_screen.dart';
 import '../i18n.dart';
@@ -79,6 +82,7 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
     ch.subscribe();
     channel = ch;
 
+    _showCache();
     _load();
     // احتياط: تحديث دوري إذا انقطع البث المباشر
     pollTimer = Timer.periodic(Duration(seconds: 20), (_) => _load());
@@ -133,6 +137,66 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
   int _ms(dynamic v) =>
       v is String ? (DateTime.tryParse(v)?.millisecondsSinceEpoch ?? 0) : 0;
 
+  /// الخادم يرجع ١٠٠٠ صف كحد أقصى في الطلب، والمجموعة القديمة قد تتجاوزها.
+  Future<List<Map<String, dynamic>>> _completions() async {
+    final all = <Map<String, dynamic>>[];
+    while (true) {
+      final page = await sb
+          .from('completions')
+          .select('user_id,day')
+          .eq('group_code', widget.code)
+          .order('day', ascending: false)
+          .order('user_id')
+          .range(all.length, all.length + 999);
+      all.addAll(page);
+      if (page.length < 1000) return all;
+    }
+  }
+
+  String get _cacheKey => '$groupCachePrefix${widget.code}';
+  String _cached = '';
+
+  /// آخر نسخة محفوظة على الجهاز تظهر فوراً، ثم يستبدلها رد الخادم.
+  void _showCache() {
+    try {
+      _cached = widget.prefs.getString(_cacheKey) ?? '';
+      if (_cached.isEmpty) return;
+      final c = jsonDecode(_cached) as Map<String, dynamic>;
+      if (c['uid'] != uid) return;
+      final list = [
+        for (final m in c['members'] as List)
+          <String, dynamic>{
+            'id': m['id'],
+            'name': m['name'],
+            'joinedAt': m['joinedAt'],
+            'done': <String, bool>{for (final d in m['done'] as List) '$d': true},
+          }
+      ];
+      group = Map<String, dynamic>.from(c['group'] as Map);
+      members = list;
+      loaded = true;
+    } catch (_) {}
+  }
+
+  void _saveCache() {
+    if (group == null || me == null) {
+      if (_cached.isNotEmpty) widget.prefs.remove(_cacheKey);
+      _cached = '';
+      return;
+    }
+    final s = jsonEncode({
+      'uid': uid,
+      'group': group,
+      'members': [
+        for (final m in members)
+          {'id': m['id'], 'name': m['name'], 'joinedAt': m['joinedAt'], 'done': (m['done'] as Map).keys.toList()}
+      ],
+    });
+    if (s == _cached) return;
+    _cached = s;
+    widget.prefs.setString(_cacheKey, s);
+  }
+
   Future<void> _load() async {
     if (!mounted) return;
     if (loading) {
@@ -141,11 +205,19 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
     }
     loading = true;
     try {
-      final g = await sb.from('groups').select().eq('code', widget.code).maybeSingle();
+      // كل الطلبات معاً: انتظار رحلة واحدة للخادم بدل سبع متتالية
+      final [gs, mem, comps, reqs, alw, nds] = await Future.wait([
+        sb.from('groups').select().eq('code', widget.code),
+        sb.from('members').select().eq('group_code', widget.code),
+        _completions(),
+        sb.from('requests').select().eq('group_code', widget.code),
+        sb.from('allowed').select().eq('group_code', widget.code),
+        sb.from('nudges').select().eq('group_code', widget.code).eq('day', today),
+      ]);
       Json? full;
       Json? prev;
-      if (g != null) {
-        full = _groupJson(g);
+      if (gs.isNotEmpty) {
+        full = _groupJson(gs.first);
       } else {
         final r = await sb.rpc('group_preview', params: {'gcode': widget.code});
         if (r is List && r.isNotEmpty) {
@@ -160,31 +232,6 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
           };
         }
       }
-
-      final mem = List<Map<String, dynamic>>.from(
-          await sb.from('members').select().eq('group_code', widget.code));
-      // الخادم يرجع ١٠٠٠ صف كحد أقصى في الطلب، والمجموعة القديمة قد تتجاوزها
-      final comps = <Map<String, dynamic>>[];
-      while (true) {
-        final page = List<Map<String, dynamic>>.from(await sb
-            .from('completions')
-            .select('user_id,day')
-            .eq('group_code', widget.code)
-            .order('day', ascending: false)
-            .order('user_id')
-            .range(comps.length, comps.length + 999));
-        comps.addAll(page);
-        if (page.length < 1000) break;
-      }
-      final reqs = List<Map<String, dynamic>>.from(
-          await sb.from('requests').select().eq('group_code', widget.code));
-      final alw = List<Map<String, dynamic>>.from(
-          await sb.from('allowed').select().eq('group_code', widget.code));
-      final nds = List<Map<String, dynamic>>.from(await sb
-          .from('nudges')
-          .select()
-          .eq('group_code', widget.code)
-          .eq('day', today));
 
       final done = <String, Map<String, bool>>{};
       for (final c in comps) {
@@ -244,6 +291,9 @@ class _GroupScreenState extends State<GroupScreen> with WidgetsBindingObserver {
           setPublic = full['isPublic'] == true;
         }
       });
+      _saveCache();
+      // العضو لا يحتاج رمز الدعوة في الرابط: بدونه يفتح التحديث على الرئيسية
+      if (me != null && parseCode(Uri.base.queryParameters['g'] ?? '') == widget.code) forgetInviteUrl();
       _maybeAutoJoin();
     } catch (e) {
       if (mounted) {

@@ -34,7 +34,8 @@ const _dests = [
 class HomeShell extends StatefulWidget {
   final SharedPreferences prefs;
   final String? initialCode;
-  const HomeShell({super.key, required this.prefs, this.initialCode});
+  final VoidCallback? onInviteOpened;
+  const HomeShell({super.key, required this.prefs, this.initialCode, this.onInviteOpened});
 
   @override
   State<HomeShell> createState() => _HomeShellState();
@@ -57,10 +58,13 @@ class _HomeShellState extends State<HomeShell> {
     if (code != null && !groups.contains(code)) groups.insert(0, code!);
     _refreshGroups();
     // رابط دعوة: افتح تبويب الورد ثم المجموعة مباشرة
-    if (widget.initialCode != null) {
+    final invite = widget.initialCode;
+    if (invite != null) {
       tab = 1;
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _push(widget.initialCode!);
+        if (!mounted) return;
+        widget.onInviteOpened?.call();
+        _push(invite);
       });
     }
   }
@@ -126,6 +130,7 @@ class _HomeShellState extends State<HomeShell> {
   void _leave(String c) {
     groups.remove(c);
     saveGroups(widget.prefs, groups);
+    widget.prefs.remove('$groupCachePrefix$c');
     final next = groups.isNotEmpty ? groups.first : null;
     if (next == null) {
       widget.prefs.remove('last');

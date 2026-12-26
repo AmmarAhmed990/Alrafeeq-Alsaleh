@@ -126,7 +126,7 @@ class _RootState extends State<Root> {
     setState(() {
       onboard = fresh;
       prefs = p;
-      start = s ?? p.getString('last');
+      start = s; // رابط دعوة فقط. غير ذلك يفتح التطبيق دائماً على الرئيسية
       signedIn = ok;
       ready = true;
       if (kIsWeb) reveal = true; // شاشة HTML تغطي التطبيق حتى تكتمل حركتها
@@ -178,6 +178,7 @@ class _RootState extends State<Root> {
               key: ValueKey('app-${appLang.value}'),
               prefs: prefs!,
               initialCode: start,
+              onInviteOpened: () => start = null, // تبديل اللغة يعيد بناء الشاشة، فلا تُفتح المجموعة مرة ثانية
             ),
     );
   }

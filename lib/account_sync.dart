@@ -10,6 +10,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'appearance.dart';
 import 'notifier.dart';
 import 'daily_tasks.dart';
+import 'my_groups.dart';
 import 'i18n.dart';
 
 /// ما يُحفظ في حساب المستخدم على Supabase (جدول profiles).
@@ -147,6 +148,7 @@ class AccountSync {
       for (final k in _syncKeys) {
         await p.remove(k);
       }
+      await clearGroupCache(p);
       _lastPushed = '';
     }
     await p.setBool(_pendingKey, false);
@@ -302,6 +304,7 @@ class AccountSync {
       for (final k in _syncKeys) {
         await p.remove(k);
       }
+      await clearGroupCache(p);
       await p.remove('greet_name');
     }
     _lastPushed = '';

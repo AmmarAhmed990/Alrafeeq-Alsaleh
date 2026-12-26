@@ -41,10 +41,13 @@ class _GroupTodayState extends State<GroupToday> {
     if (c == null || uid == null) return;
     try {
       final sb = Supabase.instance.client;
-      final g = await sb.from('groups').select().eq('code', c).maybeSingle();
-      if (g == null) return; // ليس عضواً (أو الطلب ما زال بانتظار الموافقة)
-      final mem = await sb.from('members').select('user_id').eq('group_code', c);
-      final comps = await sb.from('completions').select('user_id').eq('group_code', c).eq('day', today);
+      final [gs, mem, comps] = await Future.wait([
+        sb.from('groups').select().eq('code', c),
+        sb.from('members').select('user_id').eq('group_code', c),
+        sb.from('completions').select('user_id').eq('group_code', c).eq('day', today),
+      ]);
+      if (gs.isEmpty) return; // ليس عضواً (أو الطلب ما زال بانتظار الموافقة)
+      final g = gs.first;
       final ids = {for (final m in mem) '${m['user_id']}'};
       final doneIds = {for (final x in comps) '${x['user_id']}'}..retainAll(ids);
       if (!mounted) return;

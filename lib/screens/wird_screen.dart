@@ -61,13 +61,13 @@ class _WirdScreenState extends State<WirdScreen> {
     try {
       final sb = Supabase.instance.client;
       final uid = sb.auth.currentUser?.id;
-      final rows = await sb
-          .from('groups')
-          .select('code,name,pages_per_day,start_date,total_pages')
-          .inFilter('code', codes);
-      final done = uid == null
-          ? const []
-          : await sb.from('completions').select('group_code').eq('user_id', uid).eq('day', today).inFilter('group_code', codes);
+      final [rows, done] = await Future.wait([
+        sb.from('groups').select('code,name,pages_per_day,start_date,total_pages').inFilter('code', codes),
+        if (uid == null)
+          Future.value(<Map<String, dynamic>>[])
+        else
+          sb.from('completions').select('group_code').eq('user_id', uid).eq('day', today).inFilter('group_code', codes),
+      ]);
       if (!mounted) return;
       setState(() {
         info = {for (final r in rows) '${r['code']}': Map<String, dynamic>.from(r)};
